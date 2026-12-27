@@ -56,7 +56,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ## 作業で守ること
 
 - Issue や PR で決まった判断は、閉じる前に `docs/` の文書 (ADR や policy) に移す。Issue や PR は埋もれるため、長く残す場所にしない
-- 設計の判断のうち、部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所、後から変えるのにコストがかかる構成は、[templates/adr/README.md](templates/adr/README.md) の書き方で ADR にし、`docs/adr/` に置く。どの ADR も PR で人が承認する (自前で作るかの判断の条件は [non-goals.md](docs/policy/non-goals.md))
+- 設計の判断のうち、部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所、後から変えるのにコストがかかる構成は、[templates/adr/README.md](templates/adr/README.md) の書き方で ADR にし、`docs/adr/` に置く。どの ADR も PR で人が承認する (自前で作るかの判断の条件は [non-goals.md](docs/policy/non-goals.md))。ADR に当たらない小さな設計の判断は、理由をその判断が効く場所 (コードや、関係する文書) に残す。PR の説明だけに残さない
 - 成果物の品質に影響する知識は、リポジトリに置く。個人の memory には、品質に影響しない好みだけを置く
 - 本リポジトリは public である。Issue・PR・コメント・文書には、組織の内部の情報を一般化して書く
 

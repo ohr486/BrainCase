@@ -10,4 +10,4 @@ BrainCase 自身の設計判断を、背景と理由と一緒に残す。書き�
 
 | 日付 | タイトル | 状態 |
 |---|---|---|
-| 2026-12-28 | [ADR で設計判断を記録する](2026-12-28-record-architecture-decisions.md) | 提案中 |
+| 2026-12-28 | [ADR で設計判断を記録する](2026-12-28-record-architecture-decisions.md) | 承認 |
