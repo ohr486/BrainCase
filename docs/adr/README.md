@@ -1,0 +1,13 @@
+# ADR (設計判断の記録)
+
+BrainCase 自身の設計判断を、背景と理由と一緒に残す。書き方 (ADR にする判断、ファイル名、状態、変えるときの決まり) は [templates/adr/README.md](../../templates/adr/README.md) にある。
+
+- どの ADR も、PR で人が承認する
+- 承認した ADR の本文は変えず、新しい ADR で置き換える
+- ADR を足す PR や、状態を変える PR で、下の一覧も一緒に更新する
+
+## 一覧
+
+| 日付 | タイトル | 状態 |
+|---|---|---|
+| 2026-12-28 | [ADR で設計判断を記録する](2026-12-28-record-architecture-decisions.md) | 提案中 |

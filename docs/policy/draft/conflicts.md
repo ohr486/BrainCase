@@ -9,6 +9,7 @@ policy の文書を作るためのインタビューで出た矛盾と論点を�
 - [constraints](#constraints) (2026-12-27): 質問番号は [constraints-interview.md](constraints-interview.md) と対応する
 - [autonomy](#autonomy) (2026-12-28): 質問番号は [autonomy-interview.md](autonomy-interview.md) と対応する
 - [roadmap](#roadmap) (2026-12-28): 質問番号は [roadmap-interview.md](roadmap-interview.md) と対応する
+- [adr](#adr) (2026-12-28): 質問番号は [adr-interview.md](adr-interview.md) と対応する
 
 ## MVV
 
@@ -229,3 +230,19 @@ mvv.md の範囲外だが、インタビューで「後で決める」とした�
 | 2 | Issue や PR で決めたことは閉じる前に docs/ に移す vs Issue #2 は進行中で、Step の構成が頻繁に変わる | roadmap.md にはマイルストーンを書き、Step の構成は Issue #2 に置いたまま参照する。Issue #2 を閉じるときに移す | 1-2 |
 | 3 | glossary の「今はやらない領域は roadmap.md に置く」 vs roadmap.md は BrainCase 自身の計画 | 領域は各チームの計画に置く (BrainCase 自身は roadmap.md)。glossary を直した | 1-3 |
 | 4 | 「3年後」「5年後」「半年後」 vs 読む時期によって意味が変わる | 2026年12月から数え、年 (と季節) で書く | 2-4 |
+
+## adr
+
+[ADR の書き方](../../../templates/adr/README.md) を作るときに出た矛盾と論点。
+
+### 未解決の論点
+
+**なし** (2026-12-28 時点)。
+
+### 解消した矛盾と、両立させた条件
+
+| # | 矛盾 | 両立させた条件 (結論) | 根拠 |
+|---|---|---|---|
+| 1 | バリュー4位と CLAUDE.md の「Issue や PR で決まった判断は、閉じる前に文書へ移す」 vs ADR にする判断を絞る | ADR に当たらない小さな設計の判断は、その判断が効く場所 (コードや、関係する文書) に理由を残す。PR の説明だけに残さない | 1-2 |
+| 2 | 承認した日をファイル名に入れたい vs 承認のときにファイル名が変わるとリンクが切れる | ファイル名は提案した日にし、承認した日は本文の「状態と日付」に書く | 2-4 |
+| 3 | 判断の理由を後から追えるようにする (バリュー4位) vs 小さな直しのたびに新しい ADR を書くのは重い | 本文は変えずに置き換える。誤字やリンクの直し、状態の欄の更新、日付を付けた「結果」への追記だけは例外にする | 2-3 |
