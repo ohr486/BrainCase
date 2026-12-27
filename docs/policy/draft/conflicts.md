@@ -8,6 +8,7 @@ policy の文書を作るためのインタビューで出た矛盾と論点を�
 - [non-goals](#non-goals) (2026-12-27): 質問番号は [non-goals-interview.md](non-goals-interview.md) と対応する。ほかの文書の質問番号は「MVV 2-17」「positioning Q-4」のように書く
 - [constraints](#constraints) (2026-12-27): 質問番号は [constraints-interview.md](constraints-interview.md) と対応する
 - [autonomy](#autonomy) (2026-12-28): 質問番号は [autonomy-interview.md](autonomy-interview.md) と対応する
+- [roadmap](#roadmap) (2026-12-28): 質問番号は [roadmap-interview.md](roadmap-interview.md) と対応する
 
 ## MVV
 
@@ -211,3 +212,20 @@ mvv.md の範囲外だが、インタビューで「後で決める」とした�
 |---|---|
 | 条件を数えるための、実行ごとの記録 | #2 の Step 4 |
 | ロールバックを1回の操作で承認できる仕組み | #2 の Step 3、Step 0 の ADR |
+
+## roadmap
+
+[roadmap.md](../../plan/roadmap.md) を作るときに出た矛盾と論点。
+
+### 未解決の論点
+
+**なし** (2026-12-28 時点)。
+
+### 解消した矛盾と、両立させた条件
+
+| # | 矛盾 | 両立させた条件 (結論) | 根拠 |
+|---|---|---|---|
+| 1 | 判断の文書は人だけが変える vs 計画は頻繁に更新する | 進み具合の更新はエージェントが PR で出してよい。マイルストーンの中身、順番、時期は人が決める | 1-1 |
+| 2 | Issue や PR で決めたことは閉じる前に docs/ に移す vs Issue #2 は進行中で、Step の構成が頻繁に変わる | roadmap.md にはマイルストーンを書き、Step の構成は Issue #2 に置いたまま参照する。Issue #2 を閉じるときに移す | 1-2 |
+| 3 | glossary の「今はやらない領域は roadmap.md に置く」 vs roadmap.md は BrainCase 自身の計画 | 領域は各チームの計画に置く (BrainCase 自身は roadmap.md)。glossary を直した | 1-3 |
+| 4 | 「3年後」「5年後」「半年後」 vs 読む時期によって意味が変わる | 2026年12月から数え、年 (と季節) で書く | 2-4 |

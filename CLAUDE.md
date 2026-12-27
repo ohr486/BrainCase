@@ -22,6 +22,10 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の線を外す段階
 - quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md)、[docs/policy/draft/autonomy-interview.md](docs/policy/draft/autonomy-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
+## 計画 (plan)
+
+- [docs/plan/roadmap.md](docs/plan/roadmap.md): BrainCase 自身のマイルストーン、今はやらない領域と見直す条件、見直しの時期。機能を提案する前と、作業の優先順位を決めるときに読む。進み具合の更新はエージェントが PR で出してよいが、マイルストーンの中身、順番、時期を変えるのは人が決める
+
 ### policy を読み直すとき
 
 次のときは、作業の途中でも policy の文書を読み直す。
@@ -72,7 +76,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | ディレクトリ | 内容 |
 |---|---|
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
-| `docs/policy/draft/` | policy を決めた経緯の記録 (インタビュー、解消した矛盾) |
+| `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
+| `docs/plan/` | 頻繁に更新する計画 (ロードマップ) |
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
 
 ## ブランチ運用

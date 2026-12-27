@@ -36,7 +36,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 
 | 言葉 | 意味 | 間違えやすい言葉との違い | 定義した文書 |
 |---|---|---|---|
-| policy | `docs/policy/` の文書。判断の基準。変えるのは人だけ | 脳の一部であり、ケースではない | [CLAUDE.md](../../CLAUDE.md)、[mvv.md](mvv.md) |
+| policy | `docs/policy/` の文書。判断の基準。変えるのは人だけ | 脳の一部であり、ケースではない。計画 (`docs/plan/`) は頻繁に更新し、進み具合の更新はエージェントが出してよい | [CLAUDE.md](../../CLAUDE.md)、[mvv.md](mvv.md) |
 | 判断の順位 | 判断が割れたときに照らし合わせる順。constraints → クオリティ → non-goals → バリュー → positioning の枠組み | 副次ペルソナの順位は、この中の「誰の要件を優先するか」を決めるときに使う | [mvv.md](mvv.md) |
 | 線 | 「越えてはいけない線」の略。判断に迷っても、急いでいても、バリューで割れても守る決まり。越えそうなときは作業を止めて人に回す | バリューは割れたときの優先を決めるもので、線は守るもの | [constraints.md](constraints.md) |
 | 常に守る線 | どの自律度でも外さない線 (例: 本番へのリリースは人が承認する) | 今の段階の線は、自律度が上がれば外す | [constraints.md](constraints.md) |
@@ -54,7 +54,8 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 言葉 | 意味 | 間違えやすい言葉との違い | 定義した文書 |
 |---|---|---|---|
 | non-goal | 将来も扱わないと決めた領域。外すには policy を変える PR が要る | 今はやらないは、見直す前提のもの。部品に任せるものは、条件しだいで自前で作ることもある | [non-goals.md](non-goals.md) |
-| 今はやらない | 今は力を入れないが、見直す前提のもの。機能は positioning.md、領域は roadmap.md に置く | non-goal は将来も扱わない | [positioning.md](positioning.md)、[non-goals.md](non-goals.md) |
+| 今はやらない | 今は力を入れないが、見直す前提のもの。機能は positioning.md、領域は各チームの計画 (BrainCase 自身は roadmap.md) に置く | non-goal は将来も扱わない | [positioning.md](positioning.md)、[non-goals.md](non-goals.md)、[roadmap.md](../plan/roadmap.md) |
+| マイルストーン | 計画の区切り。何がそろったら次に進むかで決める。BrainCase 自身は M1〜M5 | Issue #2 の Step は、マイルストーンの中の作業のまとまり | [roadmap.md](../plan/roadmap.md) |
 | 部品に任せるもの | 原則として部品に任せ、自分では作らない領域。部品で要件や需要を満たせないか、コストが上限に合わないときだけ、ADR で人の承認を得て自前で作る | non-goal は、部品で足りなくても作らない | [non-goals.md](non-goals.md) |
 | 広げたくなりやすい領域 | 範囲内か部品に任せるものだが、作るうちに範囲が広がりやすい領域 (ダッシュボード、カスタマイズしたエージェント、観測の基盤) | non-goal ではない。線を越える作業だけを止める | [non-goals.md](non-goals.md) |
 
