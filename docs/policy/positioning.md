@@ -2,7 +2,7 @@
 
 BrainCase が競合と何をそろえ (同質化)、何を独自にするか (差別化) を書く。新しい機能を検討するときは、下の「判断の枠組み」で判定する。
 
-- 判断の順位は、constraints.md → クオリティ → [mvv.md](mvv.md) のバリュー → この文書の枠組み、の順
+- 判断の順位は、constraints.md → クオリティ → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → この文書の枠組み、の順
 - 範囲に入れてよいかは [persona.md](persona.md) が決め、この文書は「いつ、どこまで力を入れるか」を決める
 - 競合の事実は 2026-12-27 時点の調査による。本文には一次情報で確かめたものだけを書く。詳しい比較と出典は [draft/positioning-research.md](draft/positioning-research.md)、決めた経緯は [draft/positioning-interview.md](draft/positioning-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md) にある
 
@@ -48,7 +48,7 @@ mvv.md のミッション・ビジョン・バリューに書かれた機能は�
 - 新しい競合や機能が見つかったとき (エージェントが見つけたら、判定のやり直しを提案する)
 - 決まった間隔で (間隔は roadmap.md で決める)
 
-判定をやり直すときは、[non-goals.md](non-goals.md) も一緒に見直す。「今はやらない」のうち、人が「将来もやらない」と決めたものは non-goals.md に移す。
+判定をやり直すときは、[non-goals.md](non-goals.md) と、roadmap.md の「今はやらない」領域も一緒に見直す。「今はやらない」の機能と領域のうち、人が「将来もやらない」と決めたものは non-goals.md に移す。
 
 ## 判定 (2026-12-27 時点)
 
