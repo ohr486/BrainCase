@@ -34,7 +34,7 @@
 
 - 各チームは、このディレクトリのファイルを、自分のリポジトリの `.github/ISSUE_TEMPLATE/` に写して使う。`config.yml` の Discussions の URL は、自分のリポジトリのものに直す
 - 種類のラベル (`type:feature`、`type:bug`、`type:hypothesis`、`type:task`) は、写す先のリポジトリに作っておく。ないラベルは付かない
-- 白紙の Issue は許さない。質問や相談は Issue にせず、Discussions に書く
+- 白紙の Issue は許さない。質問や相談は Issue にせず、Discussions に書く。GitHub の仕様で、書き込み権限のある人 (メンテナーとエージェント) は白紙の Issue を作れる。この人たちも白紙では作らない。作られたものは、欠けた Issue を見つける仕組みで拾う
 - CLI や API (`gh issue create` など) で作るときは、フォームの必須が効かない。フォームと同じ見出しで本文を書き、必須の欄を埋める。欠けた Issue を見つける仕組みは、品質ゲートとして作る
 - エージェントが実装してよい印 (`factory:ready` ラベル) は、テンプレートでは付けない。人が中身を確かめてから付ける (constraints.md の S-4)
 
