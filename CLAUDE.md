@@ -9,18 +9,34 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 本リポジトリのコード・ツールは、この 2 つを段階的に実現することを目的とする。
 
-## 判断の基準 (policy)
+## 開発ガイド: 判断の基準 (policy)
 
-判断に迷ったときは、`docs/policy/` の文書と照らし合わせる。
+`docs/policy/` の文書は、このプロジェクトの開発ガイドである。作業を始める前に、まずこれらを読む。
 
 - [docs/policy/mvv.md](docs/policy/mvv.md): ミッション・ビジョン・バリュー
 - persona.md、positioning.md、non-goals.md、constraints.md、quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
-判断が割れたときの優先順位:
+### policy を読み直すとき
+
+次のときは、作業の途中でも policy の文書を読み直す。
+
+- 機能を提案する前
+- 修正の影響範囲を見積もるとき
+- 判断に迷ったとき
+
+### 機能を足すか削るかを判断するとき
+
+1. constraints.md (越えてはいけない線) に反しないかを確かめる
+2. [docs/policy/mvv.md](docs/policy/mvv.md) のバリューを、**1位から順に**照らし合わせる
+3. 照らし合わせた結果 (どのバリューに照らして、どう判断したか) を提案に添えてから提案する
+
+### 判断が割れたときの優先順位
 
 1. **constraints.md** (越えてはいけない線): バリューの順位と関係なく守る
 2. **クオリティ**: すべてのバリューの前提
 3. **バリュー**: mvv.md に書いた順で優先する
+
+### policy の変更
 
 `docs/policy/` の文書を変更できるのは人だけ。エージェントは変更を提案してよいが、反映には人の承認が必要。
 
