@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 質問や相談
+    url: https://github.com/ohr486/BrainCase/discussions
+    about: 質問や相談は Issue にせず、Discussions に書く

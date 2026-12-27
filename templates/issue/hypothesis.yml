@@ -1,0 +1,80 @@
+name: 仮説の検証
+description: 作るべきかを、小さく試してデータで確かめる。結果が「作る」なら課題を起票する
+labels: ["type:hypothesis"]
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: 仮説
+      description: 「〜をすれば、〜が〜になる」の形で書く
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: なぜそう考えたか。元になったデータや声
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: 確かめる指標と基準
+      description: 何がどれだけ変われば正しいとするか。正しくないとするのはどんなときか
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: 試し方
+      description: 小さく試す方法 (A/B テスト、一部のユーザーだけに出す、など) と期間
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受け入れ条件
+      description: "検証が終わったと言える条件 (例: 期間が終わり、指標の結果が出ている)"
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: definition-of-done
+    attributes:
+      label: 完了の定義
+      description: 共通の項目を入れてある。課題ごとに足してよい
+      value: |
+        - [ ] 受け入れ条件をすべて満たした
+        - [ ] テストを足すか直し、CI が通った (文書だけの変更なら、リンク切れのチェックが通った)
+        - [ ] 関係する文書 (docs/、CLAUDE.md) を更新した
+        - [ ] 新しい言葉が出てきたら、用語集に足した。意味の違う使い方を見つけたら、直した (意味を変える直しは人に確かめた)
+        - [ ] ADR に当たる判断があれば、ADR を書いた
+        - [ ] Issue や PR で決めた判断を、閉じる前に文書に移した
+        - [ ] 高リスクに当たる場合は、人がレビューした
+        - [ ] 結果と判断 (作る / 捨てる / もう一度試す) をこの Issue に書いた
+        - [ ] 作るなら、課題の Issue を起票した
+    validations:
+      required: true
+  - type: dropdown
+    id: high-risk
+    attributes:
+      label: 高リスクに当たるか
+      description: constraints.md の高リスクの定義から選ぶ (いくつ選んでもよい)。迷ったら当たるものを選ぶ。利用データや個人情報を使う検証は「個人情報やユーザーのデータの扱い」に当たる
+      multiple: true
+      options:
+        - 当たらない
+        - 認証、認可、権限
+        - 個人情報やユーザーのデータの扱い
+        - 課金や決済
+        - 本番のインフラや設定、シークレットの扱い
+        - データベースのマイグレーション (データを消すもの、戻せなくなるもの)
+        - セキュリティに関係するもの
+        - チームが足した高リスクの項目
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 関係する文書
+      description: policy、ADR、ほかの Issue (元になった仮説の検証など) へのリンク
