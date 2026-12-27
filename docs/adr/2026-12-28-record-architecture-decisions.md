@@ -9,7 +9,7 @@
 
 ## 背景
 
-BrainCase では、Step 0 (実行基盤と技術スタック) と、部品の選定、自前で作るかどうか、脳の置き場所などを、この後に決める ([Issue #2](https://github.com/ohr486/BrainCase/issues/2)、各インタビューの記録の「Step 0 (ADR)」の節)。[non-goals.md](../policy/non-goals.md) と [CLAUDE.md](../../CLAUDE.md) は、これらを ADR で決め、人が承認すると定めている。しかし、ADR の置き場所と書き方は決まっていなかった。
+BrainCase では、Step 0 (実行基盤と技術スタック) と、部品の選定、自前で作るかどうか、脳の置き場所などを、この後に決める ([Issue #2](https://github.com/ohr486/BrainCase/issues/2)、各インタビューの記録の「Step 0 (ADR)」の節)。これらは ADR で決めることになっていて ([constraints.md](../policy/constraints.md) など)、自前で作るかどうかは ADR で人が承認すると定めている ([non-goals.md](../policy/non-goals.md)、[CLAUDE.md](../../CLAUDE.md))。しかし、ADR の置き場所と書き方は決まっていなかった。
 
 決めた経緯は [draft/adr-interview.md](../policy/draft/adr-interview.md) にある。
 
@@ -18,6 +18,7 @@ BrainCase では、Step 0 (実行基盤と技術スタック) と、部品の選
 | 基準 | 当たるか、どう判断したか |
 |---|---|
 | constraints | 当たらない。ADR は線を緩めない。policy の変更は ADR にせず、policy を変える PR で行う (A-3 の、policy を変えるのは人という線を保つ) |
+| クオリティ | 当たらない。ADR は品質を下げない |
 | non-goals | 当たらない。ADR の仕組みを作るのは、ケースの型 (書き方) と脳 (中身) の範囲である。ADR を管理する道具は作らず、Markdown とリポジトリ (部品) に任せる |
 | バリュー | 4位「判断の理由を残し、最新に保つ」に沿う。承認した ADR を書き換えず、置き換えで残すことで、当時の理由を追える。3位「迷ったら人に回す」に沿い、どの ADR も人が承認する。5位「既存のものを組み合わせる」に沿い、広く使われている書き方 (Michael Nygard の ADR、MADR) にならう |
 | positioning | 当たらない (機能ではなく、作り方の決まりである) |
