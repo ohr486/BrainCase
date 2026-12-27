@@ -54,7 +54,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ### BrainCase 自身に足す線
 
-constraints.md の線 (全チームに課すもの) に加えて、BrainCase 自身を作るときは次を守る。BrainCase の脳の置き場所が決まるまでは、ここに置く。
+[constraints.md](docs/policy/constraints.md) の線 (全チームに課すもの) に加えて、BrainCase 自身を作るときは次を守る。BrainCase の脳の置き場所が決まるまでは、ここに置く。
 
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
 - 部品に任せるものを自前で作るかの判断は、ADR を PR で出し、人が承認する ([non-goals.md](docs/policy/non-goals.md))
