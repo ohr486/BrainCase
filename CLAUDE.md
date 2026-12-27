@@ -14,7 +14,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 `docs/policy/` の文書は、このプロジェクトの開発ガイドである。作業を始める前に、まずこれらを読む。
 
 - [docs/policy/mvv.md](docs/policy/mvv.md): ミッション・ビジョン・バリュー
-- persona.md、positioning.md、non-goals.md、constraints.md、quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md) の「他の文書に回す内容」を暫定の基準とする
+- [docs/policy/persona.md](docs/policy/persona.md): 誰のために作るか (主要・副次・反ペルソナと、要件がぶつかったときの優先順位)
+- positioning.md、non-goals.md、constraints.md、quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md) と [docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
 ### policy を読み直すとき
 
