@@ -60,7 +60,7 @@ body:
     id: high-risk
     attributes:
       label: 高リスクに当たるか
-      description: constraints.md の高リスクの定義から選ぶ (いくつ選んでもよい)。迷ったら当たるものを選ぶ。利用データや個人情報を使う検証は「個人情報やユーザーのデータの扱い」に当たる
+      description: constraints.md の高リスクの定義から選ぶ (いくつ選んでもよい)。迷ったら当たるものを選ぶ。「当たらない」は、ほかの項目と一緒に選ばない。利用データや個人情報を使う検証は「個人情報やユーザーのデータの扱い」に当たる
       multiple: true
       options:
         - 当たらない

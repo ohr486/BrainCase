@@ -33,6 +33,23 @@ body:
         - [ ] 高リスクに当たる場合は、人がレビューした
     validations:
       required: true
+  - type: dropdown
+    id: high-risk
+    attributes:
+      label: 高リスクに当たるか
+      description: constraints.md の高リスクの定義から選ぶ (いくつ選んでもよい)。迷ったら当たるものを選ぶ。聞き取りや調査で人の回答や利用データを扱うときは「個人情報やユーザーのデータの扱い」に当たる。「当たらない」は、ほかの項目と一緒に選ばない
+      multiple: true
+      options:
+        - 当たらない
+        - 認証、認可、権限
+        - 個人情報やユーザーのデータの扱い
+        - 課金や決済
+        - 本番のインフラや設定、シークレットの扱い
+        - データベースのマイグレーション (データを消すもの、戻せなくなるもの)
+        - セキュリティに関係するもの
+        - チームが足した高リスクの項目
+    validations:
+      required: true
   - type: textarea
     id: references
     attributes:

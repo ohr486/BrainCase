@@ -11,7 +11,7 @@
 | [feature.yml](feature.yml) | 課題 (機能の追加や改善) | `type:feature` | 背景と課題、やること、受け入れ条件、完了の定義、高リスクに当たるか |
 | [bug.yml](bug.yml) | 不具合 | `type:bug` | 起きていること、期待していたこと、再現の手順、受け入れ条件、完了の定義、高リスクに当たるか |
 | [hypothesis.yml](hypothesis.yml) | 仮説の検証 | `type:hypothesis` | 仮説、背景、確かめる指標と基準、試し方、受け入れ条件、完了の定義、高リスクに当たるか |
-| [task.yml](task.yml) | 作業 (調査、管理、聞き取りなど) | `type:task` | 目的、終わりの条件、完了の定義 |
+| [task.yml](task.yml) | 作業 (調査、管理、聞き取りなど) | `type:task` | 目的、終わりの条件、完了の定義、高リスクに当たるか |
 | [config.yml](config.yml) | 白紙の Issue を許さない。質問や相談は Discussions に回す | — | — |
 
 作るべきかを確かめたいときは、まず「仮説の検証」で小さく試す。結果が「作る」なら「課題」を起票し、関係する文書に元の仮説の検証の Issue を書く。
