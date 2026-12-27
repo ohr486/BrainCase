@@ -18,7 +18,6 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - [docs/policy/positioning.md](docs/policy/positioning.md): 競合と何をそろえ、何を独自にするか (機能を判定する枠組みと、その判定)
 - [docs/policy/non-goals.md](docs/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
 - [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す、越えてはいけない線 (常に守る線と今の段階の線、高リスクの定義)
-- [docs/policy/glossary.md](docs/policy/glossary.md): 用語集 (言葉の意味と、間違えやすい言葉との違い)
 - [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の線を外す段階
 - quality.md は作成中 (#2 の Step 2)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md)、[docs/policy/draft/autonomy-interview.md](docs/policy/draft/autonomy-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
@@ -29,7 +28,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 機能を提案する前
 - 修正の影響範囲を見積もるとき
 - 判断に迷ったとき
-- 言葉の意味に迷ったとき (用語集を見る。ない言葉や、意味の違う使い方を見つけたら、足すか直すことを提案する)
+- 言葉の意味に迷ったとき (用語集を見る。ない言葉や、意味の違う使い方を見つけたら、足すか直す PR を出す。言葉の意味を変える直しは、人に確かめてから出す)
 
 ### 機能を足すか削るかを判断するとき
 
@@ -48,6 +47,11 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ### policy の変更
 
 `docs/policy/` の文書を変更できるのは人だけ。エージェントは変更を提案してよいが、反映には人の承認が必要。
+
+## 仕様 (spec)
+
+- [docs/spec/glossary.md](docs/spec/glossary.md): 用語集 (言葉の意味と、間違えやすい言葉との違い)。言葉の意味に迷ったときに読む。エージェントは言葉を足したり直したりする PR を出してよい (マージするのは人)。言葉の意味を変える直しは、人に確かめてから出す
+- 要件とユーザーストーリーも、ここにまとめていく (まだない)
 
 ## 計画 (plan)
 
@@ -77,6 +81,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 |---|---|
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
+| `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集 (今は用語集だけ) |
 | `docs/plan/` | 頻繁に更新する計画 (ロードマップ) |
 | `docs/adr/` | BrainCase 自身の設計判断の記録 (ADR) と、その一覧 |
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
