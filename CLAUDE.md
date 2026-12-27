@@ -18,7 +18,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - [docs/policy/positioning.md](docs/policy/positioning.md): 競合と何をそろえ、何を独自にするか (機能を判定する枠組みと、その判定)
 - [docs/policy/non-goals.md](docs/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
 - [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す、越えてはいけない線 (常に守る線と今の段階の線、高リスクの定義)
-- quality.md、autonomy.md (自律度の段階)、glossary.md (用語集) は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md) の「他の文書に回す内容」を暫定の基準とする
+- [docs/policy/glossary.md](docs/policy/glossary.md): 用語集 (言葉の意味と、間違えやすい言葉との違い)
+- quality.md、autonomy.md (自律度の段階) は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
 ### policy を読み直すとき
 
@@ -27,6 +28,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 機能を提案する前
 - 修正の影響範囲を見積もるとき
 - 判断に迷ったとき
+- 言葉の意味に迷ったとき (用語集を見る。ない言葉や、意味の違う使い方を見つけたら、足すか直すことを提案する)
 
 ### 機能を足すか削るかを判断するとき
 
