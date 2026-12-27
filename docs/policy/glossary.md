@@ -5,7 +5,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 - 定義は、それぞれの「定義した文書」にあるものを要約している。食い違ったら、定義した文書を正とし、この文書を直す
 - 判断を左右する言葉を載せる。とくに、取り違えると判断が変わる組み合わせ (例: ケースと脳、non-goal と今はやらない) は「間違えやすい言葉との違い」に書く
 - この文書は BrainCase の脳 (policy) の一部である。用語集を置くことと、その書き方はケースの型として、ほかのチームも使える。プロダクトに固有の言葉は、各チームの脳に足す
-- 作ることにした経緯は [draft/constraints-interview.md の glossary.md の節](draft/constraints-interview.md#glossarymd-用語集constraints-の後に作る)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md) にある
+- 作ることにした経緯と、下書きの確認で決めたことは [draft/constraints-interview.md の glossary.md の節](draft/constraints-interview.md#glossarymd-用語集constraints-の後に作る) にある。用語集を作るときに解消した矛盾はない
 
 ## 全体の仕組み
 
@@ -16,7 +16,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 工場 | Software Factory の仕組みを指す短い言い方。BrainCase 自身を作るために、既存のツールを組み合わせた仮のものを「仮の工場」と呼ぶ | 工場の仕組みはケースに含まれる | [mvv.md](mvv.md)、#2 |
 | サイクル | 課題 → 仮説 → 実装 → レビュー → リリース → 測定 → 学び → 次の課題、と回し続ける流れ。BrainCase の中心 | 実装からレビューまでの「コードの側のサイクル」だけではない。プロダクトの側 (調査、実験、判定) まで含む | [mvv.md](mvv.md)、[positioning.md](positioning.md) |
 | ケース | どのプロジェクトでも共通に使う仕組み。開発のフロー、工場の仕組み、プロンプトのテンプレート、脳の構造 (どこに何を書くか) | 脳はプロジェクトに固有のもの。policy は脳であり、ケースではない | [mvv.md](mvv.md) |
-| ケースの型 | ケースのうち、チームが使う形にしたもの (フロー、テンプレート、脳の構造)。すべてのプロダクトに影響する変更は、今の段階では人が承認する (constraints.md の S-3) | ケースの型の変更と、policy などの基準の変更は別の線で扱う (基準の変更は常に人が判断する。A-3) | [mvv.md](mvv.md)、[constraints.md](constraints.md) |
+| ケースの型 | ケースと同じもの。ケースの中身 (フロー、テンプレート、脳の構造) を指すときの言い方。プロダクトの種類や技術スタックごとのテンプレートも含む。すべてのプロダクトに影響する変更は、今の段階では人が承認する (constraints.md の S-3) | ケースの型の変更と、policy などの基準の変更は別の線で扱う (基準の変更は常に人が判断する。A-3) | [mvv.md](mvv.md)、[persona.md](persona.md)、[constraints.md](constraints.md) |
 | 脳 | そのプロジェクトに固有の知識とデータ。要件、設計判断、policy、失敗の記録、KPI の定義、利用状況や市場のデータ、ユーザーの声。成果物の品質に影響する知識は、必ず脳 (リポジトリ) に入れる | ケースは全チームに共通の仕組み。個人の memory は脳ではない (品質に影響しない好みだけを置く) | [mvv.md](mvv.md) |
 | 部品 | BrainCase が自分では作らず、組み込んで使う既存のサービスや道具 (コーディングエージェント、ボード、CI/CD、測定の基盤など)。BrainCase が持つのは、部品をサイクルにつなぐ部分、ケースの型、脳のデータ | 競合は、BrainCase と同じ位置を取り合う製品。同じ製品が、一部は競合で一部は部品のこともある | [non-goals.md](non-goals.md)、[positioning.md](positioning.md) |
 
