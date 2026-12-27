@@ -37,7 +37,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ### 判断が割れたときの優先順位
 
-1. **constraints.md** (越えてはいけない線): バリューの順位と関係なく守る
+1. **[constraints.md](docs/policy/constraints.md)** (越えてはいけない線): バリューの順位と関係なく守る
 2. **クオリティ**: すべてのバリューの前提
 3. **non-goals.md** (扱わない領域): バリューより優先する。越えるときは人に回す
 4. **バリュー**: mvv.md に書いた順で優先する
