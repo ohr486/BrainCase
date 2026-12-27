@@ -4,7 +4,7 @@ BrainCase の仕組みが、どのチームのプロダクトにも必ず課す�
 
 - 判断の順位は、この文書 → クオリティ → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。この文書の線は、バリューの順位とは関係なく守る。越えそうなときは、作業を止めて人に回す
 - この文書は、ケース (全チームに共通の仕組み) の一部である。プロダクトごとに足す線は、各チームの脳に書く。BrainCase 自身にだけ当てはまる線 (公開リポジトリの扱い、BrainCase 自身の予算など) も、BrainCase の脳の側 (今は [CLAUDE.md](../../CLAUDE.md)) に書く
-- 「今の段階の線」を外す段階は、autonomy.md (作成中) で決める
+- 「今の段階の線」を外す段階は、[autonomy.md](autonomy.md) で決める (S-4 は L3、S-1〜S-3 は L4)
 - 決めた経緯は [draft/constraints-interview.md](draft/constraints-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#constraints) にある
 
 ## 線の種類
@@ -12,7 +12,7 @@ BrainCase の仕組みが、どのチームのプロダクトにも必ず課す�
 | 種類 | 意味 |
 |---|---|
 | 常に守る線 | どの自律度でも外さない |
-| 今の段階の線 | 今は守る。autonomy.md で決める段階に上がったら外す |
+| 今の段階の線 | 今は守る。[autonomy.md](autonomy.md) で決める段階に上がったら外す |
 
 ## 常に守る線
 
@@ -89,4 +89,4 @@ BrainCase の仕組みが、どのチームのプロダクトにも必ず課す�
 
 - 自由記述の中の個人情報を、AI が十分に見つけられる (A-6)。部品は Step 0 の ADR で選び、見逃しは A-9 で直す
 - 「影響の小さいパッチ」を、AI が見分けられる (S-2)。迷ったら人に回すことで補う
-- 今の段階の線を外す段階と、そのときの条件は、まだ決めていない (autonomy.md で決める)
+- 今の段階の線を外す段階の条件 (autonomy.md の既定の値) は、確かめた根拠のある値ではない

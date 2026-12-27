@@ -19,7 +19,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - [docs/policy/non-goals.md](docs/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
 - [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す、越えてはいけない線 (常に守る線と今の段階の線、高リスクの定義)
 - [docs/policy/glossary.md](docs/policy/glossary.md): 用語集 (言葉の意味と、間違えやすい言葉との違い)
-- quality.md、autonomy.md (自律度の段階) は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md) の「他の文書に回す内容」を暫定の基準とする
+- [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の線を外す段階
+- quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md)、[docs/policy/draft/autonomy-interview.md](docs/policy/draft/autonomy-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
 ### policy を読み直すとき
 
@@ -61,6 +62,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
 - 部品に任せるものを自前で作るかの判断は、ADR を PR で出し、人が承認する ([non-goals.md](docs/policy/non-goals.md))
 - 月あたりのコストの上限: 未定 (#2)。1回の実行の上限は Step 3 の ADR で決める
+- 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
 
 ## 現状
 
