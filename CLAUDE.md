@@ -16,7 +16,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - [docs/policy/mvv.md](docs/policy/mvv.md): ミッション・ビジョン・バリュー
 - [docs/policy/persona.md](docs/policy/persona.md): 誰のために作るか (主要・副次・反ペルソナと、要件がぶつかったときの優先順位)
 - [docs/policy/positioning.md](docs/policy/positioning.md): 競合と何をそろえ、何を独自にするか (機能を判定する枠組みと、その判定)
-- non-goals.md、constraints.md、quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md) の「他の文書に回す内容」を暫定の基準とする
+- [docs/policy/non-goals.md](docs/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
+- constraints.md、quality.md は作成中 (#2 の Step 1)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md) の「他の文書に回す内容」を暫定の基準とする
 
 ### policy を読み直すとき
 
@@ -29,14 +30,16 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ### 機能を足すか削るかを判断するとき
 
 1. constraints.md (越えてはいけない線) に反しないかを確かめる
-2. [docs/policy/mvv.md](docs/policy/mvv.md) のバリューを、**1位から順に**照らし合わせる
-3. 照らし合わせた結果 (どのバリューに照らして、どう判断したか) を提案に添えてから提案する
+2. [docs/policy/non-goals.md](docs/policy/non-goals.md) の non-goal と、広げたくなりやすい領域の線に当たらないかを確かめる。当たるなら作業せず、どれに当たるかを示して人に返す
+3. [docs/policy/mvv.md](docs/policy/mvv.md) のバリューを、**1位から順に**照らし合わせる
+4. 照らし合わせた結果 (どのバリューに照らして、どう判断したか) を提案に添えてから提案する
 
 ### 判断が割れたときの優先順位
 
 1. **constraints.md** (越えてはいけない線): バリューの順位と関係なく守る
 2. **クオリティ**: すべてのバリューの前提
-3. **バリュー**: mvv.md に書いた順で優先する
+3. **non-goals.md** (扱わない領域): バリューより優先する。越えるときは人に回す
+4. **バリュー**: mvv.md に書いた順で優先する
 
 ### policy の変更
 
