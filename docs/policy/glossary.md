@@ -76,6 +76,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 言葉 | 意味 | 間違えやすい言葉との違い | 定義した文書 |
 |---|---|---|---|
 | 仮説 (文書の中) | 聞き取りや調査で確かめていない記述。各文書の末尾の「確かめていない仮説」に並べる | サイクルの「仮説」は、課題を検証するために立てるもの (例: この機能で指標が上がる) | [persona.md](persona.md)、[templates/prompts/policy-interview.md](../../templates/prompts/policy-interview.md) |
+| ADR | 設計の判断を、背景と理由と一緒に残す文書。部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所などを書く。どの ADR も人が承認し、承認した本文は変えずに新しい ADR で置き換える。書き方はケース、中身は脳 | policy は長く変わらない判断の基準で、ADR にしない (policy を変える PR で変える) | [templates/adr/README.md](../../templates/adr/README.md) |
 | 推奨 | BrainCase が対応を保証する範囲 (例: Claude Code、Codex、AWS)。線ではない | 線は守るもの。推奨の外を使うのはチームの判断で、保証の外になる | [constraints.md](constraints.md) |
 
 ## 確かめていない仮説

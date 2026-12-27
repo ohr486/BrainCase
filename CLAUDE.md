@@ -56,6 +56,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ## 作業で守ること
 
 - Issue や PR で決まった判断は、閉じる前に `docs/` の文書 (ADR や policy) に移す。Issue や PR は埋もれるため、長く残す場所にしない
+- 設計の判断のうち、部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所、後から変えるのにコストがかかる構成は、[templates/adr/README.md](templates/adr/README.md) の書き方で ADR にし、`docs/adr/` に置く。どの ADR も PR で人が承認する (自前で作るかの判断の条件は [non-goals.md](docs/policy/non-goals.md))。ADR に当たらない小さな設計の判断は、理由をその判断が効く場所 (コードや、関係する文書) に残す。PR の説明だけに残さない
 - 成果物の品質に影響する知識は、リポジトリに置く。個人の memory には、品質に影響しない好みだけを置く
 - 本リポジトリは public である。Issue・PR・コメント・文書には、組織の内部の情報を一般化して書く
 
@@ -64,7 +65,6 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 [constraints.md](docs/policy/constraints.md) の線 (全チームに課すもの) に加えて、BrainCase 自身を作るときは次を守る。BrainCase の脳の置き場所が決まるまでは、ここに置く。
 
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
-- 部品に任せるものを自前で作るかの判断は、ADR を PR で出し、人が承認する ([non-goals.md](docs/policy/non-goals.md))
 - 月あたりのコストの上限: 未定 (#2)。1回の実行の上限は Step 3 の ADR で決める
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
 
@@ -78,7 +78,9 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
 | `docs/plan/` | 頻繁に更新する計画 (ロードマップ) |
+| `docs/adr/` | BrainCase 自身の設計判断の記録 (ADR) と、その一覧 |
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
+| `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 
 ## ブランチ運用
 
