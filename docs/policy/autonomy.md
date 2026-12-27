@@ -4,7 +4,7 @@
 
 - 判断の順位は、[constraints.md](constraints.md) → クオリティ → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。どの段階でも、constraints.md の「常に守る線」は外さない
 - この文書は、段階の定義と、条件の種類と既定の値を書く (ケース)。各チームが今どの段階にいるか、条件の値を変えたか、条件を足したかは、各チームの脳に書く。BrainCase 自身のものは [CLAUDE.md](../../CLAUDE.md) に書く
-- 言葉の意味は [glossary.md](glossary.md) にある
+- 言葉の意味は [glossary.md](../spec/glossary.md) にある
 - 決めた経緯は [draft/autonomy-interview.md](draft/autonomy-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#autonomy) にある
 
 ## 単位
