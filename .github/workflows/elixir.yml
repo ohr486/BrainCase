@@ -1,0 +1,123 @@
+# Elixir の品質ゲート (docs/policy/quality.md の品質ゲートのうち、フォーマット、コンパイルの警告、静的解析、型の検査、テストとカバレッジ)
+# 道具は技術スタックの ADR (docs/adr/2026-12-28-tech-stack.md) のとおり。手元ではリポジトリの直下で `make check` を動かすと同じものを動かせる
+# このファイルの変更は人がレビューする (constraints.md の A-2)。チェックを外す、緩める変更は quality.md の「品質ゲートを緩める変更」
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: Elixir
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 取り消すのは、同じ PR の古い実行だけにする。develop と main の push は、どのコミットの結果も残す
+concurrency:
+  group: elixir-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # 種類ごとにジョブを分け、PR のチェックの一覧で見分けられるようにする (必須のチェックも種類ごとに入れる)
+  # 共通の準備 (版の確かめ、Erlang/OTP と Elixir、依存のキャッシュ) は .github/actions/setup-elixir
+  format:
+    name: elixir / format
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Format
+        run: mix format --check-formatted
+
+  compile:
+    name: elixir / compile
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Compile (warnings as errors, including type warnings)
+        run: mix compile --warnings-as-errors
+
+  credo:
+    name: elixir / lint (credo)
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Credo
+        run: mix credo --strict
+
+  dialyzer:
+    name: elixir / types (dialyzer)
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      # Dialyzer の解析の結果 (PLT) は、このジョブだけが作るので、別のキャッシュにする
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: app/priv/plts
+          key: plt-${{ runner.os }}-${{ hashFiles('app/.tool-versions', 'app/mix.lock') }}
+      - name: Dialyzer
+        run: mix dialyzer --format github
+
+  test:
+    name: elixir / test
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Test and coverage (warnings as errors)
+        run: mix test --cover --warnings-as-errors

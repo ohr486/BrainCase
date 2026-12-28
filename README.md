@@ -27,7 +27,22 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 ## ステータス
 
-🚧 初期開発段階です。技術スタック・構成は今後決定します。
+🚧 初期開発段階です。BrainCase 本体は Elixir で作ります ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。
+
+## 開発
+
+BrainCase 本体の Elixir のプロジェクトは `app/` にあります。
+
+手元では、Elixir や iex を直接動かさず、docker compose のコンテナの中で動かします。操作はリポジトリの直下の `Makefile` にまとめてあり、`make` で行います。必要なのは Docker (compose を含む) と make だけです。
+
+```sh
+make help         # 操作の一覧
+make setup        # 最初に一度だけ (コンテナを作り、依存を入れる)
+make iex          # iex を開く
+make test         # テスト
+make check        # 品質ゲート (フォーマット、警告、Credo、Dialyzer、テストとカバレッジ)
+make docs-check   # 文書のチェック (Markdown の書式、リンク、秘密の情報)
+```
 
 ## コントリビューション
 

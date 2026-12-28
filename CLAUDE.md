@@ -76,7 +76,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
   - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
     - develop と main で必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
     - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める (2026-12-28 に公式の README で確かめた)。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする
-  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover`。あわせて、人が Dependabot security updates を有効にする
+  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover --warnings-as-errors` (`.github/workflows/elixir.yml`)。種類ごとにジョブを分け、`elixir / format`、`elixir / compile`、`elixir / lint (credo)`、`elixir / types (dialyzer)`、`elixir / test` の5つにする。あわせて、人が Dependabot security updates を有効にし、この5つを develop と main の必須のチェックに足す
   - 工場を初めて動かす前 (#2 の Step 3): develop と main のブランチ保護で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
     - エージェントに許す道具から PR をマージする操作を外し、プロジェクトの `.claude/settings.json` でも `gh pr merge` と、マージを呼ぶ `gh api` を禁止する (道具の制限は補助で、歯止めはブランチ保護)
@@ -85,11 +85,12 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ## 現状
 
-- 初期段階。技術スタックは未確定 (#2 の Step 0 で決める)
-- 構成が決まり次第、このファイルにビルド・テスト・実行方法を追記する
+- 初期段階。技術スタックは Elixir ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。Elixir のプロジェクトは `app/` に置く (`app/mix.exs`、`app/lib/`、`app/test/`)。リポジトリの直下には置かない
+- Erlang/OTP と Elixir の版は `app/.tool-versions` で固定する (CI と、手元のコンテナのイメージがそろえる)。手元での作業は、下の「手元での作業」のとおり docker compose と make で行う
 
 | ディレクトリ | 内容 |
 |---|---|
+| `app/` | BrainCase 本体の Elixir のプロジェクト (`lib/` にコード、`test/` にテスト) |
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
 | `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集 (今は用語集だけ) |
@@ -99,16 +100,27 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
 
-### 文書のチェックを手元で動かす
+### 手元での作業 (docker compose と make)
 
-CI (`.github/workflows/ci.yml`) と同じチェックを、PR を出す前に手元で動かせる。設定は `.markdownlint-cli2.jsonc` と `lychee.toml`。版は CI にそろえる (lychee 0.24.2、gitleaks 8.30.1)。
+手元での作業は、次の方針で行う。人もエージェントも同じにする。
 
-```sh
-npx markdownlint-cli2@0.24.2                                   # Markdown の書式
-lychee --offline --root-dir "$PWD" './**/*.md'                 # リポジトリの中のリンク
-lychee --scheme https --scheme http './**/*.md'                # 外のサイトへのリンク
-gitleaks git --redact .                                        # 秘密の情報 (履歴すべて)
-```
+- Elixir、iex、mix を手元で直接動かさない。docker compose (`compose.yaml`) のコンテナの中で動かす。コンテナのイメージは `app/Dockerfile` で、Erlang/OTP と Elixir の版は `app/.tool-versions` とそろえる (ずれていたら CI の `elixir / ...` のジョブが落ちる)
+- 操作は、リポジトリの直下の `Makefile` から `make` で行う。`docker compose` を直接叩かない。足りない操作があれば、`Makefile` に足す
+- 文書のチェック (Markdown の書式、リンク、秘密の情報) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
+- 手元で必要なのは、Docker (compose を含む) と make だけである
+
+| 操作 | コマンド |
+|---|---|
+| 操作の一覧 | `make help` |
+| 最初に一度だけ (コンテナを作り、依存を入れる) | `make setup` |
+| iex を開く | `make iex` |
+| テスト | `make test` |
+| CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、テストとカバレッジ) | `make check` |
+| コードの書式を直す | `make format` |
+| 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
+| コンテナと、依存とビルドの結果を消す | `make clean` |
+
+PR を出す前に、`make check` と `make docs-check` を通す。
 
 ## ブランチ運用
 

@@ -7,6 +7,9 @@ include_fragments = "full"
 # .github/ の下の Markdown (PR テンプレートなど) も確かめる
 hidden = true
 
+# 外のライブラリと、ビルドの結果 (mix deps.get と mix compile が作る。git には入らない) は見ない
+exclude_path = ["app/deps", "app/_build"]
+
 # 外のサイトの一時的な失敗で落ちにくくする
 max_retries = 3
 timeout = 30

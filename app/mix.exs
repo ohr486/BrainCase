@@ -1,0 +1,58 @@
+defmodule BrainCase.MixProject do
+  use Mix.Project
+
+  # 品質ゲートの値は docs/policy/quality.md の既定 (カバレッジは全体の行で 90%)。
+  # 下げる変更は「品質ゲートを緩める変更」として、理由を書いて PR で人が承認する。
+  # テストが1件もないと、mix test --cover はカバレッジを測らずに成功で終わる。
+  # test/brain_case_test.exs を消すと、カバレッジのゲートが効かなくなる。
+  @coverage_threshold 90
+
+  def project do
+    [
+      app: :brain_case,
+      version: "0.1.0",
+      elixir: "~> 1.20",
+      start_permanent: Mix.env() == :prod,
+      deps: deps(),
+      aliases: aliases(),
+      test_coverage: [summary: [threshold: @coverage_threshold]],
+      dialyzer: [
+        # 解析の結果 (PLT) は priv/plts に置き、CI でキャッシュする
+        plt_local_path: "priv/plts",
+        plt_core_path: "priv/plts",
+        # 既定の検査に足す。型の検査が弱い分を補う (技術スタックの ADR の「照らした基準: クオリティ」)
+        flags: [:unmatched_returns, :error_handling, :extra_return, :missing_return]
+      ]
+    ]
+  end
+
+  def application do
+    [
+      extra_applications: [:logger]
+    ]
+  end
+
+  def cli do
+    [preferred_envs: [check: :test]]
+  end
+
+  defp deps do
+    [
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
+    ]
+  end
+
+  # CI (.github/workflows/elixir.yml) と同じ品質ゲート。手元ではリポジトリの直下で `make check` から動かす
+  defp aliases do
+    [
+      check: [
+        "format --check-formatted",
+        "compile --warnings-as-errors",
+        "credo --strict",
+        "dialyzer",
+        "test --cover --warnings-as-errors"
+      ]
+    ]
+  end
+end
