@@ -73,19 +73,19 @@
 
 ### 出典
 
-- https://openai.com/index/open-source-codex-orchestration-symphony/
-- https://github.com/fabro-sh/fabro / https://docs.fabro.sh/getting-started/why-fabro
-- https://github.com/multica-ai/multica
-- https://simonwillison.net/2026/Feb/7/software-factory/ / https://factory.strongdm.ai/products
-- https://githits.com/software-factories/agentic-software-factory/ (Red Hat、二次情報)
-- https://github.com/awslabs/aidlc-workflows
-- https://github.github.com/gh-aw/
-- https://github.com/paperclipai/paperclip
-- https://docs.devin.ai/get-started/devin-intro
-- https://kiro.dev/autonomous-agent
-- https://github.github.com/spec-kit/
-- https://posthog.com/docs/self-driving
-- https://launchdarkly.com/changelog/ai-assisted-hypothesis/
+- <https://openai.com/index/open-source-codex-orchestration-symphony/>
+- <https://github.com/fabro-sh/fabro> / <https://docs.fabro.sh/getting-started/why-fabro>
+- <https://github.com/multica-ai/multica>
+- <https://simonwillison.net/2026/Feb/7/software-factory/> / <https://factory.strongdm.ai/products>
+- <https://githits.com/software-factories/agentic-software-factory/> (Red Hat、二次情報)
+- <https://github.com/awslabs/aidlc-workflows>
+- <https://github.github.com/gh-aw/>
+- <https://github.com/paperclipai/paperclip>
+- <https://docs.devin.ai/get-started/devin-intro>
+- <https://kiro.dev/autonomous-agent>
+- <https://github.github.com/spec-kit/>
+- <https://posthog.com/docs/self-driving>
+- <https://launchdarkly.com/changelog/ai-assisted-hypothesis/>
 - 二次情報のみ: Copilot coding agent、Cursor、Factory.ai、Jules、Linear、Paperclip の細部。positioning.md で断定する前に公式の文書で確かめる
 
 ## 調査2: エージェントが使う道具の安全を確かめるツール
@@ -126,18 +126,18 @@ persona インタビュー 4-16 (新しい道具は AI が検査してから人�
 
 ### 出典
 
-- https://github.com/cisco-ai-defense/skill-scanner
-- https://github.com/cisco-ai-defense/mcp-scanner
-- https://github.com/snyk/agent-scan
-- https://github.com/affaan-m/agentshield
-- https://github.com/wookat/agentgate / https://pypi.org/project/mcp-pin/
-- https://docs.docker.com/reference/cli/docker/mcp/gateway/run/
-- https://docs.stacklok.com/toolhive/guides-cli/network-isolation
-- https://code.claude.com/docs/en/managed-settings / https://code.claude.com/docs/en/managed-mcp / https://code.claude.com/docs/en/plugins/org.md
-- https://developers.openai.com/codex/agent-approvals-security
-- https://docs.nvidia.com/skills/signing-agent-skills
-- https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
-- https://owasp.org/www-project-mcp-top-10/
+- <https://github.com/cisco-ai-defense/skill-scanner>
+- <https://github.com/cisco-ai-defense/mcp-scanner>
+- <https://github.com/snyk/agent-scan>
+- <https://github.com/affaan-m/agentshield>
+- <https://github.com/wookat/agentgate> / <https://pypi.org/project/mcp-pin/>
+- <https://docs.docker.com/reference/cli/docker/mcp/gateway/run/>
+- <https://docs.stacklok.com/toolhive/guides-cli/network-isolation>
+- <https://code.claude.com/docs/en/managed-settings> / <https://code.claude.com/docs/en/managed-mcp> / <https://code.claude.com/docs/en/plugins/org.md>
+- <https://developers.openai.com/codex/agent-approvals-security>
+- <https://docs.nvidia.com/skills/signing-agent-skills>
+- <https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/>
+- <https://owasp.org/www-project-mcp-top-10/>
 
 ## 調査3: 素材の組み込みとクリエイティブのチェック (F11)
 
@@ -173,14 +173,14 @@ positioning インタビュー Q-3 を受けた調査。ゲームでは期待が
 
 ### 出典
 
-- https://unity.com/blog/unity-ai-assistant-ask-plan-agent-mode-explained
-- https://unity.com/blog/unity-plugin-for-claude-code
-- https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor
-- https://github.com/CoplayDev/unity-mcp
-- https://gamesbeat.com/ramen-launches-aura-1-0-to-push-agentic-ai-in-game-development/
-- https://discussions.unity.com/t/released-bezi-ai-powered-game-development-assistant-for-unity/1708451
-- https://github.com/hi-godot/godot-ai / https://github.com/ahujasid/blender-mcp
-- https://www.figma.com/blog/design-context-everywhere-you-build/
-- https://applitools.com/blog/add-visual-testing-to-your-ai-workflow-with-the-applitools-mcp-server/
-- https://www.browserstack.com/docs/percy/ai-agents/visual-review-agent/overview
-- https://gamedev.net/news/5371-we-view-ai-as-a-sliding-scale-there-will-always-be-a-human-in-the-loop-thats/
+- <https://unity.com/blog/unity-ai-assistant-ask-plan-agent-mode-explained>
+- <https://unity.com/blog/unity-plugin-for-claude-code>
+- <https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor>
+- <https://github.com/CoplayDev/unity-mcp>
+- <https://gamesbeat.com/ramen-launches-aura-1-0-to-push-agentic-ai-in-game-development/>
+- <https://discussions.unity.com/t/released-bezi-ai-powered-game-development-assistant-for-unity/1708451>
+- <https://github.com/hi-godot/godot-ai> / <https://github.com/ahujasid/blender-mcp>
+- <https://www.figma.com/blog/design-context-everywhere-you-build/>
+- <https://applitools.com/blog/add-visual-testing-to-your-ai-workflow-with-the-applitools-mcp-server/>
+- <https://www.browserstack.com/docs/percy/ai-agents/visual-review-agent/overview>
+- <https://gamedev.net/news/5371-we-view-ai-as-a-sliding-scale-there-will-always-be-a-human-in-the-loop-thats/>
