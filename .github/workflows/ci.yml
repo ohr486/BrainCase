@@ -16,9 +16,10 @@ on:
 permissions:
   contents: read
 
+# 取り消すのは、同じ PR の古い実行だけにする。develop と main の push と週1回の実行は、どのコミットの結果も残す
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   markdownlint:
@@ -31,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
       # 設定は .markdownlint-cli2.jsonc
-      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0 (markdownlint-cli2 0.25.0)
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0 (markdownlint-cli2 0.24.2)
 
   links-internal:
     # リポジトリの中のリンク (ファイルと見出し)。外に出ないので、結果が外のサイトに左右されない
@@ -44,6 +45,8 @@ jobs:
         with:
           persist-credentials: false
       # 設定は lychee.toml
+      # lychee-action は lychee の本体をチェックサムで確かめずに入れる。Action 自体はハッシュで固定し、本体の版も固定して受け入れる
+      #   (本体を自分で入れて確かめる手間に見合う危険は、今は小さいと判断した。権限は読み取りだけで、渡すのは外のリンクのジョブの GITHUB_TOKEN (読み取りだけ) に限る)
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           lycheeVersion: v0.24.2
