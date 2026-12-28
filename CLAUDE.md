@@ -73,7 +73,9 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 月あたりのコストの上限: 未定 (#2)。1回の実行の上限は Step 3 の ADR で決める
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
 - 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。本番の API のエラーの割合の値は、本番の API ができたときに決める。品質ゲートと関係する設定は、次の順で入れる
-  - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (公式の Action ではなく本体を CI で動かす予定。公式の Action のライセンスの条件は、作るときに一次情報で確かめる)。GitHub の secret scanning と push protection も有効にしておく
+  - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
+    - 必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
+    - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める (2026-12-28 に公式の README で確かめた)。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする
   - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover`。あわせて、人が Dependabot security updates を有効にする
   - 工場を初めて動かす前 (#2 の Step 3): develop のブランチ保護で、人の承認を1つ必須にする
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
@@ -96,6 +98,17 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
+
+### 文書のチェックを手元で動かす
+
+CI (`.github/workflows/ci.yml`) と同じチェックを、PR を出す前に手元で動かせる。設定は `.markdownlint-cli2.jsonc` と `lychee.toml`。版は CI にそろえる (lychee 0.24.2、gitleaks 8.30.1)。
+
+```sh
+npx markdownlint-cli2@0.24.2                                   # Markdown の書式
+lychee --offline --root-dir "$PWD" './**/*.md'                 # リポジトリの中のリンク
+lychee --scheme https --scheme http './**/*.md'                # 外のサイトへのリンク
+gitleaks git --redact .                                        # 秘密の情報 (履歴すべて)
+```
 
 ## ブランチ運用
 
