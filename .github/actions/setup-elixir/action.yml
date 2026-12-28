@@ -1,0 +1,38 @@
+# Elixir の品質ゲートの各ジョブ (.github/workflows/elixir.yml) で共通の準備
+# 呼ぶ前に actions/checkout でリポジトリを取り出しておく
+# このファイルの変更も、ワークフローの変更として人がレビューする (constraints.md の A-2)
+name: Set up Elixir
+description: app/.tool-versions の版で Erlang/OTP と Elixir を入れ、依存を mix.lock のとおりに入れる
+
+runs:
+  using: composite
+  steps:
+    # 手元のコンテナ (app/Dockerfile) のイメージの版が、app/.tool-versions とずれていないかを確かめる
+    - name: Check that app/Dockerfile matches app/.tool-versions
+      shell: bash
+      working-directory: app
+      run: |
+        set -euo pipefail
+        otp=$(awk '$1 == "erlang" { print $2 }' .tool-versions)
+        elixir=$(awk '$1 == "elixir" { print $2 }' .tool-versions | sed 's/-otp-.*//')
+        expected="hexpm/elixir:${elixir}-erlang-${otp}-"
+        if ! grep -q "^FROM ${expected}" Dockerfile; then
+          echo "::error file=app/Dockerfile::FROM が ${expected}... ではない (app/.tool-versions とそろえる)"
+          exit 1
+        fi
+    # 版は app/.tool-versions (手元のコンテナも同じ版にそろえる)
+    - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      with:
+        version-file: app/.tool-versions
+        version-type: strict
+    # 依存とコンパイルの結果をキャッシュする (Dialyzer の PLT は、Dialyzer のジョブで別にキャッシュする)
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          app/deps
+          app/_build
+        key: mix-${{ runner.os }}-${{ hashFiles('app/.tool-versions', 'app/mix.lock') }}
+    - name: Install dependencies
+      shell: bash
+      working-directory: app
+      run: mix deps.get --check-locked

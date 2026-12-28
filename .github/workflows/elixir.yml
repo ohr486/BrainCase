@@ -20,8 +20,67 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  elixir:
-    name: elixir
+  # 種類ごとにジョブを分け、PR のチェックの一覧で見分けられるようにする (必須のチェックも種類ごとに入れる)
+  # 共通の準備 (版の確かめ、Erlang/OTP と Elixir、依存のキャッシュ) は .github/actions/setup-elixir
+  format:
+    name: elixir / format
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Format
+        run: mix format --check-formatted
+
+  compile:
+    name: elixir / compile
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Compile (warnings as errors, including type warnings)
+        run: mix compile --warnings-as-errors
+
+  credo:
+    name: elixir / lint (credo)
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Credo
+        run: mix credo --strict
+
+  dialyzer:
+    name: elixir / types (dialyzer)
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -35,39 +94,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # 手元のコンテナ (app/Dockerfile) のイメージの版が、app/.tool-versions とずれていないかを確かめる
-      - name: Check that app/Dockerfile matches app/.tool-versions
-        run: |
-          set -euo pipefail
-          otp=$(awk '$1 == "erlang" { print $2 }' .tool-versions)
-          elixir=$(awk '$1 == "elixir" { print $2 }' .tool-versions | sed 's/-otp-.*//')
-          expected="hexpm/elixir:${elixir}-erlang-${otp}-"
-          if ! grep -q "^FROM ${expected}" Dockerfile; then
-            echo "::error file=app/Dockerfile::FROM が ${expected}... ではない (app/.tool-versions とそろえる)"
-            exit 1
-          fi
-      # 版は app/.tool-versions (asdf と mise も同じファイルを読む)
-      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
-        with:
-          version-file: app/.tool-versions
-          version-type: strict
-      # 依存、コンパイルの結果、Dialyzer の解析の結果 (PLT) をキャッシュする
+      - uses: ./.github/actions/setup-elixir
+      # Dialyzer の解析の結果 (PLT) は、このジョブだけが作るので、別のキャッシュにする
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            app/deps
-            app/_build
-            app/priv/plts
-          key: mix-${{ runner.os }}-${{ hashFiles('app/.tool-versions', 'app/mix.lock') }}
-      - name: Install dependencies
-        run: mix deps.get --check-locked
-      - name: Format
-        run: mix format --check-formatted
-      - name: Compile (warnings as errors)
-        run: mix compile --warnings-as-errors
-      - name: Credo
-        run: mix credo --strict
+          path: app/priv/plts
+          key: plt-${{ runner.os }}-${{ hashFiles('app/.tool-versions', 'app/mix.lock') }}
       - name: Dialyzer
         run: mix dialyzer --format github
+
+  test:
+    name: elixir / test
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MIX_ENV: test
+    # Elixir のプロジェクトは app/ にある (リポジトリの直下には置かない)
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
       - name: Test and coverage (warnings as errors)
         run: mix test --cover --warnings-as-errors
