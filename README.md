@@ -31,9 +31,10 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 ## 開発
 
-Erlang/OTP と Elixir の版は `.tool-versions` にあります (asdf や mise で入れられます)。
+BrainCase 本体の Elixir のプロジェクトは `app/` にあります。Erlang/OTP と Elixir の版は `app/.tool-versions` にあります (asdf や mise で入れられます)。
 
 ```sh
+cd app
 mix deps.get
 mix check    # 品質ゲート (フォーマット、警告、Credo、Dialyzer、テストとカバレッジ)
 ```

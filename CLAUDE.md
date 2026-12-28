@@ -85,13 +85,12 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ## 現状
 
-- 初期段階。技術スタックは Elixir ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。リポジトリの直下が mix のプロジェクト (`mix.exs`、`lib/`、`test/`)
-- Erlang/OTP と Elixir の版は `.tool-versions` で固定する (asdf と mise が読む。CI も同じファイルを読む)
+- 初期段階。技術スタックは Elixir ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。Elixir のプロジェクトは `app/` に置く (`app/mix.exs`、`app/lib/`、`app/test/`)。リポジトリの直下には置かない
+- Erlang/OTP と Elixir の版は `app/.tool-versions` で固定する (asdf と mise が読む。CI も同じファイルを読む)
 
 | ディレクトリ | 内容 |
 |---|---|
-| `lib/` | BrainCase 本体のコード (Elixir) |
-| `test/` | BrainCase 本体のテスト (ExUnit) |
+| `app/` | BrainCase 本体の Elixir のプロジェクト (`lib/` にコード、`test/` にテスト) |
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
 | `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集 (今は用語集だけ) |
@@ -103,9 +102,10 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ### Elixir の品質ゲートを手元で動かす
 
-CI (`.github/workflows/elixir.yml`) と同じ品質ゲートを、`mix check` でまとめて動かせる (`mix.exs` の aliases)。
+CI (`.github/workflows/elixir.yml`) と同じ品質ゲートを、`app/` で `mix check` を動かすとまとめて動かせる (`app/mix.exs` の aliases)。
 
 ```sh
+cd app
 mix deps.get
 mix check    # format、--warnings-as-errors、credo --strict、dialyzer、test --cover
 ```

@@ -12,5 +12,5 @@
   },
   "globs": ["**/*.md"],
   // 外のライブラリと、ビルドの結果 (mix deps.get と mix compile が作る。git には入らない) は見ない
-  "ignores": ["node_modules/**", "deps/**", "_build/**"]
+  "ignores": ["node_modules/**", "app/deps/**", "app/_build/**"]
 }
