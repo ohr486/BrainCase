@@ -6,6 +6,8 @@ services:
     working_dir: /app
     volumes:
       - ./app:/app
+      # Issue テンプレートを読むテストのため、.github を読み取り専用でつなぐ (/app/../.github = /.github。CI の app/../.github とそろえる)
+      - ./.github:/.github:ro
       # 依存、ビルドの結果、Dialyzer の解析の結果 (PLT)、Hex のキャッシュは、手元のフォルダではなくボリュームに置く
       # (手元の OS 向けにビルドしたものと混ざらないようにし、毎回のダウンロードとビルドを省く)
       - deps:/app/deps

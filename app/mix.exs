@@ -13,6 +13,7 @@ defmodule BrainCase.MixProject do
       version: "0.1.0",
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
+      elixirc_paths: elixirc_paths(Mix.env()),
       deps: deps(),
       aliases: aliases(),
       test_coverage: [summary: [threshold: @coverage_threshold]],
@@ -20,6 +21,8 @@ defmodule BrainCase.MixProject do
         # 解析の結果 (PLT) は priv/plts に置き、CI でキャッシュする
         plt_local_path: "priv/plts",
         plt_core_path: "priv/plts",
+        # mix タスク (lib/mix/tasks) が使う Mix を、解析に入れる
+        plt_add_apps: [:mix],
         # 既定の検査に足す。型の検査が弱い分を補う (技術スタックの ADR の「照らした基準: クオリティ」)
         flags: [:unmatched_returns, :error_handling, :extra_return, :missing_return]
       ]
@@ -32,12 +35,19 @@ defmodule BrainCase.MixProject do
     ]
   end
 
+  # テストだけで使う部品 (test/support) は、test の環境でだけコンパイルする
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_env), do: ["lib"]
+
   def cli do
     [preferred_envs: [check: :test]]
   end
 
   defp deps do
     [
+      # Issue テンプレート (.github/ISSUE_TEMPLATE/*.yml) を読む (BrainCase.IssueCheck.Template)。
+      # Elixir と OTP には YAML を読む機能がない。Elixir で広く使われている yaml_elixir (MIT。中身は yamerl、BSD-2-Clause) にする
+      {:yaml_elixir, "~> 2.14"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]

@@ -1,0 +1,50 @@
+# 見出しや必須の欄が欠けた Issue を見つけて、コメントと needs:template ラベルで知らせる (止めはしない)
+# CLI や API (gh issue create など) で作った Issue には、Issue フォームの必須が効かないため (templates/issue/README.md)
+# 検査は app/ の BrainCase.IssueCheck (GitHub に通信しない)、コメントとラベルは .github/scripts/report-issue-check.sh
+# このファイルの変更は人がレビューする (constraints.md の A-2)
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: Issue check
+
+on:
+  issues:
+    # 作った、直した、開き直した、種類のラベルを付け替えたとき
+    # (このワークフローがラベルを付け外ししても、GITHUB_TOKEN の操作なので、もう一度は動かない)
+    types: [opened, edited, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+# 同じ Issue の古い実行は取り消す (最後のイベントの本文で確かめれば足りる)
+concurrency:
+  group: issue-check-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: issue template check
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      # 依存のキャッシュを、elixir.yml のジョブと共有する
+      MIX_ENV: test
+    steps:
+      # issues のイベントでは、既定のブランチ (develop) のコードを動かす。Issue の本文はファイル (GITHUB_EVENT_PATH) で渡し、
+      # ワークフローの式 (${{ }}) で run に埋め込まない (誰でも書ける本文を、シェルとして動かさない)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Check the issue against the templates
+        working-directory: app
+        run: mix brain_case.check_issue --event "${GITHUB_EVENT_PATH}" --output "${RUNNER_TEMP}/issue-check.json"
+      - name: Comment and label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          HAS_LABEL: ${{ contains(github.event.issue.labels.*.name, 'needs:template') }}
+        run: .github/scripts/report-issue-check.sh "${RUNNER_TEMP}/issue-check.json"
