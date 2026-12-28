@@ -19,7 +19,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - [docs/policy/non-goals.md](docs/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
 - [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す、越えてはいけない線 (常に守る線と今の段階の線、高リスクの定義)
 - [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の線を外す段階
-- quality.md は作成中 (#2 の Step 2)。まだない文書の内容は、[docs/policy/draft/mvv-interview.md](docs/policy/draft/mvv-interview.md)、[docs/policy/draft/persona-interview.md](docs/policy/draft/persona-interview.md)、[docs/policy/draft/positioning-interview.md](docs/policy/draft/positioning-interview.md)、[docs/policy/draft/non-goals-interview.md](docs/policy/draft/non-goals-interview.md)、[docs/policy/draft/constraints-interview.md](docs/policy/draft/constraints-interview.md)、[docs/policy/draft/autonomy-interview.md](docs/policy/draft/autonomy-interview.md) の「他の文書に回す内容」を暫定の基準とする
+- [docs/policy/quality.md](docs/policy/quality.md): 品質基準 (何を品質とするか、品質ゲートで止めるもの、人のレビューで見ること、品質の測り方)
 
 ### policy を読み直すとき
 
@@ -40,7 +40,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ### 判断が割れたときの優先順位
 
 1. **[constraints.md](docs/policy/constraints.md)** (越えてはいけない線): バリューの順位と関係なく守る
-2. **クオリティ**: すべてのバリューの前提
+2. **[クオリティ](docs/policy/quality.md)**: すべてのバリューの前提
 3. **non-goals.md** (扱わない領域): バリューより優先する。越えるときは人に回す
 4. **バリュー**: mvv.md に書いた順で優先する
 
@@ -72,6 +72,11 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
 - 月あたりのコストの上限: 未定 (#2)。1回の実行の上限は Step 3 の ADR で決める
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
+- 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。必須のチェックは、次の順で入れる
+  - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (公式の Action ではなく本体を CI で動かす)。GitHub の secret scanning と push protection も有効にしておく
+  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover`。あわせて、人が Dependabot security updates を有効にする
+  - 工場を初めて動かす前 (#2 の Step 3): develop のブランチ保護で人の承認を1つ必須にし、エージェントに許す道具から PR をマージする操作を外す
+  - 組織の内部の情報のチェックは、照らし合わせる言葉の一覧を公開リポジトリに置かない形で、仕組みを別に考える
 
 ## 現状
 

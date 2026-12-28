@@ -2,7 +2,7 @@
 
 BrainCase が競合と何をそろえ (同質化)、何を独自にするか (差別化) を書く。新しい機能を検討するときは、下の「判断の枠組み」で判定する。
 
-- 判断の順位は、constraints.md → クオリティ → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → この文書の枠組み、の順
+- 判断の順位は、constraints.md → [クオリティ](quality.md) → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → この文書の枠組み、の順
 - 範囲に入れてよいかは [persona.md](persona.md) が決め、この文書は「いつ、どこまで力を入れるか」を決める
 - 競合の事実は 2026-12-27 時点の調査による。本文には一次情報で確かめたものだけを書く。詳しい比較と出典は [draft/positioning-research.md](draft/positioning-research.md)、決めた経緯は [draft/positioning-interview.md](draft/positioning-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md) にある
 

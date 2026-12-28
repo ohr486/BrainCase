@@ -2,7 +2,7 @@
 
 エージェントに任せる範囲の段階と、段階を上げ下げする条件を書く。どのチームにも共通の仕組みであり、[constraints.md](constraints.md) の「今の段階の線」を外す時期は、この文書の段階で決まる。
 
-- 判断の順位は、[constraints.md](constraints.md) → クオリティ → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。どの段階でも、constraints.md の「常に守る線」は外さない
+- 判断の順位は、[constraints.md](constraints.md) → [クオリティ](quality.md) → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。どの段階でも、constraints.md の「常に守る線」は外さない
 - この文書は、段階の定義と、条件の種類と既定の値を書く (ケース)。各チームが今どの段階にいるか、条件の値を変えたか、条件を足したかは、各チームの脳に書く。BrainCase 自身のものは [CLAUDE.md](../../CLAUDE.md) に書く
 - 言葉の意味は [glossary.md](../spec/glossary.md) にある
 - 決めた経緯は [draft/autonomy-interview.md](draft/autonomy-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#autonomy) にある

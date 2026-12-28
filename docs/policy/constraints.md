@@ -2,7 +2,7 @@
 
 BrainCase の仕組みが、どのチームのプロダクトにも必ず課す最低限の線を書く。チームはこの線を外せない。作業を始める前、機能を提案する前、判断に迷ったときに照らし合わせる。
 
-- 判断の順位は、この文書 → クオリティ → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。この文書の線は、バリューの順位とは関係なく守る。越えそうなときは、作業を止めて人に回す
+- 判断の順位は、この文書 → [クオリティ](quality.md) → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。この文書の線は、バリューの順位とは関係なく守る。越えそうなときは、作業を止めて人に回す
 - この文書は、ケース (全チームに共通の仕組み) の一部である。プロダクトごとに足す線は、各チームの脳に書く。BrainCase 自身にだけ当てはまる線 (公開リポジトリの扱い、BrainCase 自身の予算など) も、BrainCase の脳の側 (今は [CLAUDE.md](../../CLAUDE.md)) に書く
 - 「今の段階の線」を外す段階は、[autonomy.md](autonomy.md) で決める (S-4 は L3、S-1〜S-3 は L4)
 - 決めた経緯は [draft/constraints-interview.md](draft/constraints-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#constraints) にある
