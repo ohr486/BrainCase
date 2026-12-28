@@ -40,7 +40,8 @@ make help         # 操作の一覧
 make setup        # 最初に一度だけ (コンテナを作り、依存を入れる)
 make iex          # iex を開く
 make test         # テスト
-make check        # 品質ゲート (フォーマット、警告、Credo、Dialyzer、テストとカバレッジ)
+make check        # 品質ゲート (フォーマット、警告、Credo、Dialyzer、依存の脆弱性、テストとカバレッジ)
+make audit        # 依存するライブラリの脆弱性と、取り下げられた依存
 make docs-check   # 文書のチェック (Markdown の書式、リンク、秘密の情報)
 ```
 
