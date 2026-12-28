@@ -39,8 +39,8 @@ compile: ## コンパイルする (警告はエラー)
 format: ## コードの書式を直す
 	$(RUN) mix format
 
-test: ## テストを動かす
-	$(RUN) mix test
+test: ## テストを動かす (テストのコードの警告もエラー)
+	$(RUN) mix test --warnings-as-errors
 
 check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、テストとカバレッジ)
 	$(RUN) mix check

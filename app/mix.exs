@@ -3,6 +3,8 @@ defmodule BrainCase.MixProject do
 
   # 品質ゲートの値は docs/policy/quality.md の既定 (カバレッジは全体の行で 90%)。
   # 下げる変更は「品質ゲートを緩める変更」として、理由を書いて PR で人が承認する。
+  # テストが1件もないと、mix test --cover はカバレッジを測らずに成功で終わる。
+  # test/brain_case_test.exs を消すと、カバレッジのゲートが効かなくなる。
   @coverage_threshold 90
 
   def project do
@@ -17,7 +19,9 @@ defmodule BrainCase.MixProject do
       dialyzer: [
         # 解析の結果 (PLT) は priv/plts に置き、CI でキャッシュする
         plt_local_path: "priv/plts",
-        plt_core_path: "priv/plts"
+        plt_core_path: "priv/plts",
+        # 既定の検査に足す。型の検査が弱い分を補う (技術スタックの ADR の「照らした基準: クオリティ」)
+        flags: [:unmatched_returns, :error_handling, :extra_return, :missing_return]
       ]
     ]
   end
@@ -44,10 +48,10 @@ defmodule BrainCase.MixProject do
     [
       check: [
         "format --check-formatted",
-        "compile --warnings-as-errors --force",
+        "compile --warnings-as-errors",
         "credo --strict",
         "dialyzer",
-        "test --cover"
+        "test --cover --warnings-as-errors"
       ]
     ]
   end
