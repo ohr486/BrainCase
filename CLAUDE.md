@@ -72,10 +72,13 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
 - 月あたりのコストの上限: 未定 (#2)。1回の実行の上限は Step 3 の ADR で決める
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
-- 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。必須のチェックは、次の順で入れる
-  - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (公式の Action ではなく本体を CI で動かす)。GitHub の secret scanning と push protection も有効にしておく
+- 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。本番の API のエラーの割合の値は、本番の API ができたときに決める。品質ゲートと関係する設定は、次の順で入れる
+  - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (公式の Action ではなく本体を CI で動かす予定。公式の Action のライセンスの条件は、作るときに一次情報で確かめる)。GitHub の secret scanning と push protection も有効にしておく
   - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover`。あわせて、人が Dependabot security updates を有効にする
-  - 工場を初めて動かす前 (#2 の Step 3): develop のブランチ保護で人の承認を1つ必須にし、エージェントに許す道具から PR をマージする操作を外す
+  - 工場を初めて動かす前 (#2 の Step 3): develop のブランチ保護で、人の承認を1つ必須にする
+    - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
+    - エージェントに許す道具から PR をマージする操作を外し、プロジェクトの `.claude/settings.json` でも `gh pr merge` と、マージを呼ぶ `gh api` を禁止する (道具の制限は補助で、歯止めはブランチ保護)
+    - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として例外でマージする。必須のチェックは管理者も飛ばせず、承認だけを管理者が飛ばせる設定にする (ruleset を分けるなど。設定するときに GitHub の仕様を確かめる)
   - 組織の内部の情報のチェックは、照らし合わせる言葉の一覧を公開リポジトリに置かない形で、仕組みを別に考える
 
 ## 現状
