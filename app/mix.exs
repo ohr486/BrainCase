@@ -39,7 +39,7 @@ defmodule BrainCase.MixProject do
     ]
   end
 
-  # CI (.github/workflows/elixir.yml) と同じ品質ゲートを、手元で `mix check` で動かす (app/ で動かす)
+  # CI (.github/workflows/elixir.yml) と同じ品質ゲート。手元ではリポジトリの直下で `make check` から動かす
   defp aliases do
     [
       check: [

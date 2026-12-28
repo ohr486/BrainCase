@@ -1,0 +1,21 @@
+# 手元で BrainCase (app/) を動かすための構成。直接 docker compose を叩かず、Makefile (make help) から使う
+services:
+  app:
+    build:
+      context: ./app
+    working_dir: /app
+    volumes:
+      - ./app:/app
+      # 依存、ビルドの結果、Dialyzer の解析の結果 (PLT)、Hex のキャッシュは、手元のフォルダではなくボリュームに置く
+      # (手元の OS 向けにビルドしたものと混ざらないようにし、毎回のダウンロードとビルドを省く)
+      - deps:/app/deps
+      - build:/app/_build
+      - plts:/app/priv/plts
+      - hex:/root/.hex
+    # MIX_ENV は決め打ちしない (mix check と mix test が、自分で test の環境に切り替えるため)
+
+volumes:
+  deps:
+  build:
+  plts:
+  hex:

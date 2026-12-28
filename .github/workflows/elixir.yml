@@ -34,6 +34,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # 手元のコンテナ (app/Dockerfile) のイメージの版が、app/.tool-versions とずれていないかを確かめる
+      - name: Check that app/Dockerfile matches app/.tool-versions
+        run: |
+          set -euo pipefail
+          otp=$(awk '$1 == "erlang" { print $2 }' .tool-versions)
+          elixir=$(awk '$1 == "elixir" { print $2 }' .tool-versions | sed 's/-otp-.*//')
+          expected="hexpm/elixir:${elixir}-erlang-${otp}-"
+          if ! grep -q "^FROM ${expected}" Dockerfile; then
+            echo "::error file=app/Dockerfile::FROM が ${expected}... ではない (app/.tool-versions とそろえる)"
+            exit 1
+          fi
       # 版は app/.tool-versions (asdf と mise も同じファイルを読む)
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:

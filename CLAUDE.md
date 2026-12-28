@@ -86,7 +86,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ## 現状
 
 - 初期段階。技術スタックは Elixir ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。Elixir のプロジェクトは `app/` に置く (`app/mix.exs`、`app/lib/`、`app/test/`)。リポジトリの直下には置かない
-- Erlang/OTP と Elixir の版は `app/.tool-versions` で固定する (asdf と mise が読む。CI も同じファイルを読む)
+- Erlang/OTP と Elixir の版は `app/.tool-versions` で固定する (CI と、手元のコンテナのイメージがそろえる)。手元での作業は、下の「手元での作業」のとおり docker compose と make で行う
 
 | ディレクトリ | 内容 |
 |---|---|
@@ -100,26 +100,27 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
 
-### Elixir の品質ゲートを手元で動かす
+### 手元での作業 (docker compose と make)
 
-CI (`.github/workflows/elixir.yml`) と同じ品質ゲートを、`app/` で `mix check` を動かすとまとめて動かせる (`app/mix.exs` の aliases)。
+手元での作業は、次の方針で行う。人もエージェントも同じにする。
 
-```sh
-cd app
-mix deps.get
-mix check    # format、--warnings-as-errors、credo --strict、dialyzer、test --cover
-```
+- Elixir、iex、mix を手元で直接動かさない。docker compose (`compose.yaml`) のコンテナの中で動かす。コンテナのイメージは `app/Dockerfile` で、Erlang/OTP と Elixir の版は `app/.tool-versions` とそろえる (ずれていたら CI の `elixir` が落ちる)
+- 操作は、リポジトリの直下の `Makefile` から `make` で行う。`docker compose` を直接叩かない。足りない操作があれば、`Makefile` に足す
+- 文書のチェック (Markdown の書式、リンク、秘密の情報) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
+- 手元で必要なのは、Docker (compose を含む) と make だけである
 
-### 文書のチェックを手元で動かす
+| 操作 | コマンド |
+|---|---|
+| 操作の一覧 | `make help` |
+| 最初に一度だけ (コンテナを作り、依存を入れる) | `make setup` |
+| iex を開く | `make iex` |
+| テスト | `make test` |
+| CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、テストとカバレッジ) | `make check` |
+| コードの書式を直す | `make format` |
+| 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
+| コンテナと、依存とビルドの結果を消す | `make clean` |
 
-CI (`.github/workflows/ci.yml`) と同じチェックを、PR を出す前に手元で動かせる。設定は `.markdownlint-cli2.jsonc` と `lychee.toml`。版は CI にそろえる (lychee 0.24.2、gitleaks 8.30.1)。
-
-```sh
-npx markdownlint-cli2@0.24.2                                   # Markdown の書式
-lychee --offline --root-dir "$PWD" './**/*.md'                 # リポジトリの中のリンク
-lychee --scheme https --scheme http './**/*.md'                # 外のサイトへのリンク
-gitleaks git --redact .                                        # 秘密の情報 (履歴すべて)
-```
+PR を出す前に、`make check` と `make docs-check` を通す。
 
 ## ブランチ運用
 
