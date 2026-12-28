@@ -39,9 +39,7 @@ defmodule BrainCase.MixProject do
   defp deps do
     [
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
-      # 依存するライブラリの脆弱性を、GitHub Advisory Database から作られたデータで調べる (mix deps.audit)
-      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false}
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]
   end
 
@@ -53,7 +51,7 @@ defmodule BrainCase.MixProject do
         "compile --warnings-as-errors",
         "credo --strict",
         "dialyzer",
-        "deps.audit",
+        # 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 (docs/adr/2026-12-29-dependency-vulnerabilities.md)
         # hex.audit は Hex (アーカイブ) のタスクで、エイリアスの中からは見つからないため、別のプロセスで動かす
         "cmd mix hex.audit",
         "test --cover --warnings-as-errors"

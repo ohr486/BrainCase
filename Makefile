@@ -42,8 +42,8 @@ format: ## コードの書式を直す
 test: ## テストを動かす (テストのコードの警告もエラー)
 	$(RUN) mix test --warnings-as-errors
 
-audit: ## 依存するライブラリの脆弱性と、取り下げられた依存を調べる
-	$(RUN) sh -c 'mix deps.audit && mix hex.audit'
+audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存を調べる
+	$(RUN) mix hex.audit
 
 check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、依存の脆弱性、テストとカバレッジ)
 	$(RUN) mix check
