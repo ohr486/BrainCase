@@ -11,4 +11,6 @@ timeout = 30
 exclude = [
   # 自動のアクセスを 403 で断るサイト (2026-12-28 に確かめた)
   '^https://discussions\.unity\.com/',
+  # GitHub のランナーからのアクセスを 403 で断るサイト (手元からは通った。2026-12-28 に確かめた)
+  '^https://gamedev\.net/',
 ]
