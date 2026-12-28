@@ -74,10 +74,10 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
 - 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。本番の API のエラーの割合の値は、本番の API ができたときに決める。品質ゲートと関係する設定は、次の順で入れる
   - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
-    - 必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
+    - develop と main で必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
     - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める (2026-12-28 に公式の README で確かめた)。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする
   - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover`。あわせて、人が Dependabot security updates を有効にする
-  - 工場を初めて動かす前 (#2 の Step 3): develop のブランチ保護で、人の承認を1つ必須にする
+  - 工場を初めて動かす前 (#2 の Step 3): develop と main のブランチ保護で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
     - エージェントに許す道具から PR をマージする操作を外し、プロジェクトの `.claude/settings.json` でも `gh pr merge` と、マージを呼ぶ `gh api` を禁止する (道具の制限は補助で、歯止めはブランチ保護)
     - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として例外でマージする。必須のチェックは管理者も飛ばせず、承認だけを管理者が飛ばせる設定にする (ruleset を分けるなど。設定するときに GitHub の仕様を確かめる)
@@ -114,7 +114,7 @@ gitleaks git --redact .                                        # 秘密の情報
 
 - デフォルトブランチ: `develop`
 - リリースブランチ: `main`
-- `develop` / `main` ともにブランチ保護あり (PR 経由のマージ必須、force push・削除禁止)
+- `develop` / `main` ともにブランチ保護あり (PR 経由のマージ必須、必須のチェックは `markdownlint`・`links (internal)`・`gitleaks`、force push・削除禁止)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
 - コミットメッセージは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)
 
