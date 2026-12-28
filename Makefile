@@ -12,7 +12,7 @@ GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test check docs-check docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test audit check docs-check docs-lint links links-external secrets clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -42,7 +42,10 @@ format: ## コードの書式を直す
 test: ## テストを動かす (テストのコードの警告もエラー)
 	$(RUN) mix test --warnings-as-errors
 
-check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、テストとカバレッジ)
+audit: ## 依存するライブラリの脆弱性と、取り下げられた依存を調べる
+	$(RUN) sh -c 'mix deps.audit && mix hex.audit'
+
+check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、依存の脆弱性、テストとカバレッジ)
 	$(RUN) mix check
 
 # 文書と秘密の情報 (ci.yml と同じもの)

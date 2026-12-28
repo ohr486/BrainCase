@@ -76,7 +76,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
   - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
     - develop と main で必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
     - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める (2026-12-28 に公式の README で確かめた)。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする
-  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover --warnings-as-errors` (`.github/workflows/elixir.yml`)。種類ごとにジョブを分け、`elixir / format`、`elixir / compile`、`elixir / lint (credo)`、`elixir / types (dialyzer)`、`elixir / test` の5つにする。あわせて、人が Dependabot security updates を有効にし、この5つを develop と main の必須のチェックに足す
+  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover --warnings-as-errors` (`.github/workflows/elixir.yml`)。種類ごとにジョブを分け、`elixir / format`、`elixir / compile`、`elixir / lint (credo)`、`elixir / types (dialyzer)`、`elixir / test` の5つにする。人がこの5つを develop と main の必須のチェックに足し、Dependabot security updates を有効にした (2026-12-29)
+    - 依存するライブラリの脆弱性: Dependabot の security updates と依存のグラフは Hex (mix) に対応していない (2026-12-29 に GitHub の公式のドキュメントで確かめた)。そこで、CI の `elixir / audit` (`mix deps.audit` と `mix hex.audit`。PR、push、週に1回) で止め、Dependabot の version updates (`.github/dependabot.yml`、週に1回) で新しい版に上げる PR を自動で作る。`elixir / audit` も develop と main の必須のチェックに足す
   - 工場を初めて動かす前 (#2 の Step 3): develop と main のブランチ保護で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
     - エージェントに許す道具から PR をマージする操作を外し、プロジェクトの `.claude/settings.json` でも `gh pr merge` と、マージを呼ぶ `gh api` を禁止する (道具の制限は補助で、歯止めはブランチ保護)
@@ -115,7 +116,8 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | 最初に一度だけ (コンテナを作り、依存を入れる) | `make setup` |
 | iex を開く | `make iex` |
 | テスト | `make test` |
-| CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、テストとカバレッジ) | `make check` |
+| CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、依存の脆弱性、テストとカバレッジ) | `make check` |
+| 依存するライブラリの脆弱性と、取り下げられた依存 | `make audit` |
 | コードの書式を直す | `make format` |
 | 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |

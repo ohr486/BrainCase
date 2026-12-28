@@ -1,0 +1,31 @@
+# Dependabot の version updates (新しい版に上げる PR を自動で作る)
+# Hex (mix) は Dependabot の security updates に対応していないので、version updates で上げ続け、
+# 脆弱性は CI の `elixir / audit` (mix deps.audit、mix hex.audit) で止める (docs/policy/quality.md の品質ゲート)
+# Dependabot の PR も、ほかの PR と同じ品質ゲートを通し、人が確かめてからマージする
+version: 2
+updates:
+  - package-ecosystem: mix
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: chore
+
+  # ワークフローの Action (版のハッシュで固定しているので、上げないと古いまま残る)
+  - package-ecosystem: github-actions
+    # / はワークフロー (.github/workflows)。共通の部品 (composite action) は場所を足す
+    directories:
+      - /
+      - /.github/actions/setup-elixir
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: ci
+
+  # app/Dockerfile のイメージは入れない。版は app/.tool-versions とそろえる必要があり、Dockerfile だけを上げると CI が落ちるため
