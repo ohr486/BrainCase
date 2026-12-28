@@ -76,7 +76,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
   - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
     - develop と main で必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
     - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める (2026-12-28 に公式の README で確かめた)。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする
-  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover`。あわせて、人が Dependabot security updates を有効にする
+  - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover` (`.github/workflows/elixir.yml`。ジョブの名前は `elixir`)。あわせて、人が Dependabot security updates を有効にし、`elixir` を develop と main の必須のチェックに足す
   - 工場を初めて動かす前 (#2 の Step 3): develop と main のブランチ保護で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
     - エージェントに許す道具から PR をマージする操作を外し、プロジェクトの `.claude/settings.json` でも `gh pr merge` と、マージを呼ぶ `gh api` を禁止する (道具の制限は補助で、歯止めはブランチ保護)
@@ -85,11 +85,13 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ## 現状
 
-- 初期段階。技術スタックは未確定 (#2 の Step 0 で決める)
-- 構成が決まり次第、このファイルにビルド・テスト・実行方法を追記する
+- 初期段階。技術スタックは Elixir ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。リポジトリの直下が mix のプロジェクト (`mix.exs`、`lib/`、`test/`)
+- Erlang/OTP と Elixir の版は `.tool-versions` で固定する (asdf と mise が読む。CI も同じファイルを読む)
 
 | ディレクトリ | 内容 |
 |---|---|
+| `lib/` | BrainCase 本体のコード (Elixir) |
+| `test/` | BrainCase 本体のテスト (ExUnit) |
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
 | `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集 (今は用語集だけ) |
@@ -98,6 +100,15 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
+
+### Elixir の品質ゲートを手元で動かす
+
+CI (`.github/workflows/elixir.yml`) と同じ品質ゲートを、`mix check` でまとめて動かせる (`mix.exs` の aliases)。
+
+```sh
+mix deps.get
+mix check    # format、--warnings-as-errors、credo --strict、dialyzer、test --cover
+```
 
 ### 文書のチェックを手元で動かす
 

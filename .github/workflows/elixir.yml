@@ -1,0 +1,57 @@
+# Elixir の品質ゲート (docs/policy/quality.md の品質ゲートのうち、フォーマット、コンパイルの警告、静的解析、型の検査、テストとカバレッジ)
+# 道具は技術スタックの ADR (docs/adr/2026-12-28-tech-stack.md) のとおり。手元では `mix check` で同じものを動かせる
+# このファイルの変更は人がレビューする (constraints.md の A-2)。チェックを外す、緩める変更は quality.md の「品質ゲートを緩める変更」
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: Elixir
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 取り消すのは、同じ PR の古い実行だけにする。develop と main の push は、どのコミットの結果も残す
+concurrency:
+  group: elixir-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  elixir:
+    name: elixir
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 版は .tool-versions (asdf と mise も同じファイルを読む)
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      # 依存、コンパイルの結果、Dialyzer の解析の結果 (PLT) をキャッシュする
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+            priv/plts
+          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions', 'mix.lock') }}
+      - name: Install dependencies
+        run: mix deps.get --check-locked
+      - name: Format
+        run: mix format --check-formatted
+      - name: Compile (warnings as errors)
+        run: mix compile --warnings-as-errors --force
+      - name: Credo
+        run: mix credo --strict
+      - name: Dialyzer
+        run: mix dialyzer --format github
+      - name: Test and coverage
+        run: mix test --cover

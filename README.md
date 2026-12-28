@@ -27,7 +27,16 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 ## ステータス
 
-🚧 初期開発段階です。技術スタック・構成は今後決定します。
+🚧 初期開発段階です。BrainCase 本体は Elixir で作ります ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。
+
+## 開発
+
+Erlang/OTP と Elixir の版は `.tool-versions` にあります (asdf や mise で入れられます)。
+
+```sh
+mix deps.get
+mix check    # 品質ゲート (フォーマット、警告、Credo、Dialyzer、テストとカバレッジ)
+```
 
 ## コントリビューション
 
