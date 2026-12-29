@@ -3,6 +3,9 @@
 # 状態と遷移は docs/spec/factory-states.md
 # どの指摘を直すかは人が決めてコメントに書く。工場が AI のレビューの指摘を勝手に直すことはしない (quality.md。案 A)
 # 1回の修正ごとに人のコメントが要るので、工場が直し続けるループにはならない
+# PR の本文の直しを頼まれたら、エージェントは新しい本文を作業の場所の .factory/pr-body.md に書く (コミットしない)。
+# エージェントの後の step が、そのファイルをデータとして読み、確かめてから PR の本文だけを書き換える (#58)。
+# エージェントに gh pr edit を許さないのは、本文のほかにマージ先やラベルなども変えられ、許可のルールで本文だけに絞れないため
 # 決めたこと: 実行の上限は docs/adr/2026-12-29-run-limits.md、道具の安全は docs/adr/2026-12-29-tool-safety.md
 # このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
@@ -111,6 +114,11 @@ jobs:
       - name: Copy the agent prompt
         run: cp .github/factory/prompts/fix.md "$RUNNER_TEMP/factory-prompt.md"
 
+      # PR の本文の案を書くファイル (.factory/pr-body.md) を、git が扱わないようにする (コミットに入れないため)
+      # .git の下は、エージェントには編集させない (守りの Action の禁止のルール)。PR のブランチを取り出した後も効く
+      - name: Keep the PR body file out of commits
+        run: echo '/.factory/' >> .git/info/exclude
+
       # 守り (プロセスの分離、道具の許可リスト、sudo と Docker を外す)。許可のルールは実装のジョブと同じ writer
       - name: Guard the agent
         uses: ./.github/actions/factory-guard
@@ -153,6 +161,59 @@ jobs:
             echo "### 止められた操作 (修正)"
             if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # PR の本文を書き換える (エージェントが .factory/pr-body.md を書いたときだけ)
+      # ファイルはデータとして読むだけで、コードとしては動かさない。確かめること:
+      # - ふつうのファイルで、リンク (シンボリックリンクとハードリンク) ではない (リンクにすると、作業の場所の外のファイルを本文に載せられるため)
+      # - 空ではなく、GitHub の本文の上限 (65536 文字) を超えない
+      # - PR とつないだ Issue の Closes が残っている (消えると、マージしても Issue が閉じず、factory:done も付かないため)
+      #   受けつけるのは、工場の指示 (implement.md、fix.md) の形の `<つなぐ言葉> #番号` だけ (つなぐ言葉は close、fix、resolve と
+      #   その変化形。大文字と小文字は区別しない)。GitHub がつなぐほかの形 (`owner/repo#番号`、Issue の URL) は受けつけず、
+      #   書き換えずに止める (安全な側に倒す)
+      # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
+      - name: Update the pull request body
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          ISSUE: ${{ steps.pr.outputs.issue }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          dir="$GITHUB_WORKSPACE/.factory"
+          file="$dir/pr-body.md"
+          if [ ! -e "$file" ] && [ ! -L "$file" ]; then
+            echo "本文の案はない (書き換えない)"
+            exit 0
+          fi
+          reason=""
+          if [ -L "$dir" ] || [ -L "$file" ] || [ ! -f "$file" ] || [ "$(stat -c %h "$file")" -ne 1 ]; then
+            reason="本文の案がふつうのファイルではない (リンクなど)"
+          elif [ ! -s "$file" ]; then
+            reason="本文の案が空"
+          elif [ "$(LC_ALL=C.UTF-8 wc -m < "$file")" -gt 65536 ]; then
+            reason="本文の案が GitHub の上限 (65536 文字) を超えている"
+          elif [ -n "$ISSUE" ] && ! grep -Eiq "(^|[^[:alnum:]_])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#${ISSUE}([^0-9]|$)" "$file"; then
+            reason="本文の案に、Issue とつなぐ \`Closes #${ISSUE}\` がない"
+          fi
+          if [ -n "$reason" ]; then
+            echo "::warning::PR の本文を書き換えなかった: ${reason}"
+            gh pr comment "$PR" --body "工場は PR の本文を書き換えませんでした: ${reason}。
+
+          コードの修正は push してあります。本文は、人が直すか、もう一度 \`@braincase-factory\` で頼んでください。"
+            exit 0
+          fi
+          # 書き換えに失敗したら知らせる (知らせないと、エージェントの進み具合のコメントを見た人が、本文が直ったと思う)
+          if ! gh pr edit "$PR" --body-file "$file" > /dev/null; then
+            echo "::warning::PR の本文の書き換えに失敗した"
+            gh pr comment "$PR" --body "工場は PR の本文を書き換えようとしましたが、失敗しました。ログ: ${RUN_URL}
+
+          コードの修正は push してあります。本文は、人が直すか、もう一度 \`@braincase-factory\` で頼んでください。"
+            exit 0
+          fi
+          echo "### PR の本文を書き換えた" >> "$GITHUB_STEP_SUMMARY"
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
       - name: Report a stopped fix
