@@ -76,7 +76,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
   - 近づいたら知らせる (A-11): お金では超えないが、席の使用量の上限は、人が手元で使う分と共有である。工場が使いすぎて人の作業が止まらないよう、工場の実行の見積もりの額 (`total_cost_usd`、実行のログにある) を人が週に1回見る。Step 4 の実行の記録ができたら、月の合計を数えて自動で知らせる
   - 見直す条件: Bedrock、GitHub Actions の実行時間の料金、追加の課金のどれかを使うことになったとき (従量の上限の金額を決める)。工場の専用の席ができたとき
 - 1回の実行の上限: [実行の上限の ADR](docs/adr/2026-12-29-run-limits.md) のとおり。ターン数 (`--max-turns`)、予算 (`--max-budget-usd`。Claude Code の見積もり)、時間 (step とジョブの `timeout-minutes`) の3つを課す。値は工場のワークフローの中に置き、変えるときはワークフローの PR で人がレビューし、ADR の「結果」に足す
-- 工場の道具の安全: [道具の安全の ADR](docs/adr/2026-12-29-tool-safety.md) のとおり。許可リストの実体は、工場のワークフローの中の managed settings (許可のモードは `acceptEdits`。許可のルールにないコマンドは止める)。managed settings は補助で、境界はランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認に置く。外から入れる道具 (スキル、プラグイン、MCP サーバー) は L1 では入れない。使う Action はコミットの SHA で固定し、リポジトリの設定で使ってよい Action と SHA の固定を必須にする (人が入れる)。エージェントが起こすプロセスの環境から、AI への認証の情報を消す (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` と、bubblewrap でのプロセスの分離)
+- 工場の道具の安全: [道具の安全の ADR](docs/adr/2026-12-29-tool-safety.md) のとおり。許可リストの実体は、工場のワークフローの中の managed settings (許可のモードは `acceptEdits`。許可のルールにないコマンドは止める)。managed settings は補助で、境界はランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認に置く。外から入れる道具 (スキル、プラグイン、MCP サーバー) は L1 では入れない。使う Action はコミットの SHA で固定し、リポジトリの設定で使ってよい Action と SHA の固定を必須にする ([templates/repo-settings/](templates/repo-settings/README.md) のファイルを人が入れる。ワークフローに GitHub 以外の Action を足すときは、その一覧にも足す)。エージェントが起こすプロセスの環境から、AI への認証の情報を消す (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` と、bubblewrap でのプロセスの分離)
 - 工場の GitHub App: `BrainCase-factory` (PR やコメントでは `braincase-factory[bot]`)。2026-12-29 に人が [templates/github-app/](templates/github-app/README.md) の手順で作り、このリポジトリだけに入れた。App ID は `6445719`、Client ID は `Iv23ctYLQgynNdbBctMy` (秘密ではない)。秘密鍵は環境 `factory` のシークレット `FACTORY_APP_PRIVATE_KEY`、Client ID は同じ環境の変数 `FACTORY_APP_CLIENT_ID` に置いた。環境 `factory` は `develop` からだけ使える
 - 工場の AI への認証: 人の席のサブスクリプションのトークン。2026-12-29 に人が [templates/claude-token/](templates/claude-token/README.md) の手順で作り、環境 `factory` のシークレット `CLAUDE_CODE_OAUTH_TOKEN` に置いた。期限の目安は 2027-12-29 (作った日の1年後)。2027-11-29 ごろに作り直す (作った人の予定表に入れる)
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
@@ -87,7 +87,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
   - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover --warnings-as-errors` (`.github/workflows/elixir.yml`)。種類ごとにジョブを分け、`elixir / format`、`elixir / compile`、`elixir / lint (credo)`、`elixir / types (dialyzer)`、`elixir / test` の5つにする。人がこの5つを develop と main の必須のチェックに足し、Dependabot security updates を有効にした (2026-12-29。GitHub Actions の依存に効く)
     - 依存するライブラリの脆弱性: [依存の脆弱性の ADR](docs/adr/2026-12-29-dependency-vulnerabilities.md) のとおり。Dependabot の security updates と依存のグラフは Hex (mix) に対応していないので、CI の `elixir / audit` (`mix hex.audit`。Hex のセキュリティ勧告と取り下げ。PR、push、週に1回) で止め、Dependabot の version updates (`.github/dependabot.yml`、週に1回) で直接の依存を上げる。間接の依存は Dependabot が上げないので、週に1回の audit が落ちたら Issue が作られ、人かエージェントが `mix deps.update` の PR を出す。勧告や取り下げを無視するのは、品質ゲートを緩める変更 (理由を書き、PR で人が承認する)。`elixir / audit` も develop と main の必須のチェックに足す
   - 工場を初めて動かす前 (#2 の Step 3): develop と main で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)。2026-12-29 に入れた
-    - develop と main は、ruleset を2つに分けて守る (古い形のブランチ保護は外した)。ruleset は [templates/rulesets/](templates/rulesets/README.md) の JSON を、人が gh (REST API) か GitHub の画面で入れる。`develop と main: 必須のチェック` は、PR を必須にし、上の必須のチェック9つ (出どころは GitHub Actions に限る) と、force push と削除の禁止を課す。誰も飛ばせない。`develop と main: 人の承認` は、人の承認を1つ必須にする (新しい push で前の承認は外れる)。管理者だけが、PR のときに飛ばせる
+    - develop と main は、ruleset を2つに分けて守る (古い形のブランチ保護は外した)。ruleset は [templates/rulesets/](templates/rulesets/README.md) の JSON を、人が gh (REST API) か GitHub の画面で入れる。`develop と main: 必須のチェック` は、PR を必須にし、上の必須のチェック9つ (出どころは GitHub Actions に限る) と、force push と削除の禁止を課す。誰も飛ばせない。`develop と main: 人の承認` は、人の承認を1つ必須にする (新しい push で前の承認は外れる)。管理者だけが、PR のときに飛ばせる。ほかに、マージの方式を決める ruleset をブランチごとに足す (`develop: マージの方式` は Squash だけ、`main: マージの方式` は Merge commit だけ。誰も飛ばせない。理由は templates/rulesets/ の README)
     - 分ける理由: ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まる。そのため、承認を飛ばしても、必須のチェックは飛ばせない。GitHub の文書には直接の記述がないため、入れた後に確かめた: 必須のチェックが落ちた試しの PR (#29) は、管理者でもマージできなかった。API の `current_user_can_bypass` も、管理者が飛ばせるのは `人の承認` の PR のときだけで、`必須のチェック` は飛ばせないと示した
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしてある
     - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として承認を飛ばしてマージする。PR をマージするのは人で、エージェントはマージしない
@@ -116,6 +116,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
 | `templates/rulesets/` | develop と main を守る GitHub の ruleset (JSON。全チームに共通)。人が gh (REST API) か GitHub の画面で入れる |
 | `templates/github-app/` | 工場のエージェントが GitHub で名乗る App の作り方 (runbook) と設定の値 (全チームに共通)。App と秘密鍵は人が作る |
+| `templates/repo-settings/` | リポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) の JSON (全チームに共通)。人が gh (REST API) で入れる |
 | `templates/claude-token/` | 工場のエージェントが Claude のサブスクリプションで動くためのトークンの作り方 (runbook。全チームに共通)。トークンは人が作り、人がシークレットに置く |
 
 ### 手元での作業 (docker compose と make)
@@ -147,6 +148,7 @@ PR を出す前に、`make check` と `make docs-check` を通す。
 - リリースブランチ: `main`
 - `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック9つ (「BrainCase 自身に足す線」の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
+- マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは自動で消える
 - コミットメッセージは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)
 
 ## ライセンス
