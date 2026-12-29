@@ -115,7 +115,7 @@ jobs:
         run: cp .github/factory/prompts/fix.md "$RUNNER_TEMP/factory-prompt.md"
 
       # PR の本文の案を書くファイル (.factory/pr-body.md) を、git が扱わないようにする (コミットに入れないため)
-      # .git の下は、エージェントには編集させない (守りの Action の禁止のルール)。PR のブランチを取り出した後も効く
+      # .git/info の下は、エージェントには編集させない (守りの Action の禁止のルール)。PR のブランチを取り出した後も効く
       - name: Keep the PR body file out of commits
         run: echo '/.factory/' >> .git/info/exclude
 
