@@ -83,6 +83,11 @@ jobs:
       # 道具の許可リスト (managed settings)。ほかの設定 (リポジトリの .claude/、--allowedTools) では足せない
       # これは補助で、境界ではない (境界はランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認)
       # git のラッパーは Action が自分で足す道具。パスは Action の SHA で決まるので、実行時に探す
+      # disableSideloadFlags は入れない。Action は MCP サーバーを --mcp-config で渡すので、入れると Claude Code が起動しない
+      # (MCP サーバーは allowManagedMcpServersOnly と allowedMcpServers で限る)
+      # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 のとき、Claude Code は許可のモードを default に戻す (acceptEdits にならない)。
+      # そのため、作業の場所の中の編集を Edit のルールで許す (Edit のルールは、ファイルを書くほかの道具にも効く)。.github の下は禁止のルールで止める
+      # .claude の下も止める (Edit の許可のルールは .claude/settings.json からも足せるので、書き換えさせると作業の場所の外の編集を許せてしまう)
       # (Action はジョブの初めにダウンロード済み。SHA を2か所に書くと、Dependabot が上げたときにずれる)
       - name: Write managed settings
         run: |
@@ -101,13 +106,13 @@ jobs:
             allowManagedMcpServersOnly: true,
             allowedMcpServers: [{serverName: "github_comment"}],
             strictKnownMarketplaces: [],
-            disableSideloadFlags: true,
             strictPluginOnlyCustomization: true,
             permissions: {
               defaultMode: "acceptEdits",
               disableBypassPermissionsMode: "disable",
               allow: [
                 "Glob", "Grep", "LS", "Read",
+                "Edit(./**)",
                 "mcp__github_comment__update_claude_comment",
                 "Bash(\($s)/git-add.sh:*)",
                 "Bash(\($s)/git-commit.sh:*)",
@@ -123,7 +128,8 @@ jobs:
                 "Bash(sudo:*)", "Bash(curl:*)", "Bash(wget:*)",
                 "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh api:*)",
                 "WebFetch", "WebSearch",
-                "Edit(.github/**)", "Write(.github/**)"
+                "Edit(.github/**)", "Write(.github/**)",
+                "Edit(.claude/**)", "Write(.claude/**)"
               ]
             }
           }' | sudo tee /etc/claude-code/managed-settings.json > /dev/null
