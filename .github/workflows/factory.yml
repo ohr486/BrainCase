@@ -134,8 +134,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo systemctl stop docker.socket docker.service containerd.service || true
-          echo 'runner ALL=(ALL) !ALL' | sudo tee /etc/sudoers.d/zz-factory-no-sudo > /dev/null
-          sudo chmod 440 /etc/sudoers.d/zz-factory-no-sudo
+          # sudoers のファイルは、書いた瞬間から効く。書いた後に chmod などで sudo を使うと、もう使えずに落ちる
+          # そのため、権限と持ち主を付けて1回の sudo で置く (install は、置くのと権限を付けるのを1つのプロセスで行う)
+          echo 'runner ALL=(ALL) !ALL' | sudo install -m 0440 -o root -g root /dev/stdin /etc/sudoers.d/zz-factory-no-sudo
           if sudo -n true 2>/dev/null; then
             echo "::error::sudo を外せなかった"
             exit 1
