@@ -2,7 +2,7 @@
 
 develop と main を守る GitHub の ruleset を、JSON のファイルとして置く (全チームに共通)。人が gh (REST API) か GitHub の画面で入れる。設定を手で1つずつ選ぶと、チームごとにずれるため、ファイルを正本にする。
 
-GitHub はこのファイルを自動では読まない。ファイルを変えたら、人が GitHub の ruleset も同じに直す (画面で直すか、ruleset を消して読み込み直す)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。
+GitHub はこのファイルを自動では読まない。ファイルを変えたら、人が GitHub の ruleset も同じに直す (gh の PUT で上書きするか、画面で直す。下の「入れ方」)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。
 
 ## ファイル
 
