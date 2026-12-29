@@ -21,7 +21,7 @@ defmodule BrainCase.MixProject do
         # 解析の結果 (PLT) は priv/plts に置き、CI でキャッシュする
         plt_local_path: "priv/plts",
         plt_core_path: "priv/plts",
-        # mix タスク (lib/mix/tasks) が使う Mix を、解析に入れる
+        # mix タスク (lib/mix/tasks) と、その共通の処理 (BrainCase.IssueEventTask) が使う Mix を、解析に入れる
         plt_add_apps: [:mix],
         # 既定の検査に足す。型の検査が弱い分を補う (技術スタックの ADR の「照らした基準: クオリティ」)
         flags: [:unmatched_returns, :error_handling, :extra_return, :missing_return]

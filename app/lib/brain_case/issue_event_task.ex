@@ -7,6 +7,10 @@ defmodule BrainCase.IssueEventTask do
   片方だけを直してずれないようにする。
 
   どの関数も、誤りは `Mix.raise/1` で知らせる (mix のタスクを失敗で終わらせる)。
+
+  mix のタスクからだけ呼ぶ。Mix に頼るので、mix のタスクの外 (リリースした後の実行など) からは呼ばない。
+  判定の処理 (`BrainCase.IssueCheck`、`BrainCase.IssueChecklist`) は Mix に頼らず、結果を値で返す。
+  このモジュールの置き場所は、ソフトウェアアーキテクチャの方針 (#49) を決めるときに見直す。
   """
 
   @doc """
