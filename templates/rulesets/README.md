@@ -27,6 +27,10 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 - 方式の ruleset は、誰も飛ばせない。承認を飛ばしてマージするときも、方式は選べない
 - リポジトリの設定で許すマージの方式も、使い分けと合わせる (Squash と Merge commit を許し、Rebase を外す)。設定は [templates/repo-settings/](../repo-settings/README.md) にある。ruleset が求める方式をリポジトリの設定で外すと、マージできなくなる (GitHub の文書)
 
+### 方式の ruleset が効かないとき
+
+方式が合わさる振る舞いは、GitHub の文書の「最も厳しいものが効く」からの推測である (マージの方式のような一覧の値がどう合わさるかは、文書に書かれていない)。入れた後に、develop への PR の画面のマージのボタンに Squash 以外も出たら、推測は外れている。そのときは、方式の ruleset を消し、守りの2つの ruleset をブランチごとに分け直す (develop の ruleset に `squash`、main の ruleset に `merge` を書く)。分け直した後も、必須のチェックを管理者が飛ばせないことを、#29 と同じ試しで確かめる。
+
 ## 入れ方
 
 JSON は、GitHub の REST API で ruleset を作るときの本文と同じ形である。gh で入れるか、画面で読み込む。どちらも、リポジトリの管理者の権限が要る。

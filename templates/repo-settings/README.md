@@ -8,7 +8,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 | ファイル | API | 決めること |
 |---|---|---|
-| [repository.json](repository.json) | `PATCH /repos/OWNER/REPO` | マージの方式 (Squash と Merge commit を許し、Rebase を外す)。マージした時に作業ブランチを自動で消す |
+| [repository.json](repository.json) | `PATCH /repos/OWNER/REPO` | マージの方式 (Squash と Merge commit を許し、Rebase を外す)。Squash のコミットの題を PR の題にする。マージした時に作業ブランチを自動で消す |
 | [actions-permissions.json](actions-permissions.json) | `PUT /repos/OWNER/REPO/actions/permissions` | 使ってよい Action を限る (`selected`)。Action をコミットの SHA で固定することを必須にする |
 | [actions-selected.json](actions-selected.json) | `PUT /repos/OWNER/REPO/actions/permissions/selected-actions` | 使ってよい Action の一覧 |
 | [actions-workflow.json](actions-workflow.json) | `PUT /repos/OWNER/REPO/actions/permissions/workflow` | ワークフローの `GITHUB_TOKEN` の既定の権限を読むだけにする。GitHub Actions に PR の作成と承認を許さない |
@@ -16,9 +16,10 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 ### 決めた理由
 
 - マージの方式: 作業の PR は Squash、リリースの PR は Merge commit で入れる (理由は [templates/rulesets/](../rulesets/README.md) の「マージの方式を分ける理由と、ruleset の組み方」)。どちらでも使わない Rebase は外す。ブランチごとの方式は ruleset で守り、リポジトリの設定は、その両方を許す
+- Squash のコミットの題と本文: 題は PR の題 (`PR_TITLE`) にする。既定では、コミットが1つの PR はコミットの題を使うため、develop の履歴の題が PR の題とそろわないことがある。本文は PR のコミットのメッセージ (`COMMIT_MESSAGES`。今までと同じ)
 - マージ後のブランチの削除: マージした作業ブランチが残り続けないようにする。BrainCase では 2026-12-29 に人が画面で有効にしたものを、このファイルに記録した
 - 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../docs/adr/2026-12-29-tool-safety.md) の「更新の検出」)
-  - `github_owned_allowed`: GitHub の Action (`actions/*` など) を許す
+  - `github_owned_allowed`: GitHub の Action を許す。`actions` の組織 (`actions/checkout` など) だけでなく、`github` の組織の Action (`github/codeql-action` など) も入る
   - `verified_allowed`: Marketplace の認証された作者の Action を、まとめて許すことはしない。使う Action を1つずつ `patterns_allowed` に足す
   - `patterns_allowed`: BrainCase のワークフローが使う、GitHub 以外の Action。ほかのチームは、読み込む前に自分のワークフローが使う Action に差し替える。Action の中から呼ばれる Action (例: `anthropics/claude-code-action` が中で使う `oven-sh/setup-bun`) にも一覧が効くかは、GitHub の文書に書かれていないので、一覧に入れておく
   - 版は `@*` にして、版はワークフローの SHA の固定で決める (一覧に SHA を書くと、Dependabot が Action を上げるたびに一覧も直すことになる)
@@ -43,6 +44,8 @@ gh api --method PUT repos/OWNER/REPO/actions/permissions/workflow --input templa
 
 `actions-permissions.json` を入れて `allowed_actions` が `selected` になった後に、`actions-selected.json` を入れる (`selected` のときだけ一覧が使われる)。
 
+**Actions の設定を入れたら、すぐに CI が動くことを確かめる** (下の「入れた後に確かめること」)。必須のチェックのジョブが始まらないと、ruleset のために、直す PR も含めてどの PR もマージできなくなる。同じリポジトリの中の Action (`./.github/actions/...`) が SHA の固定から外れるかは、GitHub の文書に書かれていないので、特にここを見る。動かないときは、すぐに下の「戻し方」で戻す。
+
 ### 入れた後に確かめること
 
 ```sh
@@ -55,5 +58,17 @@ gh api repos/OWNER/REPO/actions/permissions/selected-actions
 gh api repos/OWNER/REPO/actions/permissions/workflow
 ```
 
-- 次の PR の CI が、今までどおり動くこと (一覧に漏れた Action や、SHA で固定していない Action があると、ジョブが始まらずに失敗する)
-- PR の画面のマージのボタンに、develop への PR では Squash だけ、main への PR では Merge commit だけが出ること (ruleset も入れた後)
+- CI が今までどおり動くこと。入れた直後に、試しの PR を出すか、develop で `ci.yml` と `elixir.yml` を手で動かす (`gh workflow run`。手で動かせないワークフローは、試しの PR で見る)。一覧に漏れた Action や、SHA で固定していない Action があると、ジョブが始まらずに失敗する
+- PR の画面のマージのボタンに、develop への PR では Squash だけ、main への PR では Merge commit だけが出ること (ruleset も入れた後)。Squash 以外の方式も出たら、方式の ruleset が効いていない ([templates/rulesets/](../rulesets/README.md) の「方式の ruleset が効かないとき」)
+
+## 戻し方
+
+Actions の設定で CI が動かなくなったら、制限を外して元に戻す (PR を通さずに、管理者が API で直せる)。
+
+```sh
+gh api --method PUT repos/OWNER/REPO/actions/permissions --input - <<'JSON'
+{"enabled": true, "allowed_actions": "all", "sha_pinning_required": false}
+JSON
+```
+
+戻した後に原因 (一覧の漏れ、SHA で固定していない Action、同じリポジトリの中の Action の扱い) を調べ、ファイルを直す PR を出してから入れ直す。マージの方式の設定は、戻さなくても CI には影響しない。
