@@ -121,6 +121,10 @@
 - 上限が Action を通して効くことは、ソースと文書と変更履歴で確かめただけで、動かして試していない。工場のワークフローを作るときに、とても小さい上限 (例: `--max-turns 1`、`--max-budget-usd 0.01`、step の `timeout-minutes: 1`) で、step が落ち、知らせる step が動くことを試してから動かす
 - Action を上げるとき (コミットの SHA を変えるとき) は、`--max-turns` と `--max-budget-usd` が効き続けているか (上限に当たったら step が落ちるか) を確かめる
 
+### 2026-12-29 の追記: ジョブの時間の上限で止まったときの知らせ
+
+Action の [docs/security.md](https://github.com/anthropics/claude-code-action/blob/bbf0250c9672175517039bce8e01e0ec1dfc7b23/docs/security.md) (v1.0.298) に、実行が取り消されたり時間切れになったりしたときは、Action が Claude と、それが起こしたプロセスを止め、その後の `always()` の step と post の step は動く、と書かれていた (道具の安全の ADR を書くときに見つけた)。「上限に当たったとき」の「ジョブの時間の上限で取り消されたときは、知らせる step が動かないことがある」は、知らせる step を `if: failure() || cancelled()` (または `always()`) にすれば動くと見込める。ただし、ジョブが `container:` で動くときや、ランナーの合図を Action が受け取れないときは、この限りではない。ワークフローを作るときに試す
+
 ## 見直す条件
 
 - M2 の実行の記録で、上限に当たって止まる実行が多いか、上限よりずっと小さい実行ばかりだと分かったとき
