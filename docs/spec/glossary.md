@@ -81,7 +81,8 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 言葉 | 意味 | 間違えやすい言葉との違い | 定義した文書 |
 |---|---|---|---|
 | 仮説 (文書の中) | 聞き取りや調査で確かめていない記述。各文書の末尾の「確かめていない仮説」に並べる | サイクルの「仮説」は、課題を検証するために立てるもの (例: この機能で指標が上がる) | [persona.md](../policy/persona.md)、[templates/prompts/policy-interview.md](../../templates/prompts/policy-interview.md) |
-| 受け入れ条件 | 課題ごとの、できあがりを確かめる条件。Issue テンプレートの必須の欄 | 完了の定義は、どの課題にも共通の項目 (テスト、文書、用語集、ADR など) と、課題ごとに足す項目 | [templates/issue/README.md](../../templates/issue/README.md) |
+| 受け入れ条件 | 課題ごとの、できあがりを確かめる条件。Issue テンプレートの必須の欄。課題 (feature)、不具合 (bug)、仮説の検証 (hypothesis) のテンプレートの見出し。作業 (task) のテンプレートでは「終わりの条件」と呼ぶ | 完了の定義は、どの課題にも共通の項目 (テスト、文書、用語集、ADR など) と、課題ごとに足す項目 | [templates/issue/README.md](../../templates/issue/README.md) |
+| 終わりの条件 | 作業 (task) のテンプレートでの、受け入れ条件の呼び方。意味は受け入れ条件と同じ。CLAUDE.md や templates/issue/README.md などの文書では、テンプレートの種類を問わず、受け入れ条件と同じ意味の総称としても使う | 完了の定義とは違う (受け入れ条件と同じ違い) | [templates/issue/README.md](../../templates/issue/README.md) |
 | 完了の定義 | 課題を閉じてよいと言える条件。共通の項目をテンプレートに入れてあり、課題ごとに足してよい | 受け入れ条件は、その課題のできあがりを確かめる条件 | [templates/issue/README.md](../../templates/issue/README.md) |
 | 該当なし | 終わりの条件 (受け入れ条件) と完了の定義のチェックボックスのうち、その課題に当てはまらない項目の埋め方。「→ 該当なし」と理由を書いて埋め、満たした項目と同じく埋まった扱いにする。工場の Issue では、エージェントが PR の本文に `[x] 項目の文 → 該当なし: 理由` と書き、人がマージした後に、ワークフローが Issue の項目に「→ 該当なし (PR #番号 を参照)」を足して埋める (理由は Issue に写さず、PR に残る) | 満たしていない項目とは違う。満たしていない項目は埋めずに `[ ]` のまま残し、課題を完了で閉じない。理由を書かずに埋めるのも、該当なしではない | [templates/issue/README.md](../../templates/issue/README.md) |
 | factory:ready | Issue に付けるラベル。エージェントが実装を始めてよい印。人だけが、中身を確かめてから付ける (S-4) | `type:*` のラベルは課題の種類を表すだけで、実装してよいかは表さない | [templates/issue/README.md](../../templates/issue/README.md) |
