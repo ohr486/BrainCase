@@ -78,10 +78,16 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
     - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める (2026-12-28 に公式の README で確かめた)。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする
   - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover --warnings-as-errors` (`.github/workflows/elixir.yml`)。種類ごとにジョブを分け、`elixir / format`、`elixir / compile`、`elixir / lint (credo)`、`elixir / types (dialyzer)`、`elixir / test` の5つにする。人がこの5つを develop と main の必須のチェックに足し、Dependabot security updates を有効にした (2026-12-29。GitHub Actions の依存に効く)
     - 依存するライブラリの脆弱性: [依存の脆弱性の ADR](docs/adr/2026-12-29-dependency-vulnerabilities.md) のとおり。Dependabot の security updates と依存のグラフは Hex (mix) に対応していないので、CI の `elixir / audit` (`mix hex.audit`。Hex のセキュリティ勧告と取り下げ。PR、push、週に1回) で止め、Dependabot の version updates (`.github/dependabot.yml`、週に1回) で直接の依存を上げる。間接の依存は Dependabot が上げないので、週に1回の audit が落ちたら Issue が作られ、人かエージェントが `mix deps.update` の PR を出す。勧告や取り下げを無視するのは、品質ゲートを緩める変更 (理由を書き、PR で人が承認する)。`elixir / audit` も develop と main の必須のチェックに足す
-  - 工場を初めて動かす前 (#2 の Step 3): develop と main のブランチ保護で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)
-    - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしておく
-    - エージェントに許す道具から PR をマージする操作を外し、プロジェクトの `.claude/settings.json` でも `gh pr merge` と、マージを呼ぶ `gh api` を禁止する (道具の制限は補助で、歯止めはブランチ保護)
-    - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として例外でマージする。必須のチェックは管理者も飛ばせず、承認だけを管理者が飛ばせる設定にする (ruleset を分けるなど。設定するときに GitHub の仕様を確かめる)
+  - 工場を初めて動かす前 (#2 の Step 3): develop と main で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)。2026-12-29 に入れた
+    - develop と main は、ruleset を2つに分けて守る (古い形のブランチ保護は外した)。`develop と main: 必須のチェック` は、PR を必須にし、上の必須のチェック9つ (出どころは GitHub Actions に限る) と、force push と削除の禁止を課す。誰も飛ばせない。`develop と main: 人の承認` は、人の承認を1つ必須にする (新しい push で前の承認は外れる)。管理者だけが、PR のときに飛ばせる
+    - 分ける理由: ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まる。そのため、承認を飛ばしても、必須のチェックは飛ばせない (GitHub の文書で確かめた)
+    - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしてある
+    - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として承認を飛ばしてマージする。PR をマージするのは人で、エージェントはマージしない
+    - プロジェクトの `.claude/settings.json` で、エージェントに次を禁止する。工場のワークフローでも、エージェントに許す道具から同じ操作を外す
+      - `gh pr merge`
+      - マージを呼ぶ `gh api` (`merge` か `Merge` を含むもの)。読むだけの呼び出しも止まるので、マージできるかは `gh pr view --json mergeStateStatus` で見る
+      - `gh pr review` と、承認を出す `gh api` (`APPROVE` を含むもの)。エージェントのレビューの意見は `gh pr comment` で書く
+    - この禁止は、Claude Code がコマンドの文字列で照らすだけで、別の形で呼べば抜けられる (Claude Code の文書が、歯止めにならないと書いている)。歯止めは ruleset で、道具の制限は補助である
   - 組織の内部の情報のチェックは、照らし合わせる言葉の一覧を公開リポジトリに置かない形で、仕組みを別に考える
 
 ## 現状
@@ -128,7 +134,7 @@ PR を出す前に、`make check` と `make docs-check` を通す。
 
 - デフォルトブランチ: `develop`
 - リリースブランチ: `main`
-- `develop` / `main` ともにブランチ保護あり (PR 経由のマージ必須、必須のチェックは `markdownlint`・`links (internal)`・`gitleaks`、force push・削除禁止)
+- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック9つ (「BrainCase 自身に足す線」の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
 - コミットメッセージは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)
 
