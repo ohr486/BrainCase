@@ -19,6 +19,19 @@ defmodule Mix.Tasks.BrainCase.VersionTest do
     refute_received {:mix_shell, :info, _}
   end
 
+  test "タスクの名前 (mix brain_case.version) から動かしても、版を 1 行で出す" do
+    # rerun は、@requirements を含めてタスクの名前から動かす
+    Mix.Task.rerun("brain_case.version", [])
+
+    assert_received {:mix_shell, :info, [version]}
+    assert version == BrainCase.version()
+    refute_received {:mix_shell, :info, _}
+  end
+
+  test "mix help に出る短い説明 (@shortdoc) がある" do
+    assert Mix.Task.shortdoc(Version) == "BrainCase の版を出す"
+  end
+
   test "知らない引数があれば、使い方を示して止める" do
     assert_raise Mix.Error, ~r/知らない引数.*mix brain_case\.version/, fn ->
       Version.run(["--nope"])
