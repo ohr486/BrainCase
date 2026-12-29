@@ -10,6 +10,8 @@ defmodule BrainCase.IssueChecklist do
   見出しだけを、コードの書式 (バッククォート) で囲み、長さを切って書く (コードの中では、メンションやリンクが働かない)。
   """
 
+  alias BrainCase.CodeFence
+
   @marker "<!-- braincase:issue-checklist-check -->"
   @label "needs:checklist"
   @max_heading 30
@@ -17,7 +19,6 @@ defmodule BrainCase.IssueChecklist do
   # チェックボックスの行: 字下げと引用 (>) の後に、記号 (- * +) か番号 (1. か 1)) のリストと [ ]
   @unchecked ~r/^\s*(?:>\s*)*(?:[-*+]|\d+[.)]) \[ \]/
   @heading ~r/^\s{0,3}\#{1,6}\s+(.*?)\s*\#*\s*$/
-  @fence ~r/^\s*(```|~~~)/
 
   @typedoc "見出し (見出しの前なら nil) と、その下の埋めていないチェックボックスの数"
   @type section :: {String.t() | nil, pos_integer()}
@@ -106,21 +107,20 @@ defmodule BrainCase.IssueChecklist do
   defp judge(action, _state_reason, _body),
     do: {:skipped, "閉じたときのイベントではない (#{inspect(action)})"}
 
-  # コードブロックの印 (開いたときの ``` か ~~~) と、今の見出しを持ち回り、コードブロックの外の行だけを調べる
-  defp scan_line(line, %{fence: nil} = state) do
+  # コードブロックの状態 (BrainCase.CodeFence) と、今の見出しを持ち回り、コードブロックの外の行だけを調べる
+  defp scan_line(line, state) do
+    case CodeFence.next(state.fence, line) do
+      {:code, fence} -> %{state | fence: fence}
+      {:text, fence} -> scan_text(line, %{state | fence: fence})
+    end
+  end
+
+  defp scan_text(line, state) do
     cond do
-      match = Regex.run(@fence, line, capture: :all_but_first) -> %{state | fence: hd(match)}
       match = Regex.run(@heading, line, capture: :all_but_first) -> %{state | heading: hd(match)}
       Regex.match?(@unchecked, line) -> %{state | found: [state.heading | state.found]}
       true -> state
     end
-  end
-
-  # コードブロックの中: 開いたときと同じ印の行でだけ閉じる
-  defp scan_line(line, %{fence: fence} = state) do
-    if String.starts_with?(String.trim_leading(line), fence),
-      do: %{state | fence: nil},
-      else: state
   end
 
   defp decode(json) do

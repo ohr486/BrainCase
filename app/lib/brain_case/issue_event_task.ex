@@ -1,10 +1,10 @@
 defmodule BrainCase.IssueEventTask do
   @moduledoc """
-  GitHub の issues のイベントを読む mix のタスクに共通の処理。
+  GitHub のイベント (issues と、工場の pull_request) を読む mix のタスクに共通の処理。
 
-  `mix brain_case.check_issue` と `mix brain_case.check_checklist` が使う。引数の読み取り、
-  イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
-  片方だけを直してずれないようにする。
+  `mix brain_case.check_issue`、`mix brain_case.check_checklist`、`mix brain_case.fill_checklist` が使う。
+  引数の読み取り、イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
+  1つだけを直してずれないようにする。
 
   どの関数も、誤りは `Mix.raise/1` で知らせる (mix のタスクを失敗で終わらせる)。
 
@@ -14,17 +14,17 @@ defmodule BrainCase.IssueEventTask do
   """
 
   @doc """
-  引数を読む。`switches` には `event: :string` と `output: :string` を含める。
+  引数を読む。`switches` には、`required` に挙げた引数 (既定は `event: :string` と `output: :string`) を含める。
 
-  知らない引数があるか、`--event` か `--output` がないときは、`usage` を添えて止める。
+  知らない引数があるか、`required` の引数のどれかがないときは、`usage` を添えて止める。
   """
-  @spec parse_args!([String.t()], keyword(), String.t()) :: keyword()
-  def parse_args!(args, switches, usage) do
+  @spec parse_args!([String.t()], keyword(), String.t(), [atom()]) :: keyword()
+  def parse_args!(args, switches, usage, required \\ [:event, :output]) do
     case OptionParser.parse(args, strict: switches) do
       {opts, [], []} ->
-        if opts[:event] && opts[:output],
+        if Enum.all?(required, &opts[&1]),
           do: opts,
-          else: Mix.raise("--event と --output が要る。使い方: #{usage}")
+          else: Mix.raise("#{Enum.map_join(required, " と ", &flag/1)} が要る。使い方: #{usage}")
 
       {_opts, _rest, invalid} ->
         Mix.raise("知らない引数がある (#{inspect(invalid)})。使い方: #{usage}")
@@ -55,4 +55,7 @@ defmodule BrainCase.IssueEventTask do
     File.write!(path, JSON.encode!(result))
     Mix.shell().info("#{name}: #{status}")
   end
+
+  # :output_body -> "--output-body" (OptionParser と同じ変え方)
+  defp flag(name), do: "--" <> String.replace(Atom.to_string(name), "_", "-")
 end
