@@ -57,7 +57,7 @@ jobs:
       MIX_ENV: test
     steps:
       # factory:ready を外す (この実行で使った印。もう一度動かすときは、人が付け直すだけで済む)
-      # 前に止まったときの factory:stopped も外す (やり直して成功したときに、両方が残らないように)
+      # 前の実行の factory:stopped と factory:review も外す (やり直して成功したときに、前の状態が残らないように)
       # 付いていないラベルは外さない (順番待ちの間に、人が外していることがある)
       # ラベルの付け替えは、エージェントではなく、ワークフローの決まった step で行う
       # GITHUB_TOKEN の操作なので、ラベルを外してもワークフローは起動しない
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           labels=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | join(",")')
-          for label in factory:ready factory:stopped; do
+          for label in factory:ready factory:stopped factory:review; do
             case ",${labels}," in
               *",${label},"*) gh issue edit "$ISSUE" --remove-label "$label" ;;
             esac
@@ -147,9 +147,12 @@ jobs:
 
       # 止められた操作 (許可のルールに当たらなかった道具) の名前とコマンドだけを、ログと実行のまとめに出す
       # 全部の出力 (show_full_output) は出さない。公開のリポジトリでは、ログは誰でも読めるため
+      # まとめが作れなくても、工場の結果 (factory:review か factory:stopped) は変えない
+      # エージェントの後の step は、作業の場所の Action (./.github/actions/...) を使わず、ここに直接書く。
+      # エージェントは mix test などで自分の書いたコードを動かせるので、作業の場所のファイルを書き換えられる
+      # (ワークフローの step は、ジョブの初めに読み込まれるので書き換えられない)。レビューのジョブも同じ形にする
       - name: Summarize permission denials
         if: always() && steps.agent.outputs.execution_file != ''
-        # まとめが作れなくても、工場の結果 (factory:done か factory:stopped) は変えない
         continue-on-error: true
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
@@ -159,12 +162,13 @@ jobs:
             | select(.type? == "result") | .permission_denials[]?
             | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
           {
-            echo "### 止められた操作"
+            echo "### 止められた操作 (実装)"
             if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # PR ができたら factory:done を付ける。できなかったら、止まったものとして扱う
-      - name: Mark the issue as done
+      # PR ができたら factory:review を付ける (人のレビューの途中)。できなかったら、止まったものとして扱う
+      # factory:done は、PR がマージされたときに factory-merged.yml が付ける (AI のレビューは助言なので、状態を止めない)
+      - name: Mark the issue as in review
         id: done
         if: success()
         env:
@@ -184,7 +188,7 @@ jobs:
             echo "::error::工場の実行は終わったが、PR ができていない (ブランチ: ${BRANCH})"
             exit 1
           fi
-          gh issue edit "$ISSUE" --add-label factory:done
+          gh issue edit "$ISSUE" --add-label factory:review
           echo "pr=${pr}" >> "$GITHUB_OUTPUT"
 
       # 上限に当たったか失敗したら、factory:stopped を付けて Issue に知らせる (自動ではやり直さない。実行の上限の ADR)
@@ -273,6 +277,7 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
 
       - name: Review the pull request
+        id: review
         # 1回の実行の上限 (時間): 15 分
         timeout-minutes: 15
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
@@ -294,6 +299,22 @@ jobs:
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
           prompt: |
             PR #${{ needs.implement.outputs.pr }} (Issue #${{ github.event.issue.number }} の実装。ブランチは origin/${{ needs.implement.outputs.branch }}) をレビューし、意見を PR に1つのコメントで書いてください。
+
+      # 止められた操作のまとめ (実装のジョブの同じ step と同じ中身)
+      - name: Summarize permission denials
+        if: always() && steps.review.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          denials=$(jq -r '(if type == "array" then .[] else . end)
+            | select(.type? == "result") | .permission_denials[]?
+            | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
+          {
+            echo "### 止められた操作 (レビュー)"
+            if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # レビューのコメントが付いたかを確かめる (エージェントが成功で終わっても、コメントを書くコマンドが止められていることがある)
       # 付いていなければ失敗にして、次の step で PR に知らせる

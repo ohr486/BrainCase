@@ -1,0 +1,51 @@
+# 工場の PR が閉じたら、PR とつないだ Issue の工場のラベルを付け替える
+# - マージされた: factory:review を外し、factory:done を付ける (工場の仕事が人のレビューを通って入った)
+# - マージされずに閉じた: factory:review を外す (Issue は開いたまま。続けるかは人が決める)
+# factory:review は、工場のワークフロー (factory.yml) が PR を作ったときに付ける
+# エージェントは動かさない。GITHUB_TOKEN で、ラベルの付け外しだけをする
+# 工場の PR (作ったのが工場の App) で、このリポジトリのブランチのものだけを見る
+# このファイルの変更は人がレビューする (constraints.md の A-2)
+name: factory merged
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  label:
+    name: label
+    if: github.event.pull_request.user.login == 'braincase-factory[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Relabel the linked issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          set -euo pipefail
+          # PR の本文の Closes #番号 でつないだ Issue (GitHub が読み取ったもの)
+          issues=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
+          if [ -z "$issues" ]; then
+            echo "::warning::PR #${PR} につないだ Issue がない"
+            exit 0
+          fi
+          for issue in $issues; do
+            labels=$(gh issue view "$issue" --json labels --jq '[.labels[].name] | join(",")')
+            # 付いていないラベルは外さない (人が外していることがある)
+            case ",${labels}," in
+              *",factory:review,"*) gh issue edit "$issue" --remove-label factory:review ;;
+            esac
+            if [ "$MERGED" = "true" ]; then
+              gh issue edit "$issue" --add-label factory:done
+            fi
+          done
