@@ -47,7 +47,7 @@ jobs:
       pull-requests: read
     outputs:
       # レビューのジョブに渡す (PR の番号と、作業ブランチ)
-      pr: ${{ steps.done.outputs.pr }}
+      pr: ${{ steps.pr.outputs.pr }}
       branch: ${{ steps.agent.outputs.branch_name }}
     env:
       # エージェントが起こすプロセスの環境から、AI への認証の情報を消す (道具の安全の ADR)
@@ -57,7 +57,8 @@ jobs:
       MIX_ENV: test
     steps:
       # factory:ready を外す (この実行で使った印。もう一度動かすときは、人が付け直すだけで済む)
-      # 前の実行の factory:stopped と factory:review も外す (やり直して成功したときに、前の状態が残らないように)
+      # 前の実行の factory:stopped、factory:review、factory:done も外す (やり直したときに、前の状態が残らないように。
+      # factory:done は、マージの後に Issue が開き直されて、やり直す場合に残っている)
       # 付いていないラベルは外さない (順番待ちの間に、人が外していることがある)
       # ラベルの付け替えは、エージェントではなく、ワークフローの決まった step で行う
       # GITHUB_TOKEN の操作なので、ラベルを外してもワークフローは起動しない
@@ -69,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           labels=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | join(",")')
-          for label in factory:ready factory:stopped factory:review; do
+          for label in factory:ready factory:stopped factory:review factory:done; do
             case ",${labels}," in
               *",${label},"*) gh issue edit "$ISSUE" --remove-label "$label" ;;
             esac
@@ -169,7 +170,7 @@ jobs:
       # PR ができたら factory:review を付ける (人のレビューの途中)。できなかったら、止まったものとして扱う
       # factory:done は、PR がマージされたときに factory-merged.yml が付ける (AI のレビューは助言なので、状態を止めない)
       - name: Mark the issue as in review
-        id: done
+        id: pr
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}

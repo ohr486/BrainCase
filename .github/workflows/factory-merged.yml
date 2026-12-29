@@ -4,6 +4,8 @@
 # factory:review は、工場のワークフロー (factory.yml) が PR を作ったときに付ける
 # エージェントは動かさない。GITHUB_TOKEN で、ラベルの付け外しだけをする
 # 工場の PR (作ったのが工場の App) で、このリポジトリのブランチのものだけを見る
+# 1つの Issue に工場の PR が2つある (止まる前にできた PR を残したまま、やり直した) と、先に閉じた PR が
+# factory:review を外し、残りの PR がレビューの途中でも外れたままになる。まれなので、今は扱わない (起きたら考える)
 # このファイルの変更は人がレビューする (constraints.md の A-2)
 name: factory merged
 
