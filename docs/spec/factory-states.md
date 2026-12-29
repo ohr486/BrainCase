@@ -38,6 +38,7 @@ stateDiagram-v2
     実装中 --> レビュー中: PR ができた (factory:review)
     実装中 --> 止まった: 上限、失敗、PR ができない (factory:stopped)
     止まった --> 実装中: 人が factory:ready を付け直す
+    止まった --> 終わった: 止まる前にできた PR がマージされた (factory:done)
     レビュー中 --> 終わった: PR がマージされた (factory:done、Issue が閉じる)
     レビュー中 --> 待ち: PR がマージされずに閉じた (factory:review を外す)
     終わった --> 実装中: 開き直した Issue に、人が factory:ready を付け直す
@@ -47,7 +48,7 @@ stateDiagram-v2
 | 状態 | 工場のラベル | Issue |
 |---|---|---|
 | 待ち | なし | 開いている |
-| 実装中 | なし (`factory:ready` は動き始めに外す) | 開いている |
+| 実装中 | なし (`factory:ready` は動き始めに外す。同じ Issue の前の実行が動いていると順番を待ち、動き始めるまでは `factory:ready` が付いたまま) | 開いている |
 | レビュー中 | `factory:review` | 開いている |
 | 止まった | `factory:stopped` | 開いている |
 | 終わった | `factory:done` | 閉じている (チェックボックスが残っていれば、開き直される) |
@@ -68,8 +69,8 @@ stateDiagram-v2
 | 実装のジョブが動き始める | (`factory:ready` が付いた) | 実装中 (`factory:ready`、`factory:stopped`、`factory:review`、`factory:done` を外す) | ワークフロー | `factory.yml` の `Mark the issue as taken` |
 | 実装のジョブが PR を作った | 実装中 | レビュー中 (`factory:review` を付ける) | ワークフロー | `factory.yml` の `Mark the issue as in review` |
 | 上限に当たった、失敗した、PR ができなかった | 実装中 | 止まった (`factory:stopped` とコメント) | ワークフロー | `factory.yml` の `Report a stopped run` |
-| 工場の PR がマージされた | レビュー中 | 終わった (`factory:review` を外し、`factory:done` を付ける。Issue は `Closes` で閉じる) | ワークフロー (閉じるのは GitHub) | `factory-merged.yml` |
-| 工場の PR がマージされずに閉じた | レビュー中 | 待ち (`factory:review` を外す) | ワークフロー | `factory-merged.yml` |
+| 工場の PR がマージされた | レビュー中、止まった (止まる前に PR ができていた) | 終わった (`factory:review` と `factory:stopped` を外し、`factory:done` を付ける。Issue は `Closes` で閉じる) | ワークフロー (閉じるのは GitHub) | `factory-merged.yml` |
+| 工場の PR がマージされずに閉じた | レビュー中、止まった | レビュー中なら待ち (`factory:review` を外す)。止まったなら、止まった印を残す | ワークフロー | `factory-merged.yml` |
 | 完了で閉じたのに、チェックボックスが残っている | (閉じた Issue) | 開き直し、`needs:checklist` とコメント (工場のラベルはそのまま) | ワークフロー | `issue-checklist.yml` |
 | チェックボックスをすべて埋めて、完了で閉じた | (閉じた Issue) | `needs:checklist` を外し、コメントを書き換える | ワークフロー | `issue-checklist.yml` |
 | 見送りや重複で閉じた (Close as not planned) | (どれでも) | チェックボックスは確かめない | 人 | — |
@@ -83,6 +84,7 @@ stateDiagram-v2
     [*] --> AIのレビュー待ち: 実装のジョブが PR を作る
     AIのレビュー待ち --> 人のレビュー中: AI のレビューのコメントが付いた
     AIのレビュー待ち --> 人のレビュー中: AI のレビューが止まった (止まったことのコメント)
+    AIのレビュー待ち --> 人のレビュー中: 実装が PR を作った後に止まり、レビューのジョブが動かなかった
     人のレビュー中 --> 人のレビュー中: 人か手元のエージェントが直して push する
     人のレビュー中 --> マージ済み: 人が承認してマージする
     人のレビュー中 --> 閉じた: 人がマージせずに閉じる
@@ -93,7 +95,7 @@ stateDiagram-v2
 | 状態 | 見分け方 |
 |---|---|
 | AI のレビュー待ち | 工場の PR が開いていて、レビューのジョブが終わっていない |
-| 人のレビュー中 | 印 (`<!-- braincase:factory-review -->`) のある工場の App のコメントか、レビューが止まったことのコメントが付いている |
+| 人のレビュー中 | 印 (`<!-- braincase:factory-review -->`) のある工場の App のコメントか、レビューが止まったことのコメントが付いている。実装が PR を作った後に止まった場合は、どちらもなく、Issue に `factory:stopped` と止まったことのコメントがある |
 | マージ済み | PR がマージされた |
 | 閉じた | PR がマージされずに閉じた |
 
@@ -104,6 +106,7 @@ stateDiagram-v2
 | 実装のジョブが PR を作る | — | AI のレビュー待ち。必須のチェック (`ci.yml`、`elixir.yml`) が動く | ワークフロー (工場の App) | `factory.yml` の `implement` |
 | レビューのジョブがコメントを書いた | AI のレビュー待ち | 人のレビュー中 | ワークフロー (工場の App) | `factory.yml` の `review` |
 | レビューのジョブが止まったか、コメントを書けなかった | AI のレビュー待ち | 人のレビュー中 (止まったことのコメント。PR はそのまま人のレビューに回る) | ワークフロー | `factory.yml` の `Report a stopped review` |
+| 実装が PR を作った後に、上限に当たったか失敗した | AI のレビュー待ち | 人のレビュー中 (レビューのジョブは動かず、AI のレビューはない。止まったことは Issue にだけ書かれる。実行の上限の ADR のとおり、PR はそのまま人のレビューに回る) | ワークフロー | `factory.yml` の `review` の条件 (実装のジョブの成功) |
 | 直して push する | 人のレビュー中 | 人のレビュー中 (必須のチェックが動き直し、前の承認は外れる) | 人か、手元のエージェント | — |
 | 承認してマージする | 人のレビュー中 | マージ済み | 人だけ (エージェントはマージも承認もしない) | ruleset (`templates/rulesets/`) |
 | マージせずに閉じる | 人のレビュー中 | 閉じた | 人 | — |

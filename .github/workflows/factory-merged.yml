@@ -1,5 +1,6 @@
 # 工場の PR が閉じたら、PR とつないだ Issue の工場のラベルを付け替える
-# (マージされたら factory:review を外して factory:done を付け、マージされずに閉じたら factory:review を外す)
+# (マージされたら factory:review と factory:stopped を外して factory:done を付け、マージされずに閉じたら factory:review を外す。
+#  factory:stopped は、止まる前にできた PR がマージされたときに付いている。閉じたときは、止まった印として残す)
 # 状態と遷移の正本は docs/spec/factory-states.md (遷移を変えるときは、この文書も直す)
 # エージェントは動かさない。GITHUB_TOKEN で、ラベルの付け外しだけをする
 # 工場の PR (作ったのが工場の App) で、このリポジトリのブランチのものだけを見る
@@ -42,9 +43,15 @@ jobs:
           for issue in $issues; do
             labels=$(gh issue view "$issue" --json labels --jq '[.labels[].name] | join(",")')
             # 付いていないラベルは外さない (人が外していることがある)
-            case ",${labels}," in
-              *",factory:review,"*) gh issue edit "$issue" --remove-label factory:review ;;
-            esac
+            remove="factory:review"
+            if [ "$MERGED" = "true" ]; then
+              remove="factory:review factory:stopped"
+            fi
+            for label in $remove; do
+              case ",${labels}," in
+                *",${label},"*) gh issue edit "$issue" --remove-label "$label" ;;
+              esac
+            done
             if [ "$MERGED" = "true" ]; then
               gh issue edit "$issue" --add-label factory:done
             fi
