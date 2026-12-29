@@ -42,7 +42,7 @@
   {
     "name": "factory:done",
     "color": "5319E7",
-    "description": "工場が対応し、PR を作った Issue。工場のワークフローが付ける"
+    "description": "工場の PR がマージされた Issue。工場のワークフローが付ける"
   },
   {
     "name": "factory:stopped",
