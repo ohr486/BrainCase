@@ -70,7 +70,11 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 [constraints.md](docs/policy/constraints.md) の線 (全チームに課すもの) に加えて、BrainCase 自身を作るときは次を守る。BrainCase の脳の置き場所が決まるまでは、ここに置く。
 
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
-- 月あたりのコストの上限: 未定 (#2)
+- 月あたりのコストの上限 (A-10、A-11): 人の席のサブスクリプションの月額 (工場が使う AI の席。席の料金は、まるごと工場の分として数える)。ほかは 0 (2026-12-29 に決めた)
+  - 内訳: AI のサブスクリプションは席の月額。上限を超えた後に追加で請求される仕組み (usage credits など) は無効で、従量の課金は 0 (2026-12-29 に人が確かめた)。GitHub Actions は public のリポジトリの間は無料。Amazon Bedrock とほかの SaaS は使っていない
+  - 超えたら止める (A-11): 払う額は席の料金を超えない仕組みなので、料金の仕組みで守る。人が止めるときは、リポジトリの変数 `FACTORY_ENABLED` を外す (工場のワークフローが動かなくなる)
+  - 近づいたら知らせる (A-11): お金では超えないが、席の使用量の上限は、人が手元で使う分と共有である。工場が使いすぎて人の作業が止まらないよう、工場の実行の見積もりの額 (`total_cost_usd`、実行のログにある) を人が週に1回見る。Step 4 の実行の記録ができたら、月の合計を数えて自動で知らせる
+  - 見直す条件: Bedrock、GitHub Actions の実行時間の料金、追加の課金のどれかを使うことになったとき (従量の上限の金額を決める)。工場の専用の席ができたとき
 - 1回の実行の上限: [実行の上限の ADR](docs/adr/2026-12-29-run-limits.md) のとおり。ターン数 (`--max-turns`)、予算 (`--max-budget-usd`。Claude Code の見積もり)、時間 (step とジョブの `timeout-minutes`) の3つを課す。値は工場のワークフローの中に置き、変えるときはワークフローの PR で人がレビューし、ADR の「結果」に足す
 - 工場の道具の安全: [道具の安全の ADR](docs/adr/2026-12-29-tool-safety.md) のとおり。許可リストの実体は、工場のワークフローの中の managed settings (許可のモードは `acceptEdits`。許可のルールにないコマンドは止める)。managed settings は補助で、境界はランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認に置く。外から入れる道具 (スキル、プラグイン、MCP サーバー) は L1 では入れない。使う Action はコミットの SHA で固定し、リポジトリの設定で使ってよい Action と SHA の固定を必須にする (人が入れる)。エージェントが起こすプロセスの環境から、AI への認証の情報を消す (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` と、bubblewrap でのプロセスの分離)
 - 工場の GitHub App: `BrainCase-factory` (PR やコメントでは `braincase-factory[bot]`)。2026-12-29 に人が [templates/github-app/](templates/github-app/README.md) の手順で作り、このリポジトリだけに入れた。App ID は `6445719`、Client ID は `Iv23ctYLQgynNdbBctMy` (秘密ではない)。秘密鍵は環境 `factory` のシークレット `FACTORY_APP_PRIVATE_KEY`、Client ID は同じ環境の変数 `FACTORY_APP_CLIENT_ID` に置いた。環境 `factory` は `develop` からだけ使える
