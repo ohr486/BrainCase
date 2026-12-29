@@ -3,8 +3,7 @@
 # (.github/workflows/issue-check.yml から呼ぶ)。知らせるだけで、Issue は閉じない
 # コメントは Issue ごとに1つだけ使い回す (印で前のコメントを探して書き換え、確かめるたびに増やさない)
 # 引数: 結果の JSON のファイル ({"status": "skipped" | "complete" | "incomplete", "reason" か "comment"})
-# 必要な環境変数: GH_TOKEN (issues: write)、GH_REPO、ISSUE_NUMBER、
-#   HAS_LABEL (Issue にもう needs:template が付いているか。true か false)
+# 必要な環境変数: GH_TOKEN (issues: write)、GH_REPO、ISSUE_NUMBER
 set -euo pipefail
 
 result=$1
@@ -25,6 +24,11 @@ ids=$(gh api --paginate "repos/${GH_REPO}/issues/${ISSUE_NUMBER}/comments" \
   --jq ".[] | select(.user.login == \"${bot}\" and (.body | startswith(\"${marker}\"))) | .id")
 comment_id=${ids%%$'\n'*}
 
+# 今 Issue に needs:template が付いているか。イベントの中のラベルは、イベントが起きた時点のもので、
+# 取り消された前の実行がその後で付け外ししていることがあるため、ここで今のラベルを読む
+has_label=$(gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" \
+  --jq "any(.labels[]; .name == \"${label}\")")
+
 # コメントの本文は、ファイルから JSON にして送る (シェルの引数に本文を入れない)
 write_comment() {
   if [ -n "${comment_id}" ]; then
@@ -39,7 +43,7 @@ write_comment() {
 case "${status}" in
   incomplete)
     write_comment
-    if [ "${HAS_LABEL}" != "true" ]; then
+    if [ "${has_label}" != "true" ]; then
       gh issue edit "${ISSUE_NUMBER}" --add-label "${label}"
     fi
     echo "欠けを知らせた"
@@ -49,7 +53,7 @@ case "${status}" in
     if [ -n "${comment_id}" ]; then
       write_comment
     fi
-    if [ "${HAS_LABEL}" = "true" ]; then
+    if [ "${has_label}" = "true" ]; then
       gh issue edit "${ISSUE_NUMBER}" --remove-label "${label}"
     fi
     echo "そろっている"

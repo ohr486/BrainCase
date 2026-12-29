@@ -21,6 +21,8 @@ defmodule BrainCase.IssueCheck.CommentTest do
       Comment.render({:incomplete, nil, [{:no_template_label, ["type:bug", "type:task"]}]})
 
     assert comment =~ "`type:bug`、`type:task`"
+    assert comment =~ "フォーム"
+    assert comment =~ "メンテナー"
     refute comment =~ ".github/ISSUE_TEMPLATE/"
   end
 

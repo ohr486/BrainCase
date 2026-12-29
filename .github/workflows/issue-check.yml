@@ -46,5 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-          HAS_LABEL: ${{ contains(github.event.issue.labels.*.name, 'needs:template') }}
         run: .github/scripts/report-issue-check.sh "${RUNNER_TEMP}/issue-check.json"

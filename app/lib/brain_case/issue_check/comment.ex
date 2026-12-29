@@ -44,7 +44,12 @@ defmodule BrainCase.IssueCheck.Comment do
     """
   end
 
-  defp intro(nil), do: "どのテンプレートから作った Issue かが分からないため、確かめられません。"
+  # 書き込みの権限のない人が API や CLI で作った Issue では、指定したラベルが捨てられ、後から付けることもできない。
+  # フォームから作れば、テンプレートのラベルは権限がなくても付く
+  defp intro(nil),
+    do:
+      "どのテンプレートから作った Issue かが分からないため、確かめられません。" <>
+        "ラベルを付けられない場合は、フォーム (New issue からテンプレートを選ぶ) で作り直すか、メンテナーにラベルを付けるよう頼んでください。"
 
   defp intro(template),
     do: "この Issue は、テンプレート (#{template_path(template)}) の次の欄が欠けています。"
