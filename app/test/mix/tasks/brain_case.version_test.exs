@@ -39,9 +39,40 @@ defmodule Mix.Tasks.BrainCase.VersionTest do
     assert Mix.Task.shortdoc(Version) == "BrainCase の版を出す"
   end
 
+  for flag <- ["--help", "-h"] do
+    test "#{flag} を渡すと、使い方を出して成功で終わる (版は出さない)" do
+      assert Version.run([unquote(flag)]) == :ok
+
+      assert_received {:mix_shell, :info, [usage]}
+      assert usage =~ "mix brain_case.version"
+      assert usage =~ "--help"
+      assert usage =~ "-h"
+      refute usage == BrainCase.version()
+      refute_received {:mix_shell, :info, _}
+    end
+  end
+
+  test "タスクの名前 (mix brain_case.version --help) から動かしても、使い方を出す" do
+    Mix.Task.rerun("brain_case.version", ["--help"])
+
+    assert_received {:mix_shell, :info, [usage]}
+    assert usage =~ "mix brain_case.version --help"
+  end
+
+  test "@moduledoc に --help の使い方を書いてある" do
+    {:docs_v1, _, _, _, %{"en" => moduledoc}, _, _} = Code.fetch_docs(Version)
+    assert moduledoc =~ "mix brain_case.version --help"
+  end
+
   test "知らない引数があれば、使い方を示して止める" do
-    assert_raise Mix.Error, ~r/知らない引数.*mix brain_case\.version/, fn ->
+    assert_raise Mix.Error, ~r/知らない引数.*mix brain_case\.version.*--help/s, fn ->
       Version.run(["--nope"])
+    end
+  end
+
+  test "--help にほかの引数が付いていれば、知らない引数として止める" do
+    assert_raise Mix.Error, ~r/知らない引数/, fn ->
+      Version.run(["--help", "--nope"])
     end
   end
 end

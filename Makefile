@@ -42,7 +42,7 @@ format: ## コードの書式を直す
 test: ## テストを動かす (テストのコードの警告もエラー)
 	$(RUN) mix test --warnings-as-errors
 
-version: ## BrainCase の版を出す (mix brain_case.version)
+version: ## BrainCase の版を出す (mix brain_case.version。使い方は mix brain_case.version --help)
 	$(RUN) mix brain_case.version
 
 audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存を調べる

@@ -138,7 +138,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | 最初に一度だけ (コンテナを作り、依存を入れる) | `make setup` |
 | iex を開く | `make iex` |
 | テスト | `make test` |
-| BrainCase の版を出す (`mix brain_case.version`) | `make version` |
+| BrainCase の版を出す (`mix brain_case.version`。使い方は `mix brain_case.version --help`) | `make version` |
 | CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、依存の脆弱性、テストとカバレッジ) | `make check` |
 | 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 | `make audit` |
 | コードの書式を直す | `make format` |
