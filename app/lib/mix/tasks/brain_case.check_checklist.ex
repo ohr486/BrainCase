@@ -19,46 +19,24 @@ defmodule Mix.Tasks.BrainCase.CheckChecklist do
   use Mix.Task
 
   alias BrainCase.IssueChecklist
+  alias BrainCase.IssueEventTask
 
   @switches [event: :string, output: :string]
   @usage "mix brain_case.check_checklist --event <イベントの JSON> --output <結果の JSON>"
 
   @impl Mix.Task
   def run(args) do
-    opts = parse_args!(args)
+    opts = IssueEventTask.parse_args!(args, @switches, @usage)
 
     result =
       opts[:event]
-      |> read!()
+      |> IssueEventTask.read_event!()
       |> IssueChecklist.check()
-      |> ok!()
+      |> IssueEventTask.ok!()
       |> to_output()
 
-    File.write!(opts[:output], JSON.encode!(result))
-    Mix.shell().info("issue checklist: #{result["status"]}")
+    IssueEventTask.write_result!(opts[:output], result, "issue checklist")
   end
-
-  defp parse_args!(args) do
-    case OptionParser.parse(args, strict: @switches) do
-      {opts, [], []} ->
-        if opts[:event] && opts[:output],
-          do: opts,
-          else: Mix.raise("--event と --output が要る。使い方: #{@usage}")
-
-      {_opts, _rest, invalid} ->
-        Mix.raise("知らない引数がある (#{inspect(invalid)})。使い方: #{@usage}")
-    end
-  end
-
-  defp read!(path) do
-    case File.read(path) do
-      {:ok, json} -> json
-      {:error, reason} -> Mix.raise("#{path}: イベントのファイルを読めない (#{:file.format_error(reason)})")
-    end
-  end
-
-  defp ok!({:ok, value}), do: value
-  defp ok!({:error, message}), do: Mix.raise(message)
 
   defp to_output({:skipped, reason}), do: %{"status" => "skipped", "reason" => reason}
 
