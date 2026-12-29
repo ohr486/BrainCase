@@ -20,4 +20,6 @@ exclude = [
   '^https://discussions\.unity\.com/t/released-bezi-ai-powered-game-development-assistant-for-unity/1708451$',
   # GitHub のランナーからのアクセスを 403 で断るサイト (手元からは通った。2026-12-28 に確かめた)
   '^https://gamedev\.net/news/5371-we-view-ai-as-a-sliding-scale-there-will-always-be-a-human-in-the-loop-thats/$',
+  # GitHub のランナーからのアクセスを、ときどき 403 で断るサイト (手元からは通った。直近の 30 回の CI のうち 4 回、この URL だけで落ちた。2026-12-30 に確かめた)
+  '^https://genai\.owasp\.org/resource/owasp-top-10-for-agentic-applications-for-2026/$',
 ]
