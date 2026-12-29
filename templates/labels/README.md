@@ -1,0 +1,55 @@
+# ラベル
+
+工場と Issue の仕組みが使うラベル (`type:*`、`needs:*`、`factory:*`) の名前、色、説明を、JSON のファイルとして置く (全チームに共通)。人が gh で入れる。ラベルを画面か gh で1つずつ作ると、チームごとに名前や色がずれ、作り忘れると、ワークフローのラベルの付け外しが失敗する。そのため、[templates/repo-settings/](../repo-settings/README.md) と同じく、ファイルを正本にする。
+
+GitHub はこのファイルを自動では読まない。ファイルを変えたら、人がリポジトリのラベルも同じに直す (下の「入れ方」)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。GitHub が最初から用意しているラベル (bug、enhancement、question など) は、このファイルに入れない (残してよいが、種類には使わない)。
+
+## ファイル
+
+| ファイル | 中身 |
+|---|---|
+| [labels.json](labels.json) | ラベルの一覧。1つのラベルごとに `name` (名前)、`color` (色。`#` を付けない 16 進数の6桁)、`description` (説明) を書く |
+
+## ラベルと、付け外しするもの
+
+ラベルの意味と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../issue/README.md) の「ラベル」が正本である。BrainCase 自身の工場で、どのワークフローが、どのきっかけで付け外しするか (Issue と PR の状態の遷移) は [docs/spec/factory-states.md](../../docs/spec/factory-states.md) にある。ここには写さず、概要だけを書く。
+
+| ラベル | 何のラベルか | 付け外しするもの (BrainCase) |
+|---|---|---|
+| `type:feature`、`type:bug`、`type:hypothesis`、`type:task` | Issue の種類 | Issue テンプレートが付ける。`issue-check.yml` が、どのテンプレートかを見分けるのに使う |
+| `needs:template` | 見出しか必須の欄が欠けている | `issue-check.yml` |
+| `needs:checklist` | 完了で閉じたのに、埋めていないチェックボックスが残っている | `issue-checklist.yml` |
+| `factory:ready` | エージェントが実装を始めてよい印 | 人だけが付ける。`factory.yml` が動き始めに外す |
+| `factory:review` | 工場が PR を作り、レビューの途中 | `factory.yml` が付け、`factory-merged.yml` が外す |
+| `factory:done` | 工場の PR がマージされた | `factory-merged.yml` が付ける |
+| `factory:stopped` | 工場の実行が止まった | `factory.yml` が付ける。人が外してよい |
+
+## 入れ方
+
+工場と Issue の仕組みのワークフローを動かす前に入れる (ないラベルは付け外しできずに失敗する)。リポジトリの直下で、リポジトリに書き込めるアカウントで動かす (`OWNER/REPO` は対象のリポジトリ)。gh と jq が要る。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける。
+
+```sh
+jq -c '.[]' templates/labels/labels.json | while read -r label; do
+  gh label create "$(jq -r .name <<<"$label")" \
+    --color "$(jq -r .color <<<"$label")" \
+    --description "$(jq -r .description <<<"$label")" \
+    --force --repo OWNER/REPO
+done
+```
+
+`--force` を付けるので、すでにあるラベルは、色と説明をファイルの値で上書きする (名前が同じラベルが対象。Issue に付いたラベルは外れない)。ファイルにないラベルは、消さずに残る。
+
+### 入れた後に確かめること
+
+リポジトリのラベルが、ファイルと同じになったかを見る。何も出なければ同じである。
+
+```sh
+diff <(jq -S 'sort_by(.name)' templates/labels/labels.json) \
+  <(gh label list --repo OWNER/REPO --limit 200 --json name,color,description \
+    | jq -S '[.[] | select(.name | test("^(type|needs|factory):"))] | sort_by(.name)')
+```
+
+## ラベルを変えるとき
+
+- 名前を変えるときは、そのラベルを使うワークフローと Issue テンプレート、[templates/issue/README.md](../issue/README.md) と [docs/spec/factory-states.md](../../docs/spec/factory-states.md) も同じ PR で直す。`gh label create --force` は名前を変えられないので、入れる前に人が `gh label edit <古い名前> --name <新しい名前>` で付け替える (付け替えずに入れると、古い名前のラベルが残り、新しい名前のラベルが別にできる)
+- 画面でラベルの色や説明を変えたら、ファイルも直す PR を出す。ファイルを正本にするので、入れ直すと画面の変更は上書きされる
