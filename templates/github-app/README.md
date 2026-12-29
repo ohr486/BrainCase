@@ -53,19 +53,34 @@ App を作る人は、工場を動かすリポジトリの管理者にする。
 ### 2. 秘密鍵を作り、シークレットに置く
 
 1. App の設定の画面の Private keys で、Generate a private key を押す。`.pem` のファイルがダウンロードされる
-2. 工場を動かすリポジトリに、シークレットと変数を置く (Settings → Secrets and variables → Actions。gh で置くなら下のとおり)
+2. 工場を動かすリポジトリに、工場の専用の環境 (Environment) `factory` を作る (Settings → Environments → New environment)。シークレットは、リポジトリのシークレット (Repository secrets) ではなく、この環境のシークレット (Environment secrets) に置く
+   - 環境のシークレットは、`environment: factory` を書いたジョブにだけ渡る。ほかのワークフロー (CI、Issue の検査など) や、作業ブランチで動くワークフローからは使えない
+   - Deployment branches and tags は Selected branches and tags にし、デフォルトブランチ (BrainCase は `develop`) だけを許す。工場は Issue のラベルで起動し、そのワークフローはデフォルトブランチで動く
+   - Required reviewers と Wait timer は設定しない (工場が実行のたびに人の承認を待って止まるため。起動の承認は `factory:ready` のラベルで行う)
+   - 無料のプランの private のリポジトリでは、環境のシークレットを使えない。そのときはリポジトリのシークレットに置き、使うワークフローを工場のものに限る
+
+   gh で作るなら次のとおり (リポジトリの管理者のアカウントで)。
+
+   ```sh
+   gh api --method PUT repos/OWNER/REPO/environments/factory \
+     --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+   gh api --method POST repos/OWNER/REPO/environments/factory/deployment-branch-policies \
+     -f name=develop -f type=branch
+   ```
+
+3. 環境 `factory` に、シークレットと変数を置く (Settings → Environments → factory。gh で置くなら下のとおり)
 
    | 名前 | 種類 | 値 |
    |---|---|---|
-   | `FACTORY_APP_PRIVATE_KEY` | シークレット | `.pem` のファイルの中身 |
-   | `FACTORY_APP_CLIENT_ID` | 変数 (Variables) | App の Client ID |
+   | `FACTORY_APP_PRIVATE_KEY` | 環境のシークレット | `.pem` のファイルの中身 |
+   | `FACTORY_APP_CLIENT_ID` | 環境の変数 | App の Client ID |
 
    ```sh
-   gh secret set FACTORY_APP_PRIVATE_KEY --repo OWNER/REPO < path/to/downloaded.pem
-   gh variable set FACTORY_APP_CLIENT_ID --repo OWNER/REPO --body "<Client ID>"
+   gh secret set FACTORY_APP_PRIVATE_KEY --repo OWNER/REPO --env factory < path/to/downloaded.pem
+   gh variable set FACTORY_APP_CLIENT_ID --repo OWNER/REPO --env factory --body "<Client ID>"
    ```
 
-3. 手元の `.pem` のファイルを消す。秘密鍵は GitHub のシークレットにだけ置く (失くしたら、新しい鍵を作ればよい)
+4. 手元の `.pem` のファイルを消す。秘密鍵は GitHub のシークレットにだけ置く (失くしたら、新しい鍵を作ればよい)
 
 ### 3. リポジトリに入れる
 
@@ -79,7 +94,15 @@ App の名前、App ID、Client ID (どれも秘密ではない)、作った日�
 
 ## ワークフローでの使い方
 
-工場のワークフローでは、[actions/create-github-app-token](https://github.com/actions/create-github-app-token) で、ジョブごとにインストールのトークンを作り、Claude Code の Action の `github_token` に渡す。Action はコミットの SHA で固定する (道具の安全の ADR)。
+工場のワークフローでは、ジョブに `environment: factory` を書き、[actions/create-github-app-token](https://github.com/actions/create-github-app-token) で、ジョブごとにインストールのトークンを作り、Claude Code の Action の `github_token` に渡す。Action はコミットの SHA で固定する (道具の安全の ADR)。
+
+```yaml
+jobs:
+  factory:
+    environment: factory
+    steps:
+      # ... (checkout など)
+```
 
 ```yaml
 - name: 工場の App のトークンを作る
@@ -101,7 +124,7 @@ App の名前、App ID、Client ID (どれも秘密ではない)、作った日�
 ## 秘密鍵の作り直しと、App を消すとき
 
 - 秘密鍵が漏れたかもしれないとき、または定期の作り直しのときは、新しい鍵を作ってシークレットを置き換え、古い鍵を App の設定の画面で消す。鍵は同時に複数持てるので、置き換えてから消せば、工場は止まらない
-- App を使わなくなったら、リポジトリから外し (Settings → GitHub Apps → Uninstall)、App を消す (App の設定の画面の Advanced → Delete GitHub App)。シークレットと変数も消す
+- App を使わなくなったら、リポジトリから外し (Settings → GitHub Apps → Uninstall)、App を消す (App の設定の画面の Advanced → Delete GitHub App)。環境 `factory` (とそのシークレットと変数) も消す
 
 ## 入れた後に確かめること
 
