@@ -4,6 +4,15 @@
 name: Set up Elixir
 description: app/.tool-versions の版で Erlang/OTP と Elixir を入れ、依存を mix.lock のとおりに入れる
 
+inputs:
+  save-cache:
+    description: >-
+      依存とコンパイルの結果のキャッシュを保存するか ("true" か "false")。
+      工場 (.github/workflows/factory.yml) では "false" にして読むだけにする。
+      develop で保存したキャッシュは PR の CI からも読まれるので、エージェントが書き換えた依存を保存させないため
+    required: false
+    default: "true"
+
 runs:
   using: composite
   steps:
@@ -26,7 +35,16 @@ runs:
         version-file: app/.tool-versions
         version-type: strict
     # 依存とコンパイルの結果をキャッシュする (Dialyzer の PLT は、Dialyzer のジョブで別にキャッシュする)
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - if: inputs.save-cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          app/deps
+          app/_build
+        key: mix-${{ runner.os }}-${{ hashFiles('app/.tool-versions', 'app/mix.lock') }}
+    # 読むだけ (保存しない)。save-cache が "false" のとき
+    - if: inputs.save-cache != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           app/deps
