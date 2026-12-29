@@ -1,6 +1,7 @@
 # 完了で閉じた Issue に、埋めていないチェックボックスが残っていれば、開き直して、コメントと needs:checklist ラベルで知らせる
 # 終わりの条件と完了の定義のチェックボックスがすべて埋まっていることを、完了の条件にしているため (templates/issue/README.md)
 # 検査は app/ の BrainCase.IssueChecklist (GitHub に通信しない)、開き直し、コメント、ラベルは .github/scripts/report-issue-checklist.sh
+# 工場の Issue との関わり (開き直しと工場のラベル) は docs/spec/factory-states.md
 # Issue を閉じるたびに動く。実行やログが増えすぎたら、別のやり方を考える (#43)
 # このファイルの変更は人がレビューする (constraints.md の A-2)
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ

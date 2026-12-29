@@ -57,6 +57,7 @@
 | `factory:done` | 工場が作った PR が、人のレビューを通ってマージされた Issue | PR がマージされたときに、ワークフロー (`factory-merged.yml`) が付ける。工場の仕事が入った Issue を後から探すため (例: `label:factory:done`) |
 | `factory:stopped` | 工場の実行が上限に当たったか、失敗したか、PR ができなかった Issue | 工場のワークフローが、止まったことのコメントと一緒に付ける。人が Issue を分けるか上限を見直してから、`factory:ready` を付け直す (このラベルは人が外してよい) |
 
+- BrainCase 自身の工場で、工場のラベルと `needs:*` がいつ付け外しされるか (Issue と PR の状態の遷移) は、[docs/spec/factory-states.md](../../docs/spec/factory-states.md) にまとめてある
 - 種類を表すのは `type:*` だけを使う。GitHub が最初から用意しているラベル (bug、enhancement、question など) は残してよいが、種類には使わない
 - `needs:template` は、欠けた Issue を見つける仕組みを入れるときに作る
 - `needs:checklist` は、閉じた Issue のチェックボックスを確かめる仕組みを入れるときに作る

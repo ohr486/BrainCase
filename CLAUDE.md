@@ -51,6 +51,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ## 仕様 (spec)
 
 - [docs/spec/glossary.md](docs/spec/glossary.md): 用語集 (言葉の意味と、間違えやすい言葉との違い)。言葉の意味に迷ったときに読む。エージェントは言葉を足したり直したりする PR を出してよい (マージするのは人)。言葉の意味を変える直しは、人に確かめてから出す
+- [docs/spec/factory-states.md](docs/spec/factory-states.md): 工場が扱う Issue と PR の状態と、ラベルの遷移 (どのきっかけで、だれが、どのワークフローで変えるか)。工場のワークフローのラベルの扱いを変える PR は、この文書も一緒に直す
 - 要件とユーザーストーリーも、ここにまとめていく (まだない)
 
 ## 計画 (plan)
@@ -111,7 +112,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `app/` | BrainCase 本体の Elixir のプロジェクト (`lib/` にコード、`test/` にテスト) |
 | `docs/policy/` | 長く変わらない判断の基準 (policy) |
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
-| `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集 (今は用語集だけ) |
+| `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集、工場の Issue と PR の状態 |
 | `docs/plan/` | 頻繁に更新する計画 (ロードマップ) |
 | `docs/adr/` | BrainCase 自身の設計判断の記録 (ADR) と、その一覧 |
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |

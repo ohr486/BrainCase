@@ -4,6 +4,7 @@
 #   - 1回の実行の上限 (ターン数、予算、時間): docs/adr/2026-12-29-run-limits.md
 #   - 道具の安全 (managed settings、認証の情報の消去、sudo と Docker を外す): docs/adr/2026-12-29-tool-safety.md
 #   - GitHub App の作り方: templates/github-app/README.md
+#   - Issue と PR の状態と、ラベルの遷移: docs/spec/factory-states.md (遷移を変えるときは、この文書も直す)
 # このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
 #
