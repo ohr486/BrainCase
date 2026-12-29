@@ -129,10 +129,29 @@ jobs:
           set -euo pipefail
           denials=$(jq -r '(if type == "array" then .[] else . end)
             | select(.type? == "result") | .permission_denials[]?
-            | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
+            | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | gsub("\n"; " ⏎ ") | .[0:200])"' "$EXECUTION_FILE")
+          # プロセスの分離 (bubblewrap) の外で動かしたコマンド (Bash の dangerouslyDisableSandbox)。結果がエラーだったかも出す (#63)
+          # エラーかは tool_result の is_error だけで見る (終了コードが 0 でないときに付くかは確かめていないので、成功と失敗とは書かない)
+          # 拾うのは、コマンドごとに分離の外へ出たものだけである。分離そのものが効いていない (bubblewrap が入らなかったなど) ときは、
+          # すべてのコマンドが印なしで分離の外で動き、この一覧は「なし」になる (分離が効かないときに止めるのは #63 の後の段)
+          # 改行は ⏎ に置き換えて1行にする (まとめは Markdown で表示されるので、コマンドの中身で偽の見出しや一覧を描かせない。上の一覧も同じ)
+          # 分離の外では、Edit の禁止から写した書き込みの禁止 (.github、.claude、.git/hooks、.git/info) が効かない
+          # execution file は、Agent SDK のメッセージをすべて並べたもの (claude-code-action の base-action/src/execution-file.ts)
+          unsandboxed=$(jq -r '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "user") | .message.content[]?
+                | select(type == "object" and .type? == "tool_result")
+                | {key: .tool_use_id, value: (.is_error // false)}] | from_entries) as $results
+            | $messages[] | select(.type? == "assistant") | .message.content[]?
+            | select(type == "object" and .type? == "tool_use" and .input.dangerouslyDisableSandbox? == true)
+            | . as $use
+            | (if ($results | has($use.id)) then (if $results[$use.id] then "エラー" else "エラーなし" end) else "結果なし" end) as $outcome
+            | "- \($use.name) (\($outcome)): \(($use.input.command // "") | tostring | gsub("\n"; " ⏎ ") | .[0:200])"' "$EXECUTION_FILE")
           {
             echo "### 止められた操作 (レビュー)"
             if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
+            echo
+            echo "### プロセスの分離の外で動かしたコマンド (レビュー)"
+            if [ -n "$unsandboxed" ]; then echo "$unsandboxed"; else echo "なし"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # レビューのコメントが付いたかを確かめる (エージェントが成功で終わっても、コメントを書くコマンドが止められていることがある)
