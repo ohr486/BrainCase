@@ -8,37 +8,54 @@ defmodule BrainCase.IssueChecklistTest do
   defp closed(body, state_reason \\ "completed"),
     do: event_json("closed", %{"number" => 39, "body" => body, "state_reason" => state_reason})
 
-  describe "unchecked_lines/1" do
-    test "埋めていないチェックボックスの行の番号を返す" do
-      body = "### 終わりの条件\n\n- [x] 済んだ\n- [ ] まだ\n* [ ] これもまだ\n  - [ ] 字下げしたもの"
+  describe "unchecked/1" do
+    test "見出しごとに、埋めていないチェックボックスの数を返す" do
+      body =
+        "### 終わりの条件\n\n- [x] 済んだ\n- [ ] まだ\n* [ ] これもまだ\n\n### 完了の定義\n\n  - [ ] 字下げしたもの"
 
-      assert IssueChecklist.unchecked_lines(body) == [4, 5, 6]
+      assert IssueChecklist.unchecked(body) == [{"終わりの条件", 2}, {"完了の定義", 1}]
+    end
+
+    test "見出しの前のチェックボックスは、見出しなし (nil) として数える" do
+      assert IssueChecklist.unchecked("- [ ] a\n### 目的\n- [ ] b") == [{nil, 1}, {"目的", 1}]
     end
 
     test "大文字の X も、埋めたものとして扱う" do
-      assert IssueChecklist.unchecked_lines("- [X] 済んだ\n- [x] 済んだ") == []
+      assert IssueChecklist.unchecked("- [X] 済んだ\n- [x] 済んだ") == []
     end
 
-    test "コードブロックの中のチェックボックスは数えない" do
-      body = "- [x] 済んだ\n```markdown\n- [ ] 例\n```\n~~~\n- [ ] 例\n~~~"
+    test "番号付きのリストと、引用の中のチェックボックスも数える" do
+      body = "### 手順\n1. [ ] 一つ目\n2) [ ] 二つ目\n> - [ ] 引用\n> > * [ ] 二重の引用"
 
-      assert IssueChecklist.unchecked_lines(body) == []
+      assert IssueChecklist.unchecked(body) == [{"手順", 4}]
+    end
+
+    test "コードブロックの中のチェックボックスと見出しは数えない" do
+      body = "### a\n```markdown\n### b\n- [ ] 例\n```\n~~~\n- [ ] 例\n~~~\n- [ ] 外"
+
+      assert IssueChecklist.unchecked(body) == [{"a", 1}]
+    end
+
+    test "開いたときと違う印の行では、コードブロックを閉じない" do
+      body = "```\n~~~\n- [ ] まだコードの中\n```\n- [ ] 外"
+
+      assert IssueChecklist.unchecked(body) == [{nil, 1}]
     end
 
     test "本文が空か null なら、空のリストを返す" do
-      assert IssueChecklist.unchecked_lines("") == []
-      assert IssueChecklist.unchecked_lines(nil) == []
+      assert IssueChecklist.unchecked("") == []
+      assert IssueChecklist.unchecked(nil) == []
     end
 
     test "行の途中の [ ] は、チェックボックスとして数えない" do
-      assert IssueChecklist.unchecked_lines("配列は [ ] と書く\n-[ ] 空白がない") == []
+      assert IssueChecklist.unchecked("配列は [ ] と書く\n-[ ] 空白がない") == []
     end
   end
 
   describe "check/1" do
     test "完了で閉じた Issue に、埋めていないチェックボックスがあれば incomplete を返す" do
       assert IssueChecklist.check(closed("- [x] a\n- [ ] b\n- [ ] c")) ==
-               {:ok, {:incomplete, [2, 3]}}
+               {:ok, {:incomplete, [{nil, 2}]}}
     end
 
     test "完了で閉じた Issue のチェックボックスがすべて埋まっていれば complete を返す" do
@@ -82,13 +99,22 @@ defmodule BrainCase.IssueChecklistTest do
   end
 
   describe "comment/1" do
-    test "埋めていない行の番号を書き、本文は写さない" do
-      comment = IssueChecklist.comment({:incomplete, [14, 22]})
+    test "見出しをコードの書式で囲んで、埋めていない数を書く" do
+      comment = IssueChecklist.comment({:incomplete, [{"終わりの条件", 2}, {nil, 1}]})
 
       assert String.starts_with?(comment, IssueChecklist.marker())
-      assert comment =~ "14 行目"
-      assert comment =~ "22 行目"
+      assert comment =~ "`終わりの条件` に 2 つ"
+      assert comment =~ "見出しの前に 1 つ"
       assert comment =~ "needs:checklist"
+    end
+
+    test "見出しのバッククォートを外し、長い見出しは切る" do
+      heading = "`@someone` " <> String.duplicate("あ", 100)
+      comment = IssueChecklist.comment({:incomplete, [{heading, 1}]})
+
+      # 見出しは 30 文字まで (「@someone 」の 9 文字と「あ」20 文字と「…」)
+      assert comment =~ "`@someone " <> String.duplicate("あ", 20) <> "…` に 1 つ"
+      refute comment =~ String.duplicate("あ", 21)
     end
 
     test "すべて埋まったときの文面を作る" do

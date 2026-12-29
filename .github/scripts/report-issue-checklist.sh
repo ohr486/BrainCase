@@ -25,8 +25,10 @@ ids=$(gh api --paginate "repos/${GH_REPO}/issues/${ISSUE_NUMBER}/comments" \
   --jq ".[] | select(.user.login == \"${bot}\" and (.body | startswith(\"${marker}\"))) | .id")
 comment_id=${ids%%$'\n'*}
 
-has_label=$(gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" \
-  --jq "any(.labels[]; .name == \"${label}\")")
+# 今の状態とラベルを読む。イベントの中の値は、イベントが起きた時点のもので、
+# その後に人が開き直したり、前の実行がラベルを付け外ししたりしていることがあるため
+read -r state has_label < <(gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" \
+  --jq "[.state, any(.labels[]; .name == \"${label}\")] | @tsv")
 
 # コメントの本文は、ファイルから JSON にして送る (シェルの引数に本文を入れない)
 write_comment() {
@@ -41,8 +43,10 @@ write_comment() {
 
 case "${status}" in
   incomplete)
-    # GITHUB_TOKEN で開き直すので、ワークフローはもう一度は動かない
-    gh issue reopen "${ISSUE_NUMBER}"
+    # GITHUB_TOKEN で開き直すので、ワークフローはもう一度は動かない。人がもう開き直していれば、何もしない
+    if [ "${state}" = "closed" ]; then
+      gh issue reopen "${ISSUE_NUMBER}"
+    fi
     write_comment
     if [ "${has_label}" != "true" ]; then
       gh issue edit "${ISSUE_NUMBER}" --add-label "${label}"

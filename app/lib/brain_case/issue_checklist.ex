@@ -6,14 +6,24 @@ defmodule BrainCase.IssueChecklist do
   完了の条件にしている (templates/issue/README.md)。残っていれば、
   .github/scripts/report-issue-checklist.sh が Issue を開き直し、`needs:checklist` とコメントで知らせる。
 
-  本文は誰でも書ける外からの入力なので、コメントには本文を写さず、行の番号だけを書く。
+  本文は誰でも書ける外からの入力なので、コメントには本文を写さない。どこを埋めればよいかが分かるよう、
+  見出しだけを、コードの書式 (バッククォート) で囲み、長さを切って書く (コードの中では、メンションやリンクが働かない)。
   """
 
   @marker "<!-- braincase:issue-checklist-check -->"
   @label "needs:checklist"
+  @max_heading 30
+
+  # チェックボックスの行: 字下げと引用 (>) の後に、記号 (- * +) か番号 (1. か 1)) のリストと [ ]
+  @unchecked ~r/^\s*(?:>\s*)*(?:[-*+]|\d+[.)]) \[ \]/
+  @heading ~r/^\s{0,3}\#{1,6}\s+(.*?)\s*\#*\s*$/
+  @fence ~r/^\s*(```|~~~)/
+
+  @typedoc "見出し (見出しの前なら nil) と、その下の埋めていないチェックボックスの数"
+  @type section :: {String.t() | nil, pos_integer()}
 
   @typedoc "確かめた結果"
-  @type result :: {:skipped, String.t()} | :complete | {:incomplete, [pos_integer()]}
+  @type result :: {:skipped, String.t()} | :complete | {:incomplete, [section()]}
 
   @doc "前のコメントを見つけるための印 (HTML のコメントなので、画面には出ない)"
   @spec marker() :: String.t()
@@ -29,21 +39,22 @@ defmodule BrainCase.IssueChecklist do
     end
   end
 
-  @doc "埋めていないチェックボックスの行の番号 (1 から数える) を返す。コードブロックの中は数えない"
-  @spec unchecked_lines(String.t() | nil) :: [pos_integer()]
-  def unchecked_lines(nil), do: []
+  @doc "見出しごとに、埋めていないチェックボックスの数を返す (本文の順)。コードブロックの中は数えない"
+  @spec unchecked(String.t() | nil) :: [section()]
+  def unchecked(nil), do: []
 
-  def unchecked_lines(body) do
+  def unchecked(body) do
     body
     |> String.split(~r/\r?\n/)
-    |> Enum.with_index(1)
-    |> Enum.reduce({false, []}, &scan_line/2)
-    |> elem(1)
+    |> Enum.reduce(%{fence: nil, heading: nil, found: []}, &scan_line/2)
+    |> Map.fetch!(:found)
     |> Enum.reverse()
+    |> Enum.chunk_by(& &1)
+    |> Enum.map(fn [heading | _] = same -> {heading, length(same)} end)
   end
 
   @doc "結果から、コメントの文面を作る (見ない Issue には作らない)"
-  @spec comment(:complete | {:incomplete, [pos_integer()]}) :: String.t()
+  @spec comment(:complete | {:incomplete, [section()]}) :: String.t()
   def comment(:complete) do
     """
     #{@marker}
@@ -53,8 +64,8 @@ defmodule BrainCase.IssueChecklist do
     """
   end
 
-  def comment({:incomplete, lines}) do
-    places = Enum.map_join(lines, "、", &"#{&1} 行目")
+  def comment({:incomplete, sections}) do
+    places = Enum.map_join(sections, "\n", &"  - #{place(&1)}")
 
     """
     #{@marker}
@@ -62,17 +73,30 @@ defmodule BrainCase.IssueChecklist do
 
     完了で閉じるには、終わりの条件と完了の定義のチェックボックスを、すべて埋める必要があります (templates/issue/README.md)。
 
-    - 埋めていない場所: 本文の #{places}
+    - 埋めていない場所:
+    #{places}
     - 当てはまらない項目は、「→ 該当なし」と理由を書いて埋めてください
     - 埋めてから閉じ直すと、`#{@label}` のラベルが外れます
     - やめた Issue は、「Close as not planned」で閉じれば確かめません
     """
   end
 
+  defp place({nil, count}), do: "見出しの前に #{count} つ"
+  defp place({heading, count}), do: "`#{safe_heading(heading)}` に #{count} つ"
+
+  # バッククォートを外して、コードの書式から抜け出せないようにし、長い見出しは切る
+  defp safe_heading(heading) do
+    text = heading |> String.replace("`", "") |> String.trim()
+
+    if String.length(text) > @max_heading,
+      do: String.slice(text, 0, @max_heading - 1) <> "…",
+      else: text
+  end
+
   defp judge("closed", "completed", body) do
-    case unchecked_lines(body) do
+    case unchecked(body) do
       [] -> :complete
-      lines -> {:incomplete, lines}
+      sections -> {:incomplete, sections}
     end
   end
 
@@ -82,14 +106,21 @@ defmodule BrainCase.IssueChecklist do
   defp judge(action, _state_reason, _body),
     do: {:skipped, "閉じたときのイベントではない (#{inspect(action)})"}
 
-  # コードブロック (``` か ~~~) の中かどうかを持ち回り、外の行だけを調べる
-  defp scan_line({line, number}, {in_code?, found}) do
+  # コードブロックの印 (開いたときの ``` か ~~~) と、今の見出しを持ち回り、コードブロックの外の行だけを調べる
+  defp scan_line(line, %{fence: nil} = state) do
     cond do
-      Regex.match?(~r/^\s*(```|~~~)/, line) -> {not in_code?, found}
-      in_code? -> {in_code?, found}
-      Regex.match?(~r/^\s*[-*+] \[ \]/, line) -> {in_code?, [number | found]}
-      true -> {in_code?, found}
+      match = Regex.run(@fence, line, capture: :all_but_first) -> %{state | fence: hd(match)}
+      match = Regex.run(@heading, line, capture: :all_but_first) -> %{state | heading: hd(match)}
+      Regex.match?(@unchecked, line) -> %{state | found: [state.heading | state.found]}
+      true -> state
     end
+  end
+
+  # コードブロックの中: 開いたときと同じ印の行でだけ閉じる
+  defp scan_line(line, %{fence: fence} = state) do
+    if String.starts_with?(String.trim_leading(line), fence),
+      do: %{state | fence: nil},
+      else: state
   end
 
   defp decode(json) do

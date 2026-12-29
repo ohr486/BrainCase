@@ -24,11 +24,11 @@ defmodule Mix.Tasks.BrainCase.CheckChecklistTest do
     do: %{"action" => "closed", "issue" => %{"body" => body, "state_reason" => "completed"}}
 
   test "埋めていないチェックボックスがあれば、incomplete とコメントを書く", %{tmp_dir: dir} do
-    result = run_task(dir, closed("- [x] a\n- [ ] b"))
+    result = run_task(dir, closed("### 終わりの条件\n- [x] a\n- [ ] b"))
 
     assert result["status"] == "incomplete"
     assert String.starts_with?(result["comment"], IssueChecklist.marker())
-    assert result["comment"] =~ "2 行目"
+    assert result["comment"] =~ "`終わりの条件` に 1 つ"
   end
 
   test "すべて埋まっていれば、complete とコメントを書く", %{tmp_dir: dir} do
