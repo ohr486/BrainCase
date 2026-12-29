@@ -1,0 +1,11 @@
+{
+  "github_owned_allowed": true,
+  "verified_allowed": false,
+  "patterns_allowed": [
+    "anthropics/claude-code-action@*",
+    "oven-sh/setup-bun@*",
+    "erlef/setup-beam@*",
+    "DavidAnson/markdownlint-cli2-action@*",
+    "lycheeverse/lychee-action@*"
+  ]
+}
