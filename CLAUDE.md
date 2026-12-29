@@ -61,7 +61,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 - Issue や PR で決まった判断は、閉じる前に `docs/` の文書 (ADR や policy) に移す。Issue や PR は埋もれるため、長く残す場所にしない
 - 設計の判断のうち、部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所、後から変えるのにコストがかかる構成は、[templates/adr/README.md](templates/adr/README.md) の書き方で ADR にし、`docs/adr/` に置く。どの ADR も PR で人が承認する (自前で作るかの判断の条件は [non-goals.md](docs/policy/non-goals.md))。ADR に当たらない小さな設計の判断は、理由をその判断が効く場所 (コードや、関係する文書) に残す。PR の説明だけに残さない
-- Issue は、テンプレート ([templates/issue/README.md](templates/issue/README.md)) から作る。白紙の Issue は作らず、質問や相談は Discussions に書く。CLI や API で作るときも、フォームと同じ見出しで本文を書き、必須の欄を埋める (欠けていると、`.github/workflows/issue-check.yml` が `needs:template` ラベルとコメントで知らせる。直すと外れる)。`factory:ready` ラベルは、人が中身を確かめてから付ける
+- Issue は、テンプレート ([templates/issue/README.md](templates/issue/README.md)) から作る。白紙の Issue は作らず、質問や相談は Discussions に書く。CLI や API で作るときも、フォームと同じ見出しで本文を書き、必須の欄を埋める (欠けていると、`.github/workflows/issue-check.yml` が `needs:template` ラベルとコメントで知らせる。直すと外れる)。`factory:ready` ラベルは、人が中身を確かめてから付ける。終わりの条件と完了の定義のチェックボックスがすべて埋まっていることを、完了の条件にする (当てはまらない項目は「→ 該当なし」と理由を書いて埋める。埋めずに完了で閉じると、`.github/workflows/issue-checklist.yml` が開き直し、`needs:checklist` ラベルとコメントで知らせる)
 - 成果物の品質に影響する知識は、リポジトリに置く。個人の memory には、品質に影響しない好みだけを置く
 - 本リポジトリは public である。Issue・PR・コメント・文書には、組織の内部の情報を一般化して書く
 
