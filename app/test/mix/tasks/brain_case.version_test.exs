@@ -28,6 +28,13 @@ defmodule Mix.Tasks.BrainCase.VersionTest do
     refute_received {:mix_shell, :info, _}
   end
 
+  test "版を読む前に、アプリを読み込む (@requirements に app.config がある)" do
+    # テストの環境ではアプリがもう読み込まれているので、上の rerun のテストは
+    # @requirements がなくても通る。消したり変えたりしたことは、ここで見つける。
+    # (app.config がないと、Application.spec/2 が nil を返し、空の行が出る)
+    assert Mix.Task.requirements(Version) == ["app.config"]
+  end
+
   test "mix help に出る短い説明 (@shortdoc) がある" do
     assert Mix.Task.shortdoc(Version) == "BrainCase の版を出す"
   end
