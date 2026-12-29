@@ -1,0 +1,167 @@
+# L1 の工場の道具の安全を、managed settings の許可リスト、Action の許可リストと SHA の固定、認証の情報の消去で守る
+
+## 状態と日付
+
+- 状態: 提案中
+- 提案した日: 2026-12-29
+- 承認した日: —
+- 置き換えた先: —
+
+## 背景
+
+[constraints.md](../policy/constraints.md) の A-5 は、許可リストにない道具 (スキル、プラグイン、MCP サーバーなど) を使わないこと、足すときは AI が検査してから人が承認することを求めている。許可リストの仕組みには、少なくとも次の3つの段を置く。
+
+- 導入前の検査
+- 実行時の強制 (許可リストにないものを遮断する)
+- 更新やすり替えの検出
+
+[実行基盤の ADR](2026-12-28-execution-platform.md) は、次の3つを、この ADR (道具の安全の部品の ADR) に回した。工場を初めて動かす前にそろえる線の1つである ([Issue #2](https://github.com/ohr486/BrainCase/issues/2) の Step 3)。
+
+1. 道具の許可リストの仕組み (A-5)
+2. ワークフローで使ってよい Action の許可リストの仕組み
+3. 認証の情報を、エージェントのプロセスから技術的に切り離す方法
+
+この ADR で決めるのは、L1 の工場 (GitHub Actions で動く Claude Code の公式の Action) の分だけである。人が手元で使う Claude Code (L0) は、人がその場で見ているので、この ADR では扱わない。
+
+候補の部品は、[positioning の調査メモの調査2](../policy/draft/positioning-research.md) で調べてある。
+
+### 確かめたこと (2026-12-29)
+
+公式の文書と Action のソースで確かめた。Action は v1.0.298 (コミット `bbf0250c9672175517039bce8e01e0ec1dfc7b23`) を見た。
+
+**Claude Code の managed settings** ([managed settings の文書](https://code.claude.com/docs/en/managed-settings)、[設定の文書](https://code.claude.com/docs/en/settings))
+
+- Linux では `/etc/claude-code/managed-settings.json` に置く。「ほかのどの段より上に効き、ユーザー、プロジェクト、ローカル、`--settings` の値では上書きできない (セキュリティに関わるいくつかの例外を除く)」。読めない managed settings があると、Claude Code は起動しない
+- 文書は、その機械の管理者なら managed settings そのものを書き換えられるとも書いている。GitHub が用意するランナーでは、ジョブの中のコマンドは管理者の権限を持てる
+- 道具を絞るキーがある
+  - `allowManagedPermissionRulesOnly`: ユーザー、プロジェクト、ローカルの設定と `--allowedTools` の許可のルールを効かなくし、managed settings のルールだけにする。ただし `WebFetch(domain:...)` と `Edit` の許可のルールは、ほかの段からも足せる
+  - `allowedMcpServers` と `allowManagedMcpServersOnly`: MCP サーバーを許可リストに限る ([managed MCP の文書](https://code.claude.com/docs/en/managed-mcp))。ただし、名前 (`serverName`) での照合は「セキュリティの制御ではない」と書かれている
+  - `strictKnownMarketplaces` (`[]` で公式も含めすべての marketplace を止める)、`disableSideloadFlags` (`--plugin-dir` や `--agents` などを拒む) ([プラグインの組織での管理の文書](https://code.claude.com/docs/en/plugins/org))
+  - `allowManagedHooksOnly` (hook を managed のものに限る)、`strictPluginOnlyCustomization` (ユーザーとプロジェクトのスキル、エージェント、hook、MCP サーバーを止める)
+- `DISABLE_AUTOUPDATER` で、Claude Code とプラグインの自動の更新を止められる ([環境変数の文書](https://code.claude.com/docs/en/env-vars))
+
+**Bash のサンドボックス** ([サンドボックスの文書](https://code.claude.com/docs/en/sandboxing))
+
+- Linux で動くが、既定では切ってある。Bash などのコマンドだけを囲み、Read、Edit、Write の道具は囲まない
+- 「Bash のサンドボックスはセキュリティの境界ではない」と書かれ、コンテナや仮想マシンの中で動かすことを勧めている。CI や GitHub が用意するランナーで動くかは、書かれていない
+
+**認証の情報** ([環境変数の文書](https://code.claude.com/docs/en/env-vars)、Action の [docs/security.md](https://github.com/anthropics/claude-code-action/blob/bbf0250c9672175517039bce8e01e0ec1dfc7b23/docs/security.md))
+
+- `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` で、Claude Code が起こすプロセス (Bash のコマンド、hook、stdio の MCP サーバー) の環境から、認証の情報を消す。変数の名前か値で見分ける。GitHub のトークンとプロキシの設定は残す
+- Action の文書は、この消去を「Anthropic、クラウド、GitHub Actions のシークレットの、できる範囲での消去」と書き、Linux で bubblewrap があれば、プロセスを PID の名前空間でも分けるとしている。「プロンプトインジェクションの危険を減らすが、なくしはしない」
+- Action が GitHub App で受け取るトークンは、短い期間だけ効き、そのリポジトリだけに使える
+- 実行が取り消されたり時間切れになったりしたときは、Action が Claude と、それが起こしたプロセスを止め、App のトークンを取り消す
+- Action の既定は auto モード (安全の審査が、許可のルールにない呼び出しを決める) で、文書は「審査であって境界ではない。Claude が動かせるものを厳密な一覧にするなら、`--permission-mode acceptEdits` か `default` を使う」と書いている
+
+**Action の許可リスト** ([リポジトリの Actions の設定の文書](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)、[REST API](https://docs.github.com/en/rest/actions/permissions))
+
+- リポジトリの設定で、使ってよい Action を、パターン (`OWNER/REPOSITORY@TAG-OR-SHA`、ワイルドカード) の一覧に限れる。`!` で止めることもできる。ローカルの Action (`./`) は使える
+- 「Require actions to be pinned to a full-length commit SHA」(API では `sha_pinning_required`) を有効にすると、コミットの SHA で固定していない Action を使うワークフローは失敗する
+- BrainCase の今の設定は、すべての Action を許し (`allowed_actions: all`)、SHA の固定を必須にしていない (2026-12-29 に API で確かめた)
+
+## 照らした基準
+
+| 基準 | 当たるか、どう判断したか |
+|---|---|
+| constraints (越えてはいけない線) | A-5: 3つの段を置く (「決定」の表)。A-2: 許可リストの実体をワークフローの中に置き、変えるときは人がレビューする。エージェントはワークフローを変えられない (専用の GitHub App にワークフローの書き込みを持たせない)。A-4: 認証の情報を、エージェントが起こすプロセスの環境から消す。消せない GitHub のトークンは、短い期間だけ効き、権限を絞ったものにする。A-8: 外部の入力を通じて道具を使わせようとする指示は、許可リストの外の道具を動かせない |
+| クオリティ (品質基準) | 許可リストを変える PR も、ほかの PR と同じ品質ゲートと人の承認を通す |
+| non-goals (扱わない領域、部品に任せるもの) | 道具の安全の検査ツールと実行時の制御は、部品に任せる (non-goals の部品に任せるもの)。実行時の強制は Claude Code の managed settings、Action の許可リストは GitHub の設定に任せ、自前で作らない |
+| バリュー (1位から順に) | 1位「小さく試して測る」: L1 では、外から入れる道具 (スキル、プラグイン、MCP サーバー) を許可リストに入れずに始める。そのため、導入前の検査の道具は、最初の道具を足すときに入れる。3位「迷ったら人に回す」: 許可リストに足すのは、人が承認する PR だけにする。4位「判断の理由を残す」: 許可リストの変更は、PR とマージの記録に残る。5位「既存のものを組み合わせる」: managed settings、GitHub の Actions の設定、Action の消去の仕組みを組み合わせる |
+| positioning (同質化と差別化) | F12 (道具の安全): 「AI が検査 → 人が承認 → 許可リスト」を、PR のマージとして記録に残る流れにする。この ADR は、その最初の形になる |
+
+## 選択肢
+
+実行時の強制 (許可リストの実体をどこに置き、何で効かせるか):
+
+| 選択肢 | 良い点 | 悪い点 |
+|---|---|---|
+| ワークフローの中に managed settings を書き、Claude を動かす前の step で `/etc/claude-code/managed-settings.json` に置く | ユーザーやプロジェクトの設定 (リポジトリの `.claude/`) と `--allowedTools` で上書きできない。値がワークフローの中にあるので、エージェントが変えられず、変えるときは人がレビューする | 同じジョブの中で管理者の権限を持つコマンドは、ファイルを書き換えられる (Claude の Bash が `sudo` を使えれば、自分で緩められる)。そのため、許可のルールで `sudo` などを許さないことと組み合わせる |
+| Action の `claude_args` の `--allowedTools` だけで絞る (実行基盤の ADR の仮の許可リスト) | 一番軽い | リポジトリの `.claude/settings.json` など、ほかの段の許可のルールと合わさる。MCP サーバー、プラグイン、hook、スキルを止める設定がない |
+| 許可リストをリポジトリのファイル (例: `.claude/settings.json`) に置く | 1か所にまとまる | エージェントが PR で変えられ、A-2 の人のレビューが効かない。ユーザーや `--allowedTools` で足せる |
+| MCP の経路を分けて囲む部品 (ToolHive、Docker MCP Gateway) | MCP サーバーの通信先の制限や、秘密の情報の遮断ができる | L1 では MCP サーバーを足さないので、今は要らない |
+
+許可のモード:
+
+| 選択肢 | 良い点 | 悪い点 |
+|---|---|---|
+| `acceptEdits` と、許可のルールの一覧 (一覧にないコマンドは止める) | 動かせるものが一覧どおりになり、A-5 の「許可リストにないものは使わない」に合う | 一覧にないコマンドが要る作業は止まる。一覧を育てる手間がかかる |
+| auto モード (Action の既定) | 止まりにくく、一覧の手間が少ない | 一覧にない呼び出しを、安全の審査が通すことがある。Action の文書が「境界ではない」と書いている |
+
+Action の許可リスト:
+
+| 選択肢 | 良い点 | 悪い点 |
+|---|---|---|
+| リポジトリの設定で、使ってよい Action を `OWNER/REPOSITORY@*` のパターンに限り、SHA の固定を必須にする | GitHub が実行の前に止める。SHA を上げる (Dependabot の PR) たびに設定を変えなくてよい。版のすり替えは SHA の固定で防ぐ | 設定はリポジトリのファイルではないので、ファイルに書いて人が gh で入れる (ruleset と同じ) |
+| パターンに SHA まで書く | 版まで設定で縛れる | Dependabot が SHA を上げるたびに、設定も変える必要がある。SHA の固定の必須と、ワークフローの PR のレビューで足りる |
+| 設定は変えず、ワークフローの PR のレビューだけで見る | 手間がない | 見落としを止める仕組みがない |
+
+認証の情報を切り離す方法:
+
+| 選択肢 | 良い点 | 悪い点 |
+|---|---|---|
+| `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` で、エージェントが起こすプロセスの環境から消す。GitHub のトークンは、短い期間だけ効き、権限を絞った App のものにする | 設定1つで効く。Bash のコマンドから、AI への認証の情報 (サブスクリプションのトークン、AWS の一時的な鍵) を読めなくする | できる範囲での消去で、すべての形を消すとは限らない。GitHub のトークンは残る (エージェントが push や PR に使う) |
+| Bash のサンドボックスを有効にする | ファイルの書き込みと通信先を絞れる | 公式の文書が境界ではないとしている。CI で動くか書かれていない。Read などの道具は囲まない |
+| 認証の情報を別のプロセス (プロキシ) に持たせ、エージェントのプロセスには渡さない | エージェントから技術的に読めなくなる | Claude Code の公式の Action には、その仕組みがない。自前で作ることになり、部品で足りるうちは non-goals の条件に当たらない |
+| ランナーの通信先を許可リストに限る部品 (例: 通信を見張る Action) | 持ち出しの道を細くできる | Action をもう1つ許可リストに足す。L1 では、扱うのが公開のリポジトリで、持ち出されて困る秘密の情報はシークレットだけである |
+
+## 決定
+
+L1 の工場では、A-5 の3つの段を次の部品で置く。
+
+| 段 | 部品 | L1 の中身 |
+|---|---|---|
+| 導入前の検査 | 許可リストを変える PR の、AI のレビュー (Step 3 のレビュー用のエージェント) と人の承認 | L1 では、外から入れる道具 (スキル、プラグイン、MCP サーバー) を許可リストに入れない。最初に足すときに、検査の道具 (候補は Cisco の skill-scanner と mcp-scanner) を選んで、その PR の必須のチェックにする |
+| 実行時の強制 | Claude Code の managed settings | ワークフローの中に書き、Claude を動かす前の step で `/etc/claude-code/managed-settings.json` に置く |
+| 更新やすり替えの検出 | コミットの SHA での固定と、Action の許可リスト | 使う Action はすべて SHA で固定し、リポジトリの設定で SHA の固定を必須にする。Claude Code と、そのプラグインの自動の更新を止める |
+
+### 実行時の強制: managed settings の中身
+
+- **許可のルール**: `allowManagedPermissionRulesOnly` を有効にし、managed settings の許可のルールだけを効かせる。許可のモードは `acceptEdits` にし、許可のルールにないコマンドは止める (auto モードにしない)。許可のルールの最初の一覧は、工場のワークフローを作るときに、実装に要る最小のもの (`make` の品質ゲート、`git` の決まった操作、`gh` の読むだけの操作など) から決める
+- **許可しないもの**: `sudo`、パッケージの導入、managed settings のファイルとワークフローのファイルへの書き込み、任意の通信 (`curl` など) は許可しない。`.claude/settings.json` の禁止 (マージと承認) と同じものも、managed settings で禁止する
+- **MCP サーバー**: `allowManagedMcpServersOnly` を有効にし、`allowedMcpServers` には、Action が自分で用意するサーバーだけを入れる。名前での照合は境界ではないので、ほかの経路 (`.mcp.json`、`--mcp-config` の追加) からサーバーを足せないことを、ワークフローを作るときに確かめる
+- **プラグイン、スキル、hook**: `strictKnownMarketplaces: []`、`disableSideloadFlags`、`allowManagedHooksOnly`、`strictPluginOnlyCustomization` で、managed settings にないものを止める
+- **自動の更新**: 環境変数 `DISABLE_AUTOUPDATER=1` を設定する
+
+### Action の許可リスト
+
+- リポジトリの設定で、使ってよい Action を、今使っている Action の `OWNER/REPOSITORY@*` のパターンだけに限る。GitHub の作った Action と、Marketplace の認証済みの作者の Action を、まとめて許すことはしない
+- SHA の固定を必須にする (`sha_pinning_required: true`)
+- 設定は、ruleset と同じく、ファイルに書いて人が gh (REST API) か画面で入れる。エージェントは入れない
+- 新しい Action を使うときは、ワークフローを変える PR に、設定のファイルの変更も含め、AI のレビューと人の承認を通す (A-2、A-5)
+
+### 認証の情報の切り離し
+
+- 工場のジョブで、`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` を設定する。エージェントが起こすプロセスの環境から、AI への認証の情報 (サブスクリプションのトークン、Bedrock の一時的な鍵) を消す
+- GitHub のトークンは、エージェントが push や PR に使うので消せない。代わりに、工場の専用の GitHub App の、短い期間だけ効くトークンにし、権限を contents、pull requests、issues の書き込みに絞る (実行基盤の ADR)。このトークンで develop と main に直接入れることは、ruleset が止める。マージには人の承認が要る
+- App のトークンで付けたラベルや作った Issue は、ワークフローを起動できる。工場のワークフローは、`factory:ready` を付けたのが人 (書き込み権限を持つ、App やボットではないアカウント) であることを確かめてから動く
+- Bash のサンドボックスと、ランナーの通信先の制限は、L1 では使わない。ランナーはジョブごとに作り直される仮想マシンで、それを境界とする
+
+理由:
+
+- managed settings は、ほかのどの段でも上書きできない、Claude Code の公式の強制の仕組みである。値をワークフローに置けば、エージェントが自分の許可リストを広げられず、変えるときは人のレビューを通る (A-2、A-5)
+- auto モードは便利だが、公式の文書が境界ではないとしている。A-5 の「許可リストにないものは使わない」に合うのは、一覧どおりにしか動かない形である
+- 外から入れる道具を L1 で許可リストに入れなければ、導入前の検査の道具は、まだ要らない。要るときに、そのときの候補を比べて選ぶ (バリュー1位)
+- Action のすり替えは、SHA の固定で防げる。必須にすれば、固定を忘れた変更も GitHub が止める
+- 認証の情報を技術的に切り離す完全な仕組みは、部品にない。消去と、トークンの権限と期間を絞ることで、漏れたときの害を小さくする
+
+## 結果
+
+- 工場のワークフローを作るとき (Issue #2 の Step 3) に、managed settings と `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` を入れる。入れていないワークフローは動かさない。実行基盤の ADR の「仮の許可リスト」は、この ADR の managed settings で置き換える
+- ワークフローを作るときに、次を試してから動かす
+  - リポジトリの `.claude/settings.json` や `--allowedTools` で許可のルールを足しても効かないこと
+  - 許可のルールにないコマンド (例: `curl`) が止まること
+  - Bash のコマンドの環境から、AI への認証の情報が消えていること (サブスクリプションのトークンと、Bedrock の一時的な鍵の両方)
+  - Action が用意する MCP サーバーが動き、ほかの経路でサーバーを足せないこと
+- 人が、リポジトリの Actions の設定 (使ってよい Action のパターンと、SHA の固定の必須) を入れる。設定のファイルの置き場所は、ruleset とそろえる (Issue #32 で決めるリポジトリの設定と合わせる)
+- 許可のルールの一覧は、最初は小さく、工場の実行の記録 (止められたコマンド) を見て、ワークフローの PR で足していく
+- エージェントは GitHub のトークンを読める。漏れたときにできることは、そのリポジトリでの contents、pull requests、issues の書き込みに限られ、ruleset と人の承認で develop と main には入らない
+- 手元 (L0) で人が使う Claude Code には、この仕組みを課さない
+
+## 見直す条件
+
+- 外から入れる道具 (スキル、プラグイン、MCP サーバー) を、初めて許可リストに足すとき (導入前の検査の道具を選ぶ)
+- Bash のサンドボックスが CI で境界として使えると、公式の文書で分かったとき
+- 認証の情報を、エージェントのプロセスから技術的に切り離す仕組みが、部品で使えるようになったとき
+- 機密度の高いコードを扱うとき (通信先の制限や、CodeBuild のランナーへの移行を考える)
+- L2 に上がる前 (長いループや並列での実行で、許可リストの育て方が変わる)
+- Action か Claude Code が、managed settings、消去の仕組み、許可のモードを変えたとき
