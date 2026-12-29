@@ -54,7 +54,9 @@ jobs:
             exit 0
           fi
           # --no-renames: 名前を変えたファイルは、元の名前と新しい名前の両方を出す (app/ の外へ移したときも Elixir のジョブを動かす)
-          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          # -z: パスを引用符で囲まずに出す (既定では、日本語や " を含むパスを "app/..." と囲むので、^app/ に当たらず飛ばしてしまう)
+          #   改行を含むパスは2行に分かれるが、最初の行は元のパスの先頭なので、app/ の下なら動かすほうに倒れる
+          files=$(git diff --name-only --no-renames -z HEAD^1 HEAD | tr '\0' '\n')
           printf '変わったファイル:\n%s\n' "$files"
           # Elixir の品質ゲートの結果を変えうるファイル: Elixir のプロジェクト、共通の準備の Action、このワークフロー
           # (Makefile、compose.yaml は手元の作業のためのもので、CI のジョブは使わない)
