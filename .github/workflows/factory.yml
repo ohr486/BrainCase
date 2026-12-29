@@ -216,11 +216,17 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: write
+      # GITHUB_TOKEN は PR を読むだけ (コメントは App のトークンで書く)
+      pull-requests: read
     env:
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
       DISABLE_AUTOUPDATER: "1"
     steps:
+      # レビューのコメントを確かめるときに、この時刻より後のものだけを見る (やり直す前の実行のコメントに当てない)
+      - name: Record the start time
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: 工場の App のトークンを作る
         id: app-token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -228,10 +234,12 @@ jobs:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
-      # 先に develop を取り出して、守りの Action (develop のもの) を動かす
-      # PR のブランチはエージェントが書いたものなので、そこから守りの Action を読み込むと、すり替えられる
+      # 作業の場所は develop のままにする。PR のブランチは取り出さず、下の step で取ってくるだけにする
+      # PR のブランチはエージェントが書いたもの。取り出すと、守りの Action や指示のファイルをすり替えられるうえ、
+      # Claude Code が PR のブランチの CLAUDE.md を指示として読み込み、レビューがレビューされる側に左右される
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       # レビューのエージェントには、読むことと PR へのコメントだけを許す。コードを動かす道具 (mix など) と編集は許さない
@@ -247,17 +255,22 @@ jobs:
             ]
           deny: '["Edit", "Write", "NotebookEdit"]'
 
-      # エージェントへの指示を、PR のブランチを取り出す前に、作業の場所の外に写す
-      # (PR のブランチを取り出すと、作業の場所のファイルは PR のものになるため)
+      # エージェントへの指示を、作業の場所の外に写す (.github/factory/prompts/README.md の「守り」)
       - name: Copy the agent prompt
         run: cp .github/factory/prompts/review.md "$RUNNER_TEMP/factory-prompt.md"
 
-      # 守りを固めた後に、PR のブランチを取り出す (読むため)
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.implement.outputs.branch }}
-          fetch-depth: 0
-          persist-credentials: false
+      # PR のブランチを origin/<ブランチ> として取ってくる (作業の場所のファイルは変えない)
+      # 公開のリポジトリなので、認証なしで取れる。ブランチの名前は、git の名前として正しいかを確かめてから使う
+      - name: Fetch the pull request branch
+        env:
+          BRANCH: ${{ needs.implement.outputs.branch }}
+        run: |
+          set -euo pipefail
+          if ! git check-ref-format --branch "$BRANCH" > /dev/null; then
+            echo "::error::作業ブランチの名前が正しくない"
+            exit 1
+          fi
+          git fetch --no-tags origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
 
       - name: Review the pull request
         # 1回の実行の上限 (時間): 15 分
@@ -280,19 +293,23 @@ jobs:
             --max-budget-usd 1
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
           prompt: |
-            PR #${{ needs.implement.outputs.pr }} (Issue #${{ github.event.issue.number }} の実装) をレビューし、意見を PR に1つのコメントで書いてください。
+            PR #${{ needs.implement.outputs.pr }} (Issue #${{ github.event.issue.number }} の実装。ブランチは origin/${{ needs.implement.outputs.branch }}) をレビューし、意見を PR に1つのコメントで書いてください。
 
       # レビューのコメントが付いたかを確かめる (エージェントが成功で終わっても、コメントを書くコマンドが止められていることがある)
       # 付いていなければ失敗にして、次の step で PR に知らせる
+      # 数えるのは、工場の App が、このジョブが始まった後に書いた、印のあるコメントだけ (だれでも印を書けるため)
       - name: Check the review comment
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ needs.implement.outputs.pr }}
+          SINCE: ${{ steps.start.outputs.at }}
         run: |
           set -euo pipefail
-          count=$(gh pr view "$PR" --json comments \
-            --jq '[.comments[] | select(.body | startswith("<!-- braincase:factory-review -->"))] | length')
+          count=$(gh pr view "$PR" --json comments --jq '[.comments[]
+            | select(.author.login == "braincase-factory" or .author.login == "app/braincase-factory")
+            | select(.createdAt >= env.SINCE)
+            | select(.body | startswith("<!-- braincase:factory-review -->"))] | length')
           if [ "$count" -eq 0 ]; then
             echo "::error::レビューのコメントが PR #${PR} に付いていない"
             exit 1

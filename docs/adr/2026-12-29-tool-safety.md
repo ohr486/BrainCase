@@ -190,7 +190,7 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
   - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` のとき、Claude Code は許可のモードを `default` に戻す (警告: 「Permission mode forced to default」)。`acceptEdits` で作業の場所の中を編集できる、という前提が外れたので、作業の場所の中の編集を managed settings の `Edit` のルールで許し、`.github` と `.claude` の下は禁止のルールで止める (`.claude/settings.json` を書き換えさせると、`Edit` の許可のルールを足して、作業の場所の外 (Action の git のラッパーなど) の編集を許せてしまう)
 - 2026-12-29 の追記 (AI のレビューのジョブ): 工場に、実装の後に PR をレビューするジョブを足した。守り (プロセスの分離、managed settings、sudo と Docker を外す) は、実装とレビューで共通にするため、`.github/actions/factory-guard` に移した。決定の中身は変えない
   - 禁止のルールは共通にし、許可のルールはジョブごとに渡す。レビューのエージェントには、読む道具と `gh pr view`、`gh pr diff`、`gh pr comment`、`gh issue view`、`git diff`、`git log`、`git show` だけを許し、編集 (`Edit`、`Write`、`NotebookEdit`) とコードの実行 (mix など) は禁止する
-  - レビューのジョブは、守りの Action を develop から取り出して動かしてから、PR のブランチを取り出す。PR のブランチはエージェントが書いたもので、そこから守りの Action を読み込むと、すり替えられるため
+  - レビューのジョブは、作業の場所を develop のままにし、PR のブランチは取ってくるだけにする (取り出さない)。PR のブランチはエージェントが書いたもので、取り出すと、守りの Action や指示のファイルをすり替えられるうえ、Claude Code が PR のブランチの CLAUDE.md を指示として読み込むため
 
 ## 見直す条件
 
