@@ -97,7 +97,11 @@ jobs:
             echo "::error::この PR は docs/policy/ を変えている。policy は人だけが変えるので、工場では直さない"
             exit 1
           fi
-          issue=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')
+          # つないだ Issue は、ブランチの名前 (claude/issue-<番号>-...) から読む (factory-merged.yml と同じ。工場の PR は Closes を使わない。#54)
+          issue=""
+          if [[ "$head" =~ ^claude/issue-([0-9]+)- ]]; then
+            issue=${BASH_REMATCH[1]}
+          fi
           {
             echo "branch=${head}"
             echo "issue=${issue}"
@@ -193,11 +197,11 @@ jobs:
       # ファイルはデータとして読むだけで、コードとしては動かさない。確かめること:
       # - ふつうのファイルで、リンク (シンボリックリンクとハードリンク) ではない (リンクにすると、作業の場所の外のファイルを本文に載せられるため)
       # - 空ではなく、GitHub の本文の上限 (65536 文字) を超えない
-      # - PR とつないだ Issue の Closes が残っている (消えると、マージしても Issue が閉じず、factory:done も付かないため)
-      #   受けつけるのは、工場の指示 (implement.md、fix.md) の形の `<つなぐ言葉> #番号` だけ (つなぐ言葉は close、fix、resolve と
-      #   その変化形。大文字と小文字は区別しない)。GitHub がつなぐほかの形 (`owner/repo#番号`、Issue の URL) は受けつけず、
-      #   書き換えずに止める (安全な側に倒す)
+      # - Issue を閉じる言葉 (close、fix、resolve とその変化形。大文字と小文字は区別しない) の後に Issue を指すもの (`#番号`、
+      #   `owner/repo#番号`、Issue の URL) が続く書き方がない (#54)。工場の PR は Closes を使わない。マージと同時に Issue が閉じると、
+      #   チェックボックスを埋める前に issue-checklist.yml が開き直すため。Issue を閉じるのは factory-merged.yml である
       # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
+      # 書き換えたら、前の承認を取り消し、PR に知らせる (承認を取り消すのは工場の App のトークン。App の Pull requests の書き込みの権限で足りる)
       - name: Update the pull request body
         if: success()
         continue-on-error: true
@@ -205,7 +209,6 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
-          ISSUE: ${{ steps.pr.outputs.issue }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -222,8 +225,8 @@ jobs:
             reason="本文の案が空"
           elif [ "$(LC_ALL=C.UTF-8 wc -m < "$file")" -gt 65536 ]; then
             reason="本文の案が GitHub の上限 (65536 文字) を超えている"
-          elif [ -n "$ISSUE" ] && ! grep -Eiq "(^|[^[:alnum:]_])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#${ISSUE}([^0-9]|$)" "$file"; then
-            reason="本文の案に、Issue とつなぐ \`Closes #${ISSUE}\` がない"
+          elif grep -Eiq "(^|[^[:alnum:]_])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +(([[:alnum:]_.-]+/[[:alnum:]_.-]+)?#[0-9]|https?://github\.com/[^[:space:]/]+/[^[:space:]/]+/issues/[0-9])" "$file"; then
+            reason="本文の案に、Issue を閉じる言葉 (\`Closes #番号\` など) がある。工場の PR では使わない (マージの後に、ワークフローがチェックボックスを埋めてから閉じるため)"
           fi
           if [ -n "$reason" ]; then
             echo "::warning::PR の本文を書き換えなかった: ${reason}"
@@ -241,6 +244,32 @@ jobs:
             exit 0
           fi
           echo "### PR の本文を書き換えた" >> "$GITHUB_STEP_SUMMARY"
+          # 本文は、マージの後に Issue のチェックボックスを埋める根拠になる (factory-merged.yml。#54)。
+          # 本文だけを書き換えても GitHub は前の承認を外さないので、ここで取り消し、人に本文を読み直してから承認してもらう
+          # (取り消さないと、人が読んでいない [x] が、承認したものとしてマージで埋まる)
+          failed=""
+          if ! ids=$(gh api --paginate "repos/${GH_REPO}/pulls/${PR}/reviews" --jq '.[] | select(.state == "APPROVED") | .id'); then
+            failed="承認を読めませんでした"
+            ids=""
+          fi
+          dismissed=0
+          for id in $ids; do
+            if gh api -X PUT "repos/${GH_REPO}/pulls/${PR}/reviews/${id}/dismissals" \
+                -f message="工場が PR の本文を書き換えたので、承認を取り消しました。本文を読み直してから、もう一度承認してください。" > /dev/null; then
+              dismissed=$((dismissed + 1))
+            else
+              failed="取り消せなかった承認があります"
+            fi
+          done
+          note="前の承認の取り消し: ${dismissed} 件"
+          if [ -n "$failed" ]; then
+            echo "::warning::PR の承認を取り消せなかった: ${failed}"
+            note="${note} (${failed}。ログ: ${RUN_URL})"
+          fi
+          gh pr comment "$PR" --body "工場が PR の本文を書き換えました。${note}
+
+          本文で \`[x]\` にした項目は、マージの後に Issue のチェックボックスを埋める根拠になります (factory-merged.yml)。本文を読み直してから、承認してマージしてください。" \
+            || echo "::warning::PR に知らせられなかった"
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
       - name: Report a stopped fix

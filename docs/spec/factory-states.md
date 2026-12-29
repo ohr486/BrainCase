@@ -20,7 +20,7 @@ sequenceDiagram
     人->>Issue: 中身を確かめて factory:ready を付ける
     Issue->>実装: 起動する (factory.yml)
     実装->>Issue: factory:ready を外す
-    実装->>PR: 作る (本文の Closes で Issue とつなぐ)
+    実装->>PR: 作る (Issue とはブランチの名前でつなぐ。本文に Issue を閉じる言葉を書かない)
     実装->>Issue: factory:review を付ける
     実装->>レビュー: PR の番号を渡す
     レビュー->>PR: 意見をコメントする (承認しない)
@@ -32,8 +32,14 @@ sequenceDiagram
         レビュー->>PR: 意見をコメントする
     end
     人->>PR: レビューし、承認してマージする
-    PR->>Issue: Closes で閉じる。factory:review を外し、factory:done を付ける (factory-merged.yml)
-    Issue->>Issue: チェックボックスが残っていれば開き直す (issue-checklist.yml)
+    PR->>Issue: factory:review を外し、factory:done を付ける (factory-merged.yml)
+    PR->>Issue: PR の本文で満たしたとした項目のチェックボックスを埋め、数をコメントする (factory-merged.yml)
+    alt 残りがない
+        PR->>Issue: 完了で閉じる (factory-merged.yml)
+    else 残りがある
+        人->>Issue: 残りを確かめて埋め、完了で閉じる
+        Issue->>Issue: まだ残っていれば開き直す (issue-checklist.yml)
+    end
 ```
 
 ## Issue の状態
@@ -48,7 +54,7 @@ stateDiagram-v2
     実装中 --> 止まった: 上限、失敗、PR ができない (factory:stopped)
     止まった --> 実装中: 人が factory:ready を付け直す
     止まった --> 終わった: 止まる前にできた PR がマージされた (factory:done)
-    レビュー中 --> 終わった: PR がマージされた (factory:done、Issue が閉じる)
+    レビュー中 --> 終わった: PR がマージされた (factory:done。チェックボックスがすべて埋まれば Issue が閉じる)
     レビュー中 --> 待ち: PR がマージされずに閉じた (factory:review を外す)
     終わった --> 実装中: 開き直した Issue に、人が factory:ready を付け直す
     終わった --> [*]
@@ -60,7 +66,7 @@ stateDiagram-v2
 | 実装中 | なし (`factory:ready` は動き始めに外す。同じ Issue の前の実行が動いていると順番を待ち、動き始めるまでは `factory:ready` が付いたまま) | 開いている |
 | レビュー中 | `factory:review` | 開いている |
 | 止まった | `factory:stopped` | 開いている |
-| 終わった | `factory:done` | 閉じている (チェックボックスが残っていれば、開き直される) |
+| 終わった | `factory:done` | マージでチェックボックスがすべて埋まれば、閉じている。残りがあれば、人が埋めて閉じるまで開いている (埋めずに閉じると、開き直される) |
 
 工場のラベルとは別に、Issue の中身を確かめるラベルがある。工場の状態とは独立に付け外しされる。
 
@@ -76,9 +82,10 @@ stateDiagram-v2
 | Issue を作る、直す、開き直す、ラベルを変える | (どれでも) | 欠けがあれば `needs:template` を付け、そろえば外す | ワークフロー | `issue-check.yml` |
 | `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 | 人だけ (S-4) | — |
 | 実装のジョブが動き始める | (`factory:ready` が付いた) | 実装中 (`factory:ready`、`factory:stopped`、`factory:review`、`factory:done` を外す) | ワークフロー | `factory.yml` の `Mark the issue as taken` |
-| 実装のジョブが PR を作った | 実装中 | レビュー中 (`factory:review` を付ける) | ワークフロー | `factory.yml` の `Mark the issue as in review` |
+| 実装のジョブが PR を作った | 実装中 | レビュー中 (`factory:review` を付ける。PR の本文に Issue を閉じる言葉があれば、外すよう Issue にコメントする) | ワークフロー | `factory.yml` の `Mark the issue as in review` |
 | 上限に当たった、失敗した、PR ができなかった | 実装中 | 止まった (`factory:stopped` とコメント) | ワークフロー | `factory.yml` の `Report a stopped run` |
-| 工場の PR がマージされた | レビュー中、止まった (止まる前に PR ができていた) | 終わった (`factory:review` と `factory:stopped` を外し、`factory:done` を付ける。Issue は `Closes` で閉じる) | ワークフロー (閉じるのは GitHub) | `factory-merged.yml` |
+| 工場の PR がマージされた | レビュー中、止まった (止まる前に PR ができていた) | 終わった (`factory:review` と `factory:stopped` を外し、`factory:done` を付ける) | ワークフロー | `factory-merged.yml` の `Relabel the linked issue` |
+| 工場の PR がマージされた (チェックボックス) | 終わった | PR の本文で満たしたとした項目に当たるチェックボックスを埋め、埋めた数と残りの数をコメントする。残りがなければ完了で閉じ、`needs:checklist` が付いていれば外す。残りがあれば開いたまま | ワークフロー (人のマージを、確かめた印とみなす) | `factory-merged.yml` の `Fill the checkboxes of the linked issue` |
 | 工場の PR がマージされずに閉じた | レビュー中、止まった | レビュー中なら待ち (`factory:review` を外す)。止まったなら、止まった印を残す | ワークフロー | `factory-merged.yml` |
 | 完了で閉じたのに、チェックボックスが残っている | (閉じた Issue) | 開き直し、`needs:checklist` とコメント (工場のラベルはそのまま) | ワークフロー | `issue-checklist.yml` |
 | チェックボックスをすべて埋めて、完了で閉じた | (閉じた Issue) | `needs:checklist` を外し、コメントを書き換える | ワークフロー | `issue-checklist.yml` |
@@ -135,10 +142,13 @@ AI のレビューは助言だけで、必須のチェックではない ([quali
 - 人が工場のラベルを手で付け外しした: ワークフローは、付いていないラベルは外さず、付いているラベルだけを扱う。状態がずれたら、人が直す
 - 人が作った PR を、工場に直させる: 修正のジョブは、工場が作った PR でだけ動く。必要になったら広げる
 - 行ごとのレビューコメントで頼む: 今は、PR の会話のコメントだけを見る。使ってみてから足す
+- 工場の PR の本文に、Issue を閉じる言葉 (`Closes #番号` など) が残ったままマージした: GitHub が Issue を閉じ、`issue-checklist.yml` が埋める前の本文で開き直すことがある。`factory-merged.yml` は埋めて、残りがなければ閉じ直すが、開き直しが後になると開いたままになる。そのときは人が閉じる (PR を作ったときに、外すよう Issue にコメントする)
+- `factory-merged.yml` が Issue の本文を読んでから書き換えるまでの間 (数秒) に、人が本文を直した: その直しは消える
 
 ## 人の操作
 
 - 工場に実装させる: Issue の中身を確かめて、`factory:ready` を付ける
 - 工場に直させる: 工場の PR に、`@braincase-factory` で始まるコメントで、直してほしいことを書く (例: 「@braincase-factory AI のレビューの 1 を直して。2 は直さなくてよい」)。どの指摘を直すかは人が決める。1回のコメントで1回直す
-  - PR の本文も直させられる (例: 「@braincase-factory PR の本文の終わりの条件の根拠を、今の変更に合わせて直して」)。エージェントは新しい本文をファイルに書き、ワークフローが確かめてから本文を書き換える (`factory-fix.yml` の `Update the pull request body`)。`Closes` が消えた本文では書き換えず、PR にコメントで知らせる。PR の状態は変わらない
-- マージする: 必須のチェックが通り、AI のレビューと修正の結果を確かめてから、承認してマージする。マージの前に、Issue のチェックボックスを埋める (`Closes` で Issue が閉じ、埋めていないと開き直されるため)
+  - PR の本文も直させられる (例: 「@braincase-factory PR の本文の終わりの条件の根拠を、今の変更に合わせて直して」)。エージェントは新しい本文をファイルに書き、ワークフローが確かめてから本文を書き換える (`factory-fix.yml` の `Update the pull request body`)。Issue を閉じる言葉 (`Closes #番号` など) がある本文では書き換えず、PR にコメントで知らせる。書き換えたときは、前の承認を取り消し、本文を読み直してから承認するよう PR にコメントする (本文だけの書き換えでは GitHub が承認を外さず、読んでいない `[x]` がマージで Issue に埋まるため。#54)。PR の状態は変わらない
+- マージする: 必須のチェックが通り、AI のレビューと修正の結果を確かめてから、承認してマージする。PR の本文の `[x]` の項目は、マージの後にワークフローが Issue のチェックボックスを埋めるのに使う (#54)。根拠を確かめられない項目は、マージの前に PR の本文で `[ ]` に戻す。HTML のコメント (`<!-- -->`) の中の項目は、画面に出ないので使わない。Issue のチェックボックスは手で埋めない
+- マージの後に残りがあれば: Issue の残りのチェックボックスを確かめて埋め、完了で閉じる
