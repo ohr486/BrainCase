@@ -201,6 +201,7 @@ jobs:
       #   `owner/repo#番号`、Issue の URL) が続く書き方がない (#54)。工場の PR は Closes を使わない。マージと同時に Issue が閉じると、
       #   チェックボックスを埋める前に issue-checklist.yml が開き直すため。Issue を閉じるのは factory-merged.yml である
       # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
+      # 書き換えたら、前の承認を取り消し、PR に知らせる (承認を取り消すのは工場の App のトークン。App の Pull requests の書き込みの権限で足りる)
       - name: Update the pull request body
         if: success()
         continue-on-error: true
@@ -243,6 +244,32 @@ jobs:
             exit 0
           fi
           echo "### PR の本文を書き換えた" >> "$GITHUB_STEP_SUMMARY"
+          # 本文は、マージの後に Issue のチェックボックスを埋める根拠になる (factory-merged.yml。#54)。
+          # 本文だけを書き換えても GitHub は前の承認を外さないので、ここで取り消し、人に本文を読み直してから承認してもらう
+          # (取り消さないと、人が読んでいない [x] が、承認したものとしてマージで埋まる)
+          failed=""
+          if ! ids=$(gh api --paginate "repos/${GH_REPO}/pulls/${PR}/reviews" --jq '.[] | select(.state == "APPROVED") | .id'); then
+            failed="承認を読めませんでした"
+            ids=""
+          fi
+          dismissed=0
+          for id in $ids; do
+            if gh api -X PUT "repos/${GH_REPO}/pulls/${PR}/reviews/${id}/dismissals" \
+                -f message="工場が PR の本文を書き換えたので、承認を取り消しました。本文を読み直してから、もう一度承認してください。" > /dev/null; then
+              dismissed=$((dismissed + 1))
+            else
+              failed="取り消せなかった承認があります"
+            fi
+          done
+          note="前の承認の取り消し: ${dismissed} 件"
+          if [ -n "$failed" ]; then
+            echo "::warning::PR の承認を取り消せなかった: ${failed}"
+            note="${note} (${failed}。ログ: ${RUN_URL})"
+          fi
+          gh pr comment "$PR" --body "工場が PR の本文を書き換えました。${note}
+
+          本文で \`[x]\` にした項目は、マージの後に Issue のチェックボックスを埋める根拠になります (factory-merged.yml)。本文を読み直してから、承認してマージしてください。" \
+            || echo "::warning::PR に知らせられなかった"
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
       - name: Report a stopped fix

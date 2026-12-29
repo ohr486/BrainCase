@@ -202,10 +202,15 @@ jobs:
           echo "pr=${pr}" >> "$GITHUB_OUTPUT"
           # 工場の PR は Closes を使わない (マージと同時に Issue が閉じると、チェックボックスを埋める前に開き直されるため。#54)
           # エージェントが書いてしまったら、人がマージの前に外せるよう、Issue に知らせる (止めはしない)
-          closing=$(gh pr view "$pr" --json closingIssuesReferences --jq '.closingIssuesReferences | length')
+          # この確かめは助けで、失敗しても step を落とさない (落とすと、PR があるのに factory:stopped が付き、レビューも動かない)
+          if ! closing=$(gh pr view "$pr" --json closingIssuesReferences --jq '.closingIssuesReferences | length'); then
+            echo "::warning::PR #${pr} の本文に Issue を閉じる言葉があるかを、確かめられなかった"
+            closing=0
+          fi
           if [ "$closing" -gt 0 ]; then
             echo "::warning::PR #${pr} の本文に、Issue を閉じる言葉がある"
-            gh issue comment "$ISSUE" --body "PR #${pr} の本文に、Issue を閉じる言葉 (\`Closes #番号\` など) があります。マージの前に外してください。工場の PR では、マージの後にワークフローがチェックボックスを埋めてから Issue を閉じます (factory-merged.yml)。"
+            gh issue comment "$ISSUE" --body "PR #${pr} の本文に、Issue を閉じる言葉 (\`Closes #番号\` など) があります。マージの前に外してください。工場の PR では、マージの後にワークフローがチェックボックスを埋めてから Issue を閉じます (factory-merged.yml)。" \
+              || echo "::warning::Issue #${ISSUE} に知らせられなかった"
           fi
 
       # 上限に当たったか失敗したら、factory:stopped を付けて Issue に知らせる (自動ではやり直さない。実行の上限の ADR)

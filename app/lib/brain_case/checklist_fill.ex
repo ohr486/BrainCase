@@ -14,6 +14,8 @@ defmodule BrainCase.ChecklistFill do
     決まった言葉を足すことだけである。理由は PR に残る
   - 文が少しでも違う項目と、埋めていない (`[ ]`) 項目は残す。残りは人が確かめて埋める
   - どちらの本文も、コードブロックの中のチェックボックスは扱わない (BrainCase.CodeFence)
+  - PR の本文の HTML のコメント (`<!-- -->`) の中の項目は使わない。画面に出ないので、人が承認のときに読めないため。
+    閉じていないコメントは、本文の終わりまでをコメントとみなす (GitHub の画面と同じく、残りは出ない)
   """
 
   alias BrainCase.CodeFence
@@ -28,6 +30,8 @@ defmodule BrainCase.ChecklistFill do
   @not_applicable "該当なし"
   # 「→」の後が「該当なし」で、その後が区切り (: か ： か空白) か行の終わりのとき (「該当なしではない」などは当てない)
   @not_applicable_reason ~r/^\s*該当なし(?:[:：\s]|$)/u
+  # HTML のコメント。閉じていなければ、本文の終わりまで
+  @html_comment ~r/<!--.*?(?:-->|\z)/s
 
   @typedoc "埋めた結果。body は埋めた後の Issue の本文"
   @type result :: %{
@@ -147,9 +151,11 @@ defmodule BrainCase.ChecklistFill do
     end
   end
 
-  # PR の本文で埋めてある項目の文 (コードブロックの外のもの)
+  # PR の本文で埋めてある項目の文 (コードブロックと HTML のコメントの外のもの)。
+  # コメントは先に消す。消して行がつながっても、文が Issue の項目と変わるだけなので、埋める項目は増えない
   defp claims(body) do
-    body
+    @html_comment
+    |> Regex.replace(body, "")
     |> String.split("\n")
     |> Enum.map_reduce(nil, fn line, fence ->
       case CodeFence.next(fence, line) do

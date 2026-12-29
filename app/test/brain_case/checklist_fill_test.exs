@@ -82,6 +82,18 @@ defmodule BrainCase.ChecklistFillTest do
       assert ChecklistFill.fill(@issue, pr, 70).filled == 0
     end
 
+    test "PR の本文の HTML のコメントの中の項目は使わない" do
+      pr = "<!--\n- [x] 一つ目の条件\n-->\n<!-- - [x] 二つ目の条件 -->"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "PR の本文の閉じていない HTML のコメントは、本文の終わりまでをコメントとみなす" do
+      pr = "- [x] 一つ目の条件\n<!--\n- [x] 二つ目の条件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 1
+    end
+
     test "Issue の本文のコードブロックの中のチェックボックスは埋めない" do
       issue = "```\n- [ ] 一つ目の条件\n```\n- [ ] 一つ目の条件"
 
