@@ -1,8 +1,8 @@
 [
   {
     "name": "type:feature",
-    "color": "A2EEEF",
-    "description": "機能の追加や改善の課題"
+    "color": "0E8A16",
+    "description": "課題 (機能の追加や改善)"
   },
   {
     "name": "type:bug",
@@ -11,8 +11,8 @@
   },
   {
     "name": "type:hypothesis",
-    "color": "D4C5F9",
-    "description": "仮説の検証 (作るべきかを、小さく試してデータで確かめる)"
+    "color": "5319E7",
+    "description": "仮説の検証"
   },
   {
     "name": "type:task",
@@ -21,23 +21,23 @@
   },
   {
     "name": "needs:template",
-    "color": "FBCA04",
-    "description": "見出しか必須の欄が欠けている。欠けた Issue を見つける仕組みが付け外しする"
+    "color": "d93f0b",
+    "description": "Issue テンプレートの見出しか必須の欄が欠けている (仕組みが付け外しする)"
   },
   {
     "name": "needs:checklist",
     "color": "FBCA04",
-    "description": "完了で閉じたのに、埋めていないチェックボックスが残っている。仕組みが付け外しする"
+    "description": "閉じたときに、埋めていないチェックボックスが残っている。埋めて閉じ直すと外れる"
   },
   {
     "name": "factory:ready",
     "color": "0E8A16",
-    "description": "エージェントが実装を始めてよい印。人だけが中身を確かめてから付ける"
+    "description": "エージェントが実装を始めてよい印。人だけが、中身を確かめてから付ける"
   },
   {
     "name": "factory:review",
-    "color": "1D76DB",
-    "description": "工場が PR を作り、レビューの途中の Issue。工場のワークフローが付け外しする"
+    "color": "FBCA04",
+    "description": "工場が PR を作り、レビューの途中"
   },
   {
     "name": "factory:done",
@@ -46,7 +46,7 @@
   },
   {
     "name": "factory:stopped",
-    "color": "B60205",
-    "description": "工場の実行が上限に当たったか、失敗したか、PR ができなかった Issue"
+    "color": "D93F0B",
+    "description": "工場の実行が上限に当たったか、失敗した Issue。工場のワークフローが付ける"
   }
 ]
