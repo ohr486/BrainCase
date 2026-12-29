@@ -53,6 +53,8 @@ jobs:
       MIX_ENV: test
     steps:
       # factory:ready を外す (この実行で使った印。もう一度動かすときは、人が付け直すだけで済む)
+      # 前に止まったときの factory:stopped も外す (やり直して成功したときに、両方が残らないように)
+      # 付いていないラベルは外さない (順番待ちの間に、人が外していることがある)
       # ラベルの付け替えは、エージェントではなく、ワークフローの決まった step で行う
       # GITHUB_TOKEN の操作なので、ラベルを外してもワークフローは起動しない
       - name: Mark the issue as taken
@@ -60,7 +62,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
-        run: gh issue edit "$ISSUE" --remove-label factory:ready
+        run: |
+          set -euo pipefail
+          labels=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | join(",")')
+          for label in factory:ready factory:stopped; do
+            case ",${labels}," in
+              *",${label},"*) gh issue edit "$ISSUE" --remove-label "$label" ;;
+            esac
+          done
 
       - name: 工場の App のトークンを作る
         id: app-token
@@ -217,6 +226,11 @@ jobs:
           BRANCH: ${{ steps.agent.outputs.branch_name }}
         run: |
           set -euo pipefail
+          # ブランチ名が空のまま探すと、絞り込みにならず、ほかの PR を見つけてしまう
+          if [ -z "$BRANCH" ]; then
+            echo "::error::工場の実行は終わったが、作業ブランチがない (PR ができていない)"
+            exit 1
+          fi
           pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -z "$pr" ]; then
             echo "::error::工場の実行は終わったが、PR ができていない (ブランチ: ${BRANCH})"
