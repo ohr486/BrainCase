@@ -53,13 +53,15 @@
 | `needs:template` | 見出しか必須の欄が欠けている (どのテンプレートかが分からない場合を含む) | 欠けた Issue を見つける仕組みが付け、本文を直してそろうと外す。人もエージェントも、手では付け外ししない |
 | `needs:checklist` | 完了で閉じたのに、埋めていないチェックボックスが残っている | 閉じた Issue を確かめる仕組みが、開き直すときに付け、埋めて閉じ直すと外す。人もエージェントも、手では付け外ししない |
 | `factory:ready` | エージェントが実装を始めてよい印 | 人だけが、中身 (受け入れ条件、完了の定義、高リスクの判定) を確かめてから付ける (constraints.md の S-4)。エージェントは付けない。工場が動き始めると、工場のワークフローが外す (もう一度動かすときは、人が付け直す) |
-| `factory:done` | 工場が対応し、PR を作った Issue | 工場のワークフローが付ける。工場が手を付けた Issue を後から探すため (例: `label:factory:done is:closed`) |
+| `factory:review` | 工場が PR を作り、レビューの途中の Issue (AI のレビューと人のレビュー) | 工場のワークフローが、PR を作ったときに付ける。PR が閉じると外す。AI のレビューは助言なので、指摘があってもこの状態のまま、人がマージするかを決める |
+| `factory:done` | 工場が作った PR が、人のレビューを通ってマージされた Issue | PR がマージされたときに、ワークフロー (`factory-merged.yml`) が付ける。工場の仕事が入った Issue を後から探すため (例: `label:factory:done`) |
 | `factory:stopped` | 工場の実行が上限に当たったか、失敗したか、PR ができなかった Issue | 工場のワークフローが、止まったことのコメントと一緒に付ける。人が Issue を分けるか上限を見直してから、`factory:ready` を付け直す (このラベルは人が外してよい) |
 
+- BrainCase 自身の工場で、工場のラベルと `needs:*` がいつ付け外しされるか (Issue と PR の状態の遷移) は、[docs/spec/factory-states.md](../../docs/spec/factory-states.md) にまとめてある
 - 種類を表すのは `type:*` だけを使う。GitHub が最初から用意しているラベル (bug、enhancement、question など) は残してよいが、種類には使わない
 - `needs:template` は、欠けた Issue を見つける仕組みを入れるときに作る
 - `needs:checklist` は、閉じた Issue のチェックボックスを確かめる仕組みを入れるときに作る
-- `factory:ready`、`factory:done`、`factory:stopped` は、課題を自動で実装する仕組み (Issue #2 の Step 3) を動かす前に作る。工場のワークフローは、ないラベルを付け外しできずに失敗する
+- `factory:ready`、`factory:review`、`factory:done`、`factory:stopped` は、課題を自動で実装する仕組み (Issue #2 の Step 3) を動かす前に作る。工場のワークフローは、ないラベルを付け外しできずに失敗する
 
 ## このディレクトリを変えるとき
 
