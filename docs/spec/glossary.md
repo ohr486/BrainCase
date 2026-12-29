@@ -83,6 +83,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 仮説 (文書の中) | 聞き取りや調査で確かめていない記述。各文書の末尾の「確かめていない仮説」に並べる | サイクルの「仮説」は、課題を検証するために立てるもの (例: この機能で指標が上がる) | [persona.md](../policy/persona.md)、[templates/prompts/policy-interview.md](../../templates/prompts/policy-interview.md) |
 | 受け入れ条件 | 課題ごとの、できあがりを確かめる条件。Issue テンプレートの必須の欄 | 完了の定義は、どの課題にも共通の項目 (テスト、文書、用語集、ADR など) と、課題ごとに足す項目 | [templates/issue/README.md](../../templates/issue/README.md) |
 | 完了の定義 | 課題を閉じてよいと言える条件。共通の項目をテンプレートに入れてあり、課題ごとに足してよい | 受け入れ条件は、その課題のできあがりを確かめる条件 | [templates/issue/README.md](../../templates/issue/README.md) |
+| 該当なし | 終わりの条件 (受け入れ条件) と完了の定義のチェックボックスのうち、その課題に当てはまらない項目の埋め方。「→ 該当なし」と理由を書いて埋め、満たした項目と同じく埋まった扱いにする。工場の Issue では、エージェントが PR の本文に `[x] 項目の文 → 該当なし: 理由` と書き、人がマージした後に、ワークフローが Issue の項目に「→ 該当なし (PR #番号 を参照)」を足して埋める (理由は Issue に写さず、PR に残る) | 満たしていない項目とは違う。満たしていない項目は埋めずに `[ ]` のまま残し、課題を完了で閉じない。理由を書かずに埋めるのも、該当なしではない | [templates/issue/README.md](../../templates/issue/README.md) |
 | factory:ready | Issue に付けるラベル。エージェントが実装を始めてよい印。人だけが、中身を確かめてから付ける (S-4) | `type:*` のラベルは課題の種類を表すだけで、実装してよいかは表さない | [templates/issue/README.md](../../templates/issue/README.md) |
 | ADR | 設計の判断を、背景と理由と一緒に残す文書。部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所などを書く。どの ADR も人が承認し、承認した本文は変えずに新しい ADR で置き換える。書き方はケース、中身は脳 | policy は長く変わらない判断の基準で、ADR にしない (policy を変える PR で変える) | [templates/adr/README.md](../../templates/adr/README.md) |
 | 推奨 | BrainCase が対応を保証する範囲 (例: Claude Code、Codex、AWS)。線ではない | 線は守るもの。推奨の外を使うのはチームの判断で、保証の外になる | [constraints.md](../policy/constraints.md) |
