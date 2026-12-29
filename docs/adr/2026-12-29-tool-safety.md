@@ -39,6 +39,12 @@
   - `strictKnownMarketplaces` (`[]` で公式も含めすべての marketplace を止める)、`disableSideloadFlags` (`--plugin-dir` や `--agents` などを拒む) ([プラグインの組織での管理の文書](https://code.claude.com/docs/en/plugins/org))
   - `allowManagedHooksOnly` (hook を managed のものに限る)、`strictPluginOnlyCustomization` (ユーザーとプロジェクトのスキル、エージェント、hook、MCP サーバーを止める)
 - `DISABLE_AUTOUPDATER` で、Claude Code とプラグインの自動の更新を止められる ([環境変数の文書](https://code.claude.com/docs/en/env-vars))
+- Action は、Claude Code を Agent SDK として入れる。版は Action のロックファイル (`bun.lock`) で決まっていて、v1.0.298 では `@anthropic-ai/claude-agent-sdk@0.3.337` である。Action をコミットの SHA で固定すれば、Claude Code の版も決まる
+
+**GitHub が用意するランナー** ([GitHub が用意するランナーの文書](https://docs.github.com/en/actions/reference/runners/github-hosted-runners))
+
+- Linux のランナーは「パスワードなしの `sudo` で動く」と書かれている。Docker も入っていて、ジョブから使える (Docker を使えれば、root と同じことができる)
+- そのため、エージェントに実装とテストのためのコマンド (`make`、`mix test` など) を許すと、エージェントが書き換えた Makefile やテストのコードを通じて、許可のルールにないコマンドも動き、root のファイル (managed settings を含む) も書き換えられる
 
 **Bash のサンドボックス** ([サンドボックスの文書](https://code.claude.com/docs/en/sandboxing))
 
@@ -49,7 +55,9 @@
 
 - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` で、Claude Code が起こすプロセス (Bash のコマンド、hook、stdio の MCP サーバー) の環境から、認証の情報を消す。変数の名前か値で見分ける。GitHub のトークンとプロキシの設定は残す
 - Action の文書は、この消去を「Anthropic、クラウド、GitHub Actions のシークレットの、できる範囲での消去」と書き、Linux で bubblewrap があれば、プロセスを PID の名前空間でも分けるとしている。「プロンプトインジェクションの危険を減らすが、なくしはしない」
+- ただし Action は、bubblewrap (と socat) を、`allowed_non_write_users` を設定したときだけ入れる (action.yml の「Install subprocess isolation dependencies」の step)。この入力を使わない工場では、自分で入れないと、プロセスは PID の名前空間で分かれない。分かれないと、同じユーザーで動くプロセスから、Claude のプロセスの環境 (`/proc/<pid>/environ`) を読める見込みがある
 - Action が GitHub App で受け取るトークンは、短い期間だけ効き、そのリポジトリだけに使える
+- Action は、起動した人がリポジトリの書き込み権限を持つかを確かめる。GitHub App とボットからは、`allowed_bots` を設定しない限り起動しない
 - 実行が取り消されたり時間切れになったりしたときは、Action が Claude と、それが起こしたプロセスを止め、App のトークンを取り消す
 - Action の既定は auto モード (安全の審査が、許可のルールにない呼び出しを決める) で、文書は「審査であって境界ではない。Claude が動かせるものを厳密な一覧にするなら、`--permission-mode acceptEdits` か `default` を使う」と書いている
 
@@ -63,7 +71,7 @@
 
 | 基準 | 当たるか、どう判断したか |
 |---|---|
-| constraints (越えてはいけない線) | A-5: 3つの段を置く (「決定」の表)。A-2: 許可リストの実体をワークフローの中に置き、変えるときは人がレビューする。エージェントはワークフローを変えられない (専用の GitHub App にワークフローの書き込みを持たせない)。A-4: 認証の情報を、エージェントが起こすプロセスの環境から消す。消せない GitHub のトークンは、短い期間だけ効き、権限を絞ったものにする。A-8: 外部の入力を通じて道具を使わせようとする指示は、許可リストの外の道具を動かせない |
+| constraints (越えてはいけない線) | A-5: 3つの段を置く (「決定」の表)。実行時の強制 (managed settings) は、うっかりや素朴な指示から守る補助で、境界ではない。境界は、ランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認に置く (「決定」の「何を境界とするか」)。A-2: 許可リストの実体をワークフローの中に置き、変えるときは人がレビューする。エージェントはワークフローを変えられない (専用の GitHub App にワークフローの書き込みを持たせない)。A-4: 認証の情報を、エージェントが起こすプロセスの環境から消す。消せない GitHub のトークンは、短い期間だけ効き、権限を絞ったものにする。A-8: 外部の入力を通じて道具を使わせようとする指示が、許可リストの外の道具を素直に動かすことはない。コードを書いて動かす形で回り込まれたときは、境界の側で害を限る |
 | クオリティ (品質基準) | 許可リストを変える PR も、ほかの PR と同じ品質ゲートと人の承認を通す |
 | non-goals (扱わない領域、部品に任せるもの) | 道具の安全の検査ツールと実行時の制御は、部品に任せる (non-goals の部品に任せるもの)。実行時の強制は Claude Code の managed settings、Action の許可リストは GitHub の設定に任せ、自前で作らない |
 | バリュー (1位から順に) | 1位「小さく試して測る」: L1 では、外から入れる道具 (スキル、プラグイン、MCP サーバー) を許可リストに入れずに始める。そのため、導入前の検査の道具は、最初の道具を足すときに入れる。3位「迷ったら人に回す」: 許可リストに足すのは、人が承認する PR だけにする。4位「判断の理由を残す」: 許可リストの変更は、PR とマージの記録に残る。5位「既存のものを組み合わせる」: managed settings、GitHub の Actions の設定、Action の消去の仕組みを組み合わせる |
@@ -75,7 +83,7 @@
 
 | 選択肢 | 良い点 | 悪い点 |
 |---|---|---|
-| ワークフローの中に managed settings を書き、Claude を動かす前の step で `/etc/claude-code/managed-settings.json` に置く | ユーザーやプロジェクトの設定 (リポジトリの `.claude/`) と `--allowedTools` で上書きできない。値がワークフローの中にあるので、エージェントが変えられず、変えるときは人がレビューする | 同じジョブの中で管理者の権限を持つコマンドは、ファイルを書き換えられる (Claude の Bash が `sudo` を使えれば、自分で緩められる)。そのため、許可のルールで `sudo` などを許さないことと組み合わせる |
+| ワークフローの中に managed settings を書き、Claude を動かす前の step で `/etc/claude-code/managed-settings.json` に置く | ユーザーやプロジェクトの設定 (リポジトリの `.claude/`) と `--allowedTools` で上書きできない。値がワークフローの中にあるので、エージェントがワークフローの PR で変えることはできず、変えるときは人がレビューする | 同じジョブの中で root の権限を持つコマンドは、ファイルを書き換えられる。エージェントは、許されたコマンド (`make` など) を通じて自分の書いたコードを動かせ、ランナーでは `sudo` と Docker が使えるので、境界にはならない |
 | Action の `claude_args` の `--allowedTools` だけで絞る (実行基盤の ADR の仮の許可リスト) | 一番軽い | リポジトリの `.claude/settings.json` など、ほかの段の許可のルールと合わさる。MCP サーバー、プラグイン、hook、スキルを止める設定がない |
 | 許可リストをリポジトリのファイル (例: `.claude/settings.json`) に置く | 1か所にまとまる | エージェントが PR で変えられ、A-2 の人のレビューが効かない。ユーザーや `--allowedTools` で足せる |
 | MCP の経路を分けて囲む部品 (ToolHive、Docker MCP Gateway) | MCP サーバーの通信先の制限や、秘密の情報の遮断ができる | L1 では MCP サーバーを足さないので、今は要らない |
@@ -111,8 +119,23 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
 | 段 | 部品 | L1 の中身 |
 |---|---|---|
 | 導入前の検査 | 許可リストを変える PR の、AI のレビュー (Step 3 のレビュー用のエージェント) と人の承認 | L1 では、外から入れる道具 (スキル、プラグイン、MCP サーバー) を許可リストに入れない。最初に足すときに、検査の道具 (候補は Cisco の skill-scanner と mcp-scanner) を選んで、その PR の必須のチェックにする |
-| 実行時の強制 | Claude Code の managed settings | ワークフローの中に書き、Claude を動かす前の step で `/etc/claude-code/managed-settings.json` に置く |
-| 更新やすり替えの検出 | コミットの SHA での固定と、Action の許可リスト | 使う Action はすべて SHA で固定し、リポジトリの設定で SHA の固定を必須にする。Claude Code と、そのプラグインの自動の更新を止める |
+| 実行時の強制 | Claude Code の managed settings (補助) | ワークフローの中に書き、Claude を動かす前の step で `/etc/claude-code/managed-settings.json` に置く。うっかりや素朴な指示で、許可リストの外の道具を使うことを止める。境界ではない |
+| 更新やすり替えの検出 | コミットの SHA での固定と、Action の許可リスト | 使う Action はすべて SHA で固定し、リポジトリの設定で SHA の固定を必須にする。Claude Code の版は、Action のロックファイルで決まるので、Action の SHA の固定で一緒に決まる。Claude Code と、そのプラグインの自動の更新を止める |
+
+### 何を境界とするか
+
+エージェントには、実装とテストのために、コードを動かすコマンドを許す。エージェントは自分の書いたコードを動かせ、ランナーでは `sudo` と Docker が使えるので、Claude Code の設定 (managed settings、許可のルール) は、エージェントが本気で回り込むことを止める境界にならない。`.claude/settings.json` の禁止 (CLAUDE.md) と同じく、補助として扱う。
+
+境界は、次に置く。
+
+- **ランナーの仮想マシン**: ジョブごとに作り直され、ジョブが終われば消える
+- **トークンの権限と期間**: GitHub App のトークンは、そのリポジトリだけに、短い期間だけ効き、ワークフローの書き込みを持たない。AI への認証の情報は、エージェントが起こすプロセスから読めないようにする (「認証の情報の切り離し」)
+- **ruleset と人の承認**: エージェントが何をしても、develop と main には、必須のチェックと人の承認を通らなければ入らない
+
+あわせて、回り込みの道を細くするため、ワークフローを作るときに次を試し、できるものは入れる。
+
+- managed settings を置いた後に、ランナーのユーザーから `sudo` を外す
+- エージェントのジョブでは Docker を使わない (手元の `make` ではなく、CI と同じく setup-beam で mix を直接動かす)。Docker のグループから外せるかも試す
 
 ### 実行時の強制: managed settings の中身
 
@@ -132,13 +155,14 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
 ### 認証の情報の切り離し
 
 - 工場のジョブで、`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` を設定する。エージェントが起こすプロセスの環境から、AI への認証の情報 (サブスクリプションのトークン、Bedrock の一時的な鍵) を消す
+- Claude を動かす前の step で、bubblewrap と socat を入れ、Ubuntu の AppArmor の制限 (`kernel.apparmor_restrict_unprivileged_userns`) を外す (Action が `allowed_non_write_users` のときに行う step と同じ)。エージェントが起こすプロセスを PID の名前空間で分け、Claude のプロセスの環境を読めないようにする
 - GitHub のトークンは、エージェントが push や PR に使うので消せない。代わりに、工場の専用の GitHub App の、短い期間だけ効くトークンにし、権限を contents、pull requests、issues の書き込みに絞る (実行基盤の ADR)。このトークンで develop と main に直接入れることは、ruleset が止める。マージには人の承認が要る
-- App のトークンで付けたラベルや作った Issue は、ワークフローを起動できる。工場のワークフローは、`factory:ready` を付けたのが人 (書き込み権限を持つ、App やボットではないアカウント) であることを確かめてから動く
+- App のトークンで付けたラベルや作った Issue は、ワークフローを起動できる。Action は、書き込み権限を持たない人と、App やボットからは起動しない (`allowed_bots` を設定しない限り)。工場では `allowed_bots` と `allowed_non_write_users` を設定せず、この既定に頼る。二重の守りとして、ワークフローでも、`factory:ready` を付けたのが人 (App やボットではないアカウント) であることを確かめる
 - Bash のサンドボックスと、ランナーの通信先の制限は、L1 では使わない。ランナーはジョブごとに作り直される仮想マシンで、それを境界とする
 
 理由:
 
-- managed settings は、ほかのどの段でも上書きできない、Claude Code の公式の強制の仕組みである。値をワークフローに置けば、エージェントが自分の許可リストを広げられず、変えるときは人のレビューを通る (A-2、A-5)
+- managed settings は、ほかのどの段でも上書きできない、Claude Code の公式の強制の仕組みである。値をワークフローに置けば、許可リストを変えるときは人のレビューを通る (A-2、A-5)。ただし、コードを動かすエージェントには境界にならないので、境界はランナー、トークン、ruleset と人の承認に置く
 - auto モードは便利だが、公式の文書が境界ではないとしている。A-5 の「許可リストにないものは使わない」に合うのは、一覧どおりにしか動かない形である
 - 外から入れる道具を L1 で許可リストに入れなければ、導入前の検査の道具は、まだ要らない。要るときに、そのときの候補を比べて選ぶ (バリュー1位)
 - Action のすり替えは、SHA の固定で防げる。必須にすれば、固定を忘れた変更も GitHub が止める
@@ -152,9 +176,14 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
   - 許可のルールにないコマンド (例: `curl`) が止まること
   - Bash のコマンドの環境から、AI への認証の情報が消えていること (サブスクリプションのトークンと、Bedrock の一時的な鍵の両方)
   - Action が用意する MCP サーバーが動き、ほかの経路でサーバーを足せないこと
+  - bubblewrap を入れたとき、Bash のコマンドから Claude のプロセスの環境 (`/proc/<pid>/environ`) を読めないこと
+  - `sudo` を外したとき、エージェントの作業 (品質ゲート、git、gh) が動き、`/etc/claude-code/managed-settings.json` を書き換えられないこと
+  - Docker を使わずに品質ゲートを動かせること
 - 人が、リポジトリの Actions の設定 (使ってよい Action のパターンと、SHA の固定の必須) を入れる。設定のファイルの置き場所は、ruleset とそろえる (Issue #32 で決めるリポジトリの設定と合わせる)
 - 許可のルールの一覧は、最初は小さく、工場の実行の記録 (止められたコマンド) を見て、ワークフローの PR で足していく
 - エージェントは GitHub のトークンを読める。漏れたときにできることは、そのリポジトリでの contents、pull requests、issues の書き込みに限られ、ruleset と人の承認で develop と main には入らない
+- `Edit` の許可のルールは、`allowManagedPermissionRulesOnly` を有効にしても、ほかの段 (リポジトリの `.claude/settings.json` など) から足せる。`acceptEdits` では、もともと作業の場所の中を編集できるので、増えるのは作業の場所の外の編集である。`sudo` を外せば、ランナーのユーザーが書けない root のファイル (managed settings を含む) は守られる
+- `sudo` と Docker を外せなかったときは、managed settings はエージェントが書き換えられるものとして扱い、境界 (ランナー、トークン、ruleset と人の承認) だけに頼る
 - 手元 (L0) で人が使う Claude Code には、この仕組みを課さない
 
 ## 見直す条件

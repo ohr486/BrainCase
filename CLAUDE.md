@@ -72,7 +72,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 公開リポジトリには、組織の内部の情報を書かない (上の「作業で守ること」)
 - 月あたりのコストの上限: 未定 (#2)
 - 1回の実行の上限: [実行の上限の ADR](docs/adr/2026-12-29-run-limits.md) のとおり。ターン数 (`--max-turns`)、予算 (`--max-budget-usd`。Claude Code の見積もり)、時間 (step とジョブの `timeout-minutes`) の3つを課す。値は工場のワークフローの中に置き、変えるときはワークフローの PR で人がレビューし、ADR の「結果」に足す
-- 工場の道具の安全: [道具の安全の ADR](docs/adr/2026-12-29-tool-safety.md) のとおり。許可リストの実体は、工場のワークフローの中の managed settings (許可のモードは `acceptEdits`。許可のルールにないコマンドは止める)。外から入れる道具 (スキル、プラグイン、MCP サーバー) は L1 では入れない。使う Action はコミットの SHA で固定し、リポジトリの設定で使ってよい Action と SHA の固定を必須にする (人が入れる)。エージェントが起こすプロセスの環境から、AI への認証の情報を消す (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`)
+- 工場の道具の安全: [道具の安全の ADR](docs/adr/2026-12-29-tool-safety.md) のとおり。許可リストの実体は、工場のワークフローの中の managed settings (許可のモードは `acceptEdits`。許可のルールにないコマンドは止める)。managed settings は補助で、境界はランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認に置く。外から入れる道具 (スキル、プラグイン、MCP サーバー) は L1 では入れない。使う Action はコミットの SHA で固定し、リポジトリの設定で使ってよい Action と SHA の固定を必須にする (人が入れる)。エージェントが起こすプロセスの環境から、AI への認証の情報を消す (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` と、bubblewrap でのプロセスの分離)
 - 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
 - 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。本番の API のエラーの割合の値は、本番の API ができたときに決める。品質ゲートと関係する設定は、次の順で入れる
   - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
