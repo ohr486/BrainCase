@@ -1,6 +1,6 @@
 # ブランチの ruleset
 
-develop と main を守る GitHub の ruleset を、JSON のファイルとして置く (全チームに共通)。人が GitHub の画面で読み込んで作る。設定を手で1つずつ選ぶと、チームごとにずれるため、ファイルを正本にする。
+develop と main を守る GitHub の ruleset を、JSON のファイルとして置く (全チームに共通)。人が gh (REST API) か GitHub の画面で入れる。設定を手で1つずつ選ぶと、チームごとにずれるため、ファイルを正本にする。
 
 GitHub はこのファイルを自動では読まない。ファイルを変えたら、人が GitHub の ruleset も同じに直す (画面で直すか、ruleset を消して読み込み直す)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。
 
@@ -17,9 +17,37 @@ ruleset を2つに分ける。ruleset のルールは合わさって効き、飛
 - `human-approval.json` は、どのチームもそのまま使う
 - 管理者 (`RepositoryRole` の 5) が飛ばせるのは、人が1人の間だけの例外である。人が2人以上になったら、`bypass_actors` を空にする
 
-## 読み込み方
+## 入れ方
+
+JSON は、GitHub の REST API で ruleset を作るときの本文と同じ形である。gh で入れるか、画面で読み込む。どちらも、リポジトリの管理者の権限が要る。
+
+### gh で入れる
+
+リポジトリの直下で、管理者のアカウントで動かす (`OWNER/REPO` は対象のリポジトリ)。
+
+```sh
+# ruleset を作る
+gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/required-checks.json
+gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/human-approval.json
+
+# 作られた ruleset を確かめる (名前、対象のブランチ、ルール、飛ばせる人)
+gh api repos/OWNER/REPO/rulesets --jq '.[] | "\(.id) \(.name) \(.enforcement)"'
+gh api repos/OWNER/REPO/rulesets/<id>
+
+# 古い形のブランチ保護があれば外す (ruleset を作った後に)
+gh api --method DELETE repos/OWNER/REPO/branches/develop/protection
+gh api --method DELETE repos/OWNER/REPO/branches/main/protection
+```
+
+ファイルを変えたときは、作り直さずに上書きする: `gh api --method PUT repos/OWNER/REPO/rulesets/<id> --input <ファイル>`
+
+### 画面で読み込む
 
 1. リポジトリの Settings → Rules → Rulesets を開く
 2. New ruleset → Import a ruleset で、JSON のファイルを選ぶ
 3. 確認の画面で、名前、対象のブランチ (develop と main)、ルール、Bypass list を確かめて、Create を押す。`human-approval.json` では、Bypass list が「Repository admin」の「For pull requests only」になっていることを確かめる
-4. 2つとも作ったら、古い形のブランチ保護 (Settings → Branches) があれば外す。残すと、ruleset と合わさって効き、どちらで止まっているかが分かりにくくなる
+4. 2つとも作ったら、古い形のブランチ保護 (Settings → Branches) があれば外す
+
+### 古い形のブランチ保護を外す理由
+
+残すと、ruleset と合わさって効き、どちらで止まっているかが分かりにくくなる。
