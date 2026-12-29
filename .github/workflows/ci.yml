@@ -21,6 +21,10 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# elixir.yml と違い、変えたファイルでジョブを絞らない (どの PR でもすべて動かす。#47)
+# - gitleaks: 秘密の情報は、どのファイルにも入りうる
+# - links (internal): Markdown でないファイルの名前を変えたり消したりしても、文書からのリンクが切れる
+# - markdownlint と links (external): どれも 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
 jobs:
   markdownlint:
     name: markdownlint
