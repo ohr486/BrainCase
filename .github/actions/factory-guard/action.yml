@@ -36,8 +36,6 @@ runs:
     # disableSideloadFlags は入れない。Action は MCP サーバーを --mcp-config で渡すので、入れると Claude Code が起動しない
     # (MCP サーバーは allowManagedMcpServersOnly と allowedMcpServers で限る)
     # 生成の表示 (コミットの共作者の行、PR の本文の生成の行) を付けない
-    # プロセスの分離の外でコマンドを動かさせない (sandbox.allowUnsandboxedCommands を false。エージェントは分離の中で失敗した
-    # コマンドを、分離の外で試し直そうとする。#61 の実行で、git のラッパーを dangerouslyDisableSandbox で試し直した)
     # 共通の禁止: sudo、任意の通信、マージと承認、gh api (書き込みの道が広いため)、.github と .claude の下の編集
     # (.claude の下は、Edit の許可のルールを .claude/settings.json からも足せるので、書き換えさせない)
     # .git の下は、hooks と info だけを書き換えさせない (フックを書くと Action の git のラッパーが動かす。
@@ -119,7 +117,6 @@ runs:
           strictPluginOnlyCustomization: true,
           attribution: {commit: "", pr: ""},
           includeCoAuthoredBy: false,
-          sandbox: {allowUnsandboxedCommands: false},
           permissions: {
             defaultMode: "acceptEdits",
             disableBypassPermissionsMode: "disable",
