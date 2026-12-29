@@ -68,7 +68,7 @@ App を作る人は、工場を動かすリポジトリの管理者にする。
      -f name=develop -f type=branch
    ```
 
-3. 環境 `factory` に、シークレットと変数を置く (Settings → Environments → factory。gh で置くなら下のとおり)
+3. 環境 `factory` に、シークレットと変数を置く (Settings → Environments → factory。gh で置くなら下のとおり)。gh は、リポジトリの管理者のアカウントで動かす。gh に複数のアカウントでログインしているときは、使うアカウントを `GH_TOKEN=$(gh auth token --user <アカウント>)` で指定する (管理者でないアカウントでは `HTTP 403: Must have admin rights to Repository` になる)
 
    | 名前 | 種類 | 値 |
    |---|---|---|
