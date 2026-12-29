@@ -23,12 +23,6 @@ on:
 permissions:
   contents: read
 
-# 同じ Issue で同時に2つ動かさない (後から付け直したラベルは、前の実行が終わるのを待つ)
-# 待っている実行がさらに新しい実行に置き換わると、待っていた方は取り消され、知らせも出ない (短い間に何度も付け直したときだけ)
-concurrency:
-  group: factory-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
 jobs:
   implement:
     name: implement
@@ -36,6 +30,13 @@ jobs:
     # リポジトリの変数 FACTORY_ENABLED が "true" のときだけ動く (人が工場を止めるスイッチ。月の上限に近づいたときなどに外す)
     # 環境の変数はジョブの if では読めないので、リポジトリの変数にする
     if: vars.FACTORY_ENABLED == 'true' && github.event.label.name == 'factory:ready' && github.event.sender.type == 'User'
+    # 同じ Issue で同時に2つ実装しない (後から付け直したラベルは、前の実装が終わるのを待つ)
+    # 待っている実行がさらに新しい実行に置き換わると、待っていた方は取り消され、知らせも出ない (短い間に何度も付け直したときだけ)
+    # ワークフローではなくジョブに付ける: ワークフローに付けると、ほかのラベル (工場が付ける factory:review など) で起動して
+    # 条件で飛ばされる実行も同じ順番待ちに入り、人が付けた factory:ready の待っている実行を取り消してしまう (#61 の試しで見つけた)
+    concurrency:
+      group: factory-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     # 環境 factory のシークレットは、develop で動くこのジョブにだけ渡る (templates/github-app/README.md)
     environment: factory
