@@ -187,7 +187,7 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
 - 手元 (L0) で人が使う Claude Code には、この仕組みを課さない
 - 2026-12-29 の追記 (工場の最初の試し、#39): managed settings の中身を2つ変えた (#41)
   - `disableSideloadFlags` は入れない。Action は自分の MCP サーバーを `--mcp-config` で渡すため、入れると Claude Code が「`--mcp-config` は managed settings で止められている」で起動しなかった。MCP サーバーは、`allowManagedMcpServersOnly` と `allowedMcpServers` で限る。これで、プラグインやエージェントを起動の引数 (`--plugin-dir`、`--agents`) で足す経路は止まらなくなる。ただ、Claude Code を起動する引数はワークフロー (人がレビューする) が決め、エージェントは自分の起動の引数を変えられない。`strictKnownMarketplaces: []` と `strictPluginOnlyCustomization` は残す
-  - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` のとき、Claude Code は許可のモードを `default` に戻す (警告: 「Permission mode forced to default」)。`acceptEdits` で作業の場所の中を編集できる、という前提が外れたので、作業の場所の中の編集を managed settings の `Edit` のルールで許し、`.github` の下は禁止のルールで止める
+  - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` のとき、Claude Code は許可のモードを `default` に戻す (警告: 「Permission mode forced to default」)。`acceptEdits` で作業の場所の中を編集できる、という前提が外れたので、作業の場所の中の編集を managed settings の `Edit` のルールで許し、`.github` と `.claude` の下は禁止のルールで止める (`.claude/settings.json` を書き換えさせると、`Edit` の許可のルールを足して、作業の場所の外 (Action の git のラッパーなど) の編集を許せてしまう)
 
 ## 見直す条件
 

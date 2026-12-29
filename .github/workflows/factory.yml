@@ -87,6 +87,7 @@ jobs:
       # (MCP サーバーは allowManagedMcpServersOnly と allowedMcpServers で限る)
       # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 のとき、Claude Code は許可のモードを default に戻す (acceptEdits にならない)。
       # そのため、作業の場所の中の編集を Edit のルールで許す (Edit のルールは、ファイルを書くほかの道具にも効く)。.github の下は禁止のルールで止める
+      # .claude の下も止める (Edit の許可のルールは .claude/settings.json からも足せるので、書き換えさせると作業の場所の外の編集を許せてしまう)
       # (Action はジョブの初めにダウンロード済み。SHA を2か所に書くと、Dependabot が上げたときにずれる)
       - name: Write managed settings
         run: |
@@ -127,7 +128,8 @@ jobs:
                 "Bash(sudo:*)", "Bash(curl:*)", "Bash(wget:*)",
                 "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh api:*)",
                 "WebFetch", "WebSearch",
-                "Edit(.github/**)", "Write(.github/**)"
+                "Edit(.github/**)", "Write(.github/**)",
+                "Edit(.claude/**)", "Write(.claude/**)"
               ]
             }
           }' | sudo tee /etc/claude-code/managed-settings.json > /dev/null
