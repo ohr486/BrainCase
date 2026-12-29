@@ -14,3 +14,4 @@ BrainCase 自身の設計判断を、背景と理由と一緒に残す。書き�
 | 2026-12-28 | [L1 の仮の工場を GitHub Actions で動かす](2026-12-28-execution-platform.md) | 承認 |
 | 2026-12-28 | [BrainCase 本体を Elixir で作る](2026-12-28-tech-stack.md) | 承認 |
 | 2026-12-29 | [Elixir の依存するライブラリの脆弱性を、CI の mix hex.audit で止め、Dependabot の version updates で上げる](2026-12-29-dependency-vulnerabilities.md) | 承認 |
+| 2026-12-29 | [工場の1回の実行の上限を、ターン数、予算、時間の3つで課し、値はワークフローに置く](2026-12-29-run-limits.md) | 提案中 |
