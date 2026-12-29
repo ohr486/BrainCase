@@ -102,6 +102,16 @@ L1 の仮の工場は、**GitHub Actions (GitHub が用意するランナー)** 
 - Codex を使った実装やレビューは、L1 では試せない
 - エージェントは AWS の外 (GitHub のランナー) で動くので、機密度の高いコードは、移るまでこの工場では扱わない
 
+### 2026-12-29 の追記: サブスクリプションのトークンを GitHub Actions で使うときの注意
+
+公式の文書で確かめた (#31)。
+
+- [GitHub Actions の文書](https://code.claude.com/docs/en/github-actions)は、`claude setup-token` で作ったトークンを `CLAUDE_CODE_OAUTH_TOKEN` として渡す方法を載せていて、「実行は API の課金ではなくサブスクリプションを使う」と書いている
+- [認証の文書](https://code.claude.com/docs/en/authentication)によると、ワークフローなどで動かすとき (`-p`) は、`ANTHROPIC_API_KEY` があれば必ずそちらが使われる。工場のワークフローには API キーを渡さない (渡すと API の課金になる)
+- サブスクリプションの使用量の上限は、人が手元や claude.ai で使う分と共有である。上限を超えても使い続けられる有料の仕組み (usage credits など) を有効にしていると、その分は別に請求される。工場を動かす前に、その仕組みを使わない設定になっていることを人が確かめる
+- [headless の文書](https://code.claude.com/docs/en/headless)は、`--bare` が将来 `-p` の既定になると書いている。`--bare` では `CLAUDE_CODE_OAUTH_TOKEN` を読まない。Action や CLI を上げるときは、サブスクリプションのトークンで動き続けるかを確かめる
+- [法務の文書](https://code.claude.com/docs/en/legal-and-compliance)は、Pro、Max、Ultra の使用量の上限が「普通の、個人の利用」を前提にしていて、製品やサービスを作る開発者には API キーかクラウドの事業者を使うよう求めている。消費者向けの規約は、Anthropic が明示的に許した場合を除き、自動化された手段での利用と、認証の情報の共有を禁じている。GitHub Actions の文書がこの使い方を載せているので、人の席で1つのリポジトリを小さく試す L1 の間は、この決定のままでよいとする。ほかのチームに当てるとき (M3) や、工場を常に動かす規模になったときは、Bedrock か、商用の規約のプラン (Team、Enterprise) に移る
+
 ## 見直す条件
 
 - L2 に上がる前 (長いループや並列での実行が要るかを、M2 のデータで判断する)
