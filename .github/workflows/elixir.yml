@@ -23,12 +23,58 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # PR で、Elixir に関係するファイルが変わったかを見る (#47)。変わっていなければ、下の Elixir のジョブを飛ばす
+  # 飛ばしたジョブは成功の扱いになり、必須のチェックでもマージを止めない (GitHub の文書
+  # 「Using conditions to control job execution」と「Troubleshooting required status checks」。2026-12-30 に確かめた)
+  # ワークフローごと動かさない (on.pull_request.paths) 形にしないのは、必須のチェックの結果が出ず、PR がマージできなくなるため
+  # 外の Action (paths-filter など) は使わず、git で見る。PR のときに取り出すのは、PR を base に合わせたマージのコミットなので、
+  # その1つ目の親 (base) との差分が、PR が変えたファイルになる
+  # 危ないのは、要るジョブを飛ばすほうである。そのため、確かめられたときだけ "false" を出し、このジョブが失敗したら (出力が空なら) 下のジョブは動く
+  changes:
+    name: elixir / changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      elixir: ${{ steps.filter.outputs.elixir }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check whether the pull request changes Elixir files
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          # PR のほか (develop と main への push、週に1回、手で動かしたとき) は、今までどおりすべて動かす
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "elixir=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # --no-renames: 名前を変えたファイルは、元の名前と新しい名前の両方を出す (app/ の外へ移したときも Elixir のジョブを動かす)
+          # -z: パスを引用符で囲まずに出す (既定では、日本語や " を含むパスを "app/..." と囲むので、^app/ に当たらず飛ばしてしまう)
+          #   改行を含むパスは2行に分かれるが、最初の行は元のパスの先頭なので、app/ の下なら動かすほうに倒れる
+          files=$(git diff --name-only --no-renames -z HEAD^1 HEAD | tr '\0' '\n')
+          printf '変わったファイル:\n%s\n' "$files"
+          # Elixir の品質ゲートの結果を変えうるファイル: Elixir のプロジェクト、共通の準備の Action、このワークフロー
+          # (Makefile、compose.yaml は手元の作業のためのもので、CI のジョブは使わない)
+          if grep -qE '^(app/|\.github/actions/setup-elixir/|\.github/workflows/elixir\.yml$)' <<< "$files"; then
+            echo "elixir=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Elixir に関係するファイルは変わっていないので、Elixir のジョブを飛ばす"
+            echo "elixir=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # 種類ごとにジョブを分け、PR のチェックの一覧で見分けられるようにする (必須のチェックも種類ごとに入れる)
   # 共通の準備 (版の確かめ、Erlang/OTP と Elixir、依存のキャッシュ) は .github/actions/setup-elixir
   format:
     name: elixir / format
-    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)
-    if: github.event_name != 'schedule'
+    needs: changes
+    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)。Elixir に関係する変更がない PR でも動かさない (changes のジョブ)
+    # !cancelled() は、changes のジョブが失敗しても飛ばさずに動かすため (失敗した changes を needs にすると、既定では飛ばされ、必須のチェックが素通りする)
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.elixir != 'false' }}
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -48,8 +94,10 @@ jobs:
 
   compile:
     name: elixir / compile
-    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)
-    if: github.event_name != 'schedule'
+    needs: changes
+    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)。Elixir に関係する変更がない PR でも動かさない (changes のジョブ)
+    # !cancelled() は、changes のジョブが失敗しても飛ばさずに動かすため (失敗した changes を needs にすると、既定では飛ばされ、必須のチェックが素通りする)
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.elixir != 'false' }}
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -69,8 +117,10 @@ jobs:
 
   credo:
     name: elixir / lint (credo)
-    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)
-    if: github.event_name != 'schedule'
+    needs: changes
+    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)。Elixir に関係する変更がない PR でも動かさない (changes のジョブ)
+    # !cancelled() は、changes のジョブが失敗しても飛ばさずに動かすため (失敗した changes を needs にすると、既定では飛ばされ、必須のチェックが素通りする)
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.elixir != 'false' }}
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -90,8 +140,10 @@ jobs:
 
   dialyzer:
     name: elixir / types (dialyzer)
-    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)
-    if: github.event_name != 'schedule'
+    needs: changes
+    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)。Elixir に関係する変更がない PR でも動かさない (changes のジョブ)
+    # !cancelled() は、changes のジョブが失敗しても飛ばさずに動かすため (失敗した changes を needs にすると、既定では飛ばされ、必須のチェックが素通りする)
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.elixir != 'false' }}
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -116,8 +168,10 @@ jobs:
 
   test:
     name: elixir / test
-    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)
-    if: github.event_name != 'schedule'
+    needs: changes
+    # 週に1回の実行 (schedule) では動かさない (変更がないので、結果は変わらない)。Elixir に関係する変更がない PR でも動かさない (changes のジョブ)
+    # !cancelled() は、changes のジョブが失敗しても飛ばさずに動かすため (失敗した changes を needs にすると、既定では飛ばされ、必須のチェックが素通りする)
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.elixir != 'false' }}
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -139,6 +193,10 @@ jobs:
     # 依存するライブラリの脆弱性 (quality.md の品質ゲート)。道具と、Dependabot の security updates を使わない理由は
     # docs/adr/2026-12-29-dependency-vulnerabilities.md。脆弱性は変更がなくても見つかるので、週に1回も動かす (schedule)
     name: elixir / audit
+    needs: changes
+    # Elixir に関係する変更がない PR では動かさない (changes のジョブ)。依存が変わらない PR で新しい勧告が見つかっても、その PR のせいではない
+    # (新しい勧告は、develop と main への push と、週に1回の実行で見つける)。!cancelled() は上のジョブと同じく、changes のジョブが失敗しても動かすため
+    if: ${{ !cancelled() && needs.changes.outputs.elixir != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
