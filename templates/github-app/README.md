@@ -29,6 +29,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 | Homepage URL | リポジトリの URL | 必須の欄。外に公開するページは要らない |
 | Callback URL、Setup URL | 空 | 人がログインする用途 (user access token) には使わない |
 | Request user authorization (OAuth) during installation | 外す | 同上 |
+| Expire user authorization tokens | チェックしたまま (既定) | GitHub の文書は、チェックしたままにすることを強く勧めている。App が人のトークン (user access token) を作らなければ、この欄は使われない |
 | Webhook の Active | 外す | 工場は GitHub Actions のワークフローで起動するので、App に Webhook は要らない |
 | Repository permissions: Contents | Read and write | ブランチを作り、コミットを push する |
 | Repository permissions: Issues | Read and write | Issue を読み、コメントする |
