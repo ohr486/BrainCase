@@ -1,0 +1,104 @@
+# 工場のエージェントを動かす前の守り (.github/workflows/factory.yml の実装とレビューのジョブで共通)
+# 道具の安全の ADR (docs/adr/2026-12-29-tool-safety.md) のとおり、次の3つを行う
+#   1. エージェントが起こすプロセスを分ける (bubblewrap)
+#   2. 道具の許可リスト (managed settings) を書く
+#   3. sudo と Docker を外す (エージェントが書いたコードから、managed settings を書き換えさせない)
+# この Action は、必ず develop から取り出したものを使う。エージェントが書いたブランチ (PR のブランチ) から読み込むと、
+# 中身をすり替えられるため。PR のブランチを取り出すのは、この Action を動かした後にする
+# このファイルの変更も、ワークフローの変更として人がレビューする (constraints.md の A-2)
+name: Factory guard
+description: 工場のエージェントを動かす前に、プロセスの分離、道具の許可リスト、sudo と Docker を外すことを行う
+
+inputs:
+  allow:
+    description: >-
+      許可のルール (JSON の文字列の配列)。{action_scripts} は、Claude Code の Action の scripts のディレクトリ
+      (Action の SHA で決まるので、実行時に探す) に置き換える
+    required: true
+  deny:
+    description: 共通の禁止のルールに足す禁止のルール (JSON の文字列の配列)
+    required: false
+    default: "[]"
+  mcp-servers:
+    description: 使ってよい MCP サーバーの名前 (JSON の文字列の配列。Action が自分で用意するものだけ)
+    required: false
+    default: "[]"
+
+runs:
+  using: composite
+  steps:
+    # エージェントが起こすプロセスを PID の名前空間で分け、Claude のプロセスの環境を読めないようにする
+    # (Action は allowed_non_write_users のときだけ入れるので、工場では自分で入れる。Action の同じ step と同じ中身)
+    - name: Install subprocess isolation (bubblewrap)
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends bubblewrap socat
+        if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        fi
+
+    # 道具の許可リスト (managed settings)。ほかの設定 (リポジトリの .claude/、--allowedTools) では足せない
+    # これは補助で、境界ではない (境界はランナーの仮想マシン、トークンの権限と期間、ruleset と人の承認)
+    # disableSideloadFlags は入れない。Action は MCP サーバーを --mcp-config で渡すので、入れると Claude Code が起動しない
+    # (MCP サーバーは allowManagedMcpServersOnly と allowedMcpServers で限る)
+    # 生成の表示 (コミットの共作者の行、PR の本文の生成の行) を付けない
+    # 共通の禁止: sudo、任意の通信、マージと承認、gh api (書き込みの道が広いため)、.github と .claude の下の編集
+    # (.claude の下は、Edit の許可のルールを .claude/settings.json からも足せるので、書き換えさせない)
+    - name: Write managed settings
+      shell: bash
+      env:
+        ALLOW: ${{ inputs.allow }}
+        DENY: ${{ inputs.deny }}
+        MCP_SERVERS: ${{ inputs.mcp-servers }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        scripts=(/home/runner/work/_actions/anthropics/claude-code-action/*/scripts)
+        if [ "${#scripts[@]}" -ne 1 ]; then
+          echo "::error::Claude Code の Action の scripts が1つに決まらない: ${scripts[*]:-なし}"
+          exit 1
+        fi
+        sudo mkdir -p /etc/claude-code
+        jq -n --arg s "${scripts[0]}" --argjson allow "$ALLOW" --argjson deny "$DENY" --argjson mcp "$MCP_SERVERS" '{
+          allowManagedPermissionRulesOnly: true,
+          allowManagedHooksOnly: true,
+          allowManagedMcpServersOnly: true,
+          allowedMcpServers: [$mcp[] | {serverName: .}],
+          strictKnownMarketplaces: [],
+          strictPluginOnlyCustomization: true,
+          attribution: {commit: "", pr: ""},
+          includeCoAuthoredBy: false,
+          permissions: {
+            defaultMode: "acceptEdits",
+            disableBypassPermissionsMode: "disable",
+            allow: [$allow[] | gsub("\\{action_scripts\\}"; $s)],
+            deny: ([
+              "Bash(sudo:*)", "Bash(curl:*)", "Bash(wget:*)",
+              "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh api:*)",
+              "WebFetch", "WebSearch",
+              "Edit(.github/**)", "Write(.github/**)",
+              "Edit(.claude/**)", "Write(.claude/**)"
+            ] + $deny)
+          }
+        }' | sudo tee /etc/claude-code/managed-settings.json > /dev/null
+        sudo chmod 644 /etc/claude-code/managed-settings.json
+
+    # ここから先は sudo と Docker を使わせない (エージェントが書いたコードから managed settings を書き換えさせないため)
+    - name: Drop sudo and Docker
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo systemctl stop docker.socket docker.service containerd.service || true
+        # sudoers のファイルは、書いた瞬間から効く。書いた後に chmod などで sudo を使うと、もう使えずに落ちる
+        # そのため、権限と持ち主を付けて1回の sudo で置く (install は、置くのと権限を付けるのを1つのプロセスで行う)
+        echo 'runner ALL=(ALL) !ALL' | sudo install -m 0440 -o root -g root /dev/stdin /etc/sudoers.d/zz-factory-no-sudo
+        if sudo -n true 2>/dev/null; then
+          echo "::error::sudo を外せなかった"
+          exit 1
+        fi
+        if docker info > /dev/null 2>&1; then
+          echo "::error::Docker を止められなかった"
+          exit 1
+        fi
