@@ -191,6 +191,10 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
 - 2026-12-29 の追記 (AI のレビューのジョブ): 工場に、実装の後に PR をレビューするジョブを足した。守り (プロセスの分離、managed settings、sudo と Docker を外す) は、実装とレビューで共通にするため、`.github/actions/factory-guard` に移した。決定の中身は変えない
   - 禁止のルールは共通にし、許可のルールはジョブごとに渡す。レビューのエージェントには、読む道具と `gh pr view`、`gh pr diff`、`gh pr comment`、`gh issue view`、`git diff`、`git log`、`git show` だけを許し、編集 (`Edit`、`Write`、`NotebookEdit`) とコードの実行 (mix など) は禁止する
   - レビューのジョブは、作業の場所を develop のままにし、PR のブランチは取ってくるだけにする (取り出さない)。PR のブランチはエージェントが書いたもので、取り出すと、守りの Action や指示のファイルをすり替えられるうえ、Claude Code が PR のブランチの CLAUDE.md を指示として読み込むため
+- 2026-12-29 の追記 (修正のジョブ): 人が工場の PR に `@braincase-factory` で始まるコメントを書いたら、修正のエージェントが直して同じブランチに push する (`factory-fix.yml`)。決定の中身は変えない
+  - 起動するのは、リポジトリに書き込める人 (持ち主、組織の人、共同作業者) のコメントだけで、App やボットのコメントでは動かない (Action も書き込み権限を確かめる)。工場が作った PR でだけ動く
+  - 修正のエージェントの道具は、実装と同じ (守りの Action の `writer`)。許可のルールは、守りの Action の中に役目 (`writer`、`reviewer`) ごとに置き、ワークフローは役目の名前だけを渡す (同じ一覧を写さないため)
+  - PR のブランチは Action が取り出す。そのとき Action は、CLAUDE.md、`.claude/`、`.mcp.json` などを、マージ先のブランチ (develop) のものに戻す (固定した SHA のソースで確かめた)。`docs/policy/` は戻らないので、`docs/policy/` を変えている PR では修正を動かさない (policy は人だけが変える)
 
 ## 見直す条件
 

@@ -1,0 +1,179 @@
+# 工場の修正: 人が工場の PR に `@braincase-factory` で始まるコメントを書いたら、エージェントがそのとおりに直して、
+# 同じブランチに push する。終わったら、AI のレビュー (factory-review.yml) をもう一度動かす
+# 状態と遷移は docs/spec/factory-states.md
+# どの指摘を直すかは人が決めてコメントに書く。工場が AI のレビューの指摘を勝手に直すことはしない (quality.md。案 A)
+# 1回の修正ごとに人のコメントが要るので、工場が直し続けるループにはならない
+# 決めたこと: 実行の上限は docs/adr/2026-12-29-run-limits.md、道具の安全は docs/adr/2026-12-29-tool-safety.md
+# このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: factory fix
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+# 同じ PR の修正は、1つずつ順に動かす (取り消さない)
+concurrency:
+  group: factory-fix-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: fix
+    # 動かす条件 (どれも満たすとき):
+    # - 工場が動いてよい (FACTORY_ENABLED。人が工場を止めるスイッチ)
+    # - PR へのコメントで、作ったのが工場の App の PR (人の PR では動かさない。必要になったら広げる)
+    # - コメントが `@braincase-factory` で始まる
+    # - コメントを書いたのが人 (App やボットではない) で、リポジトリに書き込める人 (持ち主、組織の人、共同作業者)。
+    #   書き込み権限は、Action も確かめる
+    if: >-
+      vars.FACTORY_ENABLED == 'true'
+      && github.event.issue.pull_request
+      && github.event.issue.user.login == 'braincase-factory[bot]'
+      && startsWith(github.event.comment.body, '@braincase-factory')
+      && github.event.comment.user.type == 'User'
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-24.04
+    environment: factory
+    # 1回の実行の上限 (時間): ジョブは 40 分、Action の step は 30 分 (実行の上限の ADR の修正の値)
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      pr: ${{ github.event.issue.number }}
+      branch: ${{ steps.pr.outputs.branch }}
+      issue: ${{ steps.pr.outputs.issue }}
+    env:
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+      DISABLE_AUTOUPDATER: "1"
+      MIX_ENV: test
+    steps:
+      - name: 工場の App のトークンを作る
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      # PR を確かめる: 開いている、このリポジトリのブランチ、develop へのもの、policy を変えていない
+      # policy (docs/policy/) は人だけが変える。変えている PR は、工場では直さない
+      - name: Check the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          read -r state base head head_repo < <(gh pr view "$PR" \
+            --json state,baseRefName,headRefName,headRepository,headRepositoryOwner \
+            --jq '[.state, .baseRefName, .headRefName, (.headRepositoryOwner.login + "/" + .headRepository.name)] | @tsv')
+          if [ "$state" != "OPEN" ] || [ "$base" != "develop" ] || [ "$head_repo" != "$GH_REPO" ]; then
+            echo "::error::工場で直せる PR ではない (状態: ${state}、マージ先: ${base}、ブランチの場所: ${head_repo})"
+            exit 1
+          fi
+          if ! git check-ref-format --branch "$head" > /dev/null; then
+            echo "::error::PR のブランチの名前が正しくない"
+            exit 1
+          fi
+          if gh pr diff "$PR" --name-only | grep -q '^docs/policy/'; then
+            echo "::error::この PR は docs/policy/ を変えている。policy は人だけが変えるので、工場では直さない"
+            exit 1
+          fi
+          issue=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')
+          {
+            echo "branch=${head}"
+            echo "issue=${issue}"
+          } >> "$GITHUB_OUTPUT"
+
+      # develop を取り出す (issue_comment の既定)。守りの Action と指示のファイルは develop のものを使う
+      # PR のブランチは、Action が取り出す。そのとき Action は、CLAUDE.md や .claude/ などを develop のものに戻す
+      # (PR の上で動くときの Action の決まり。PR のブランチの設定でエージェントを動かさないため)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+
+      # キャッシュは読むだけにする (実装のジョブと同じ理由)
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # エージェントへの指示を、作業の場所の外に写す (.github/factory/prompts/README.md の「守り」)
+      - name: Copy the agent prompt
+        run: cp .github/factory/prompts/fix.md "$RUNNER_TEMP/factory-prompt.md"
+
+      # 守り (プロセスの分離、道具の許可リスト、sudo と Docker を外す)。許可のルールは実装のジョブと同じ writer
+      - name: Guard the agent
+        uses: ./.github/actions/factory-guard
+        with:
+          role: writer
+
+      - name: Run the agent
+        id: agent
+        # 1回の実行の上限 (時間): 30 分
+        timeout-minutes: 30
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          trigger_phrase: "@braincase-factory"
+          bot_name: braincase-factory[bot]
+          bot_id: "375055111"
+          # auto モードにしない (許可のルールにないコマンドは止める)
+          settings: '{"permissions":{"defaultMode":"acceptEdits"}}'
+          # 1回の実行の上限 (ターン数、予算。実行の上限の ADR の修正の値)。モデルは実装と同じ Opus
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 30
+            --max-budget-usd 3
+            --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
+
+      # 止められた操作のまとめ (factory.yml の実装のジョブの同じ step と同じ中身)
+      # エージェントの後の step は、作業の場所の Action を使わず、ここに直接書く (factory.yml の同じ step のコメント)
+      - name: Summarize permission denials
+        if: always() && steps.agent.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          denials=$(jq -r '(if type == "array" then .[] else . end)
+            | select(.type? == "result") | .permission_denials[]?
+            | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
+          {
+            echo "### 止められた操作 (修正)"
+            if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
+      - name: Report a stopped fix
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh pr comment "$PR" --body "工場の修正が止まりました (上限に当たったか、失敗したか、工場で直せない PR でした)。ログ: ${RUN_URL}
+
+          自動ではやり直しません。頼む内容を小さく分けて、もう一度 \`@braincase-factory\` で頼むか、人が直してください。"
+
+  # 直した後に、AI のレビューをもう一度動かす (factory-review.yml)
+  review:
+    needs: fix
+    if: needs.fix.result == 'success'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/factory-review.yml
+    with:
+      pr: ${{ needs.fix.outputs.pr }}
+      branch: ${{ needs.fix.outputs.branch }}
+      issue: ${{ needs.fix.outputs.issue }}
+    secrets: inherit

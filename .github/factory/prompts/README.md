@@ -1,11 +1,12 @@
 # 工場のエージェントへの指示
 
-工場のワークフロー (`.github/workflows/factory.yml`) が、エージェントに渡す指示である。ジョブごとに1つのファイルを置く。
+工場のワークフロー (`.github/workflows/factory*.yml`) が、エージェントに渡す指示である。ジョブごとに1つのファイルを置く。
 
 | ファイル | 使うジョブ | 渡し方 |
 |---|---|---|
 | [implement.md](implement.md) | `implement` (Issue を実装して PR を作る) | `--append-system-prompt-file` |
-| [review.md](review.md) | `review` (実装の PR をレビューし、コメントを書く) | `--append-system-prompt-file` |
+| [fix.md](fix.md) | `fix` (人が PR のコメントで頼んだことを直し、同じブランチに push する。`factory-fix.yml`) | `--append-system-prompt-file` |
+| [review.md](review.md) | `review` (工場の PR をレビューし、コメントを書く。`factory-review.yml`) | `--append-system-prompt-file` |
 
 ## 決まり
 
