@@ -134,7 +134,7 @@ jobs:
             --max-budget-usd 5
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
 
-      # 止められた操作 (許可のルールに当たらなかった道具) の名前とコマンドだけを、ログと実行のまとめに出す
+      # 止められた操作 (許可のルールに当たらなかった道具) と、プロセスの分離の外で動かしたコマンドの、名前とコマンドだけを、ログと実行のまとめに出す
       # 全部の出力 (show_full_output) は出さない。公開のリポジトリでは、ログは誰でも読めるため
       # まとめが作れなくても、工場の結果 (factory:review か factory:stopped) は変えない
       # エージェントの後の step は、作業の場所の Action (./.github/actions/...) を使わず、ここに直接書く。
@@ -150,9 +150,24 @@ jobs:
           denials=$(jq -r '(if type == "array" then .[] else . end)
             | select(.type? == "result") | .permission_denials[]?
             | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
+          # プロセスの分離 (bubblewrap) の外で動かしたコマンド (Bash の dangerouslyDisableSandbox)。成功か失敗かも出す (#63)
+          # 分離の外では、Edit の禁止から写した書き込みの禁止 (.github、.claude、.git/hooks、.git/info) が効かない
+          # execution file は、Agent SDK のメッセージをすべて並べたもの (claude-code-action の base-action/src/execution-file.ts)
+          unsandboxed=$(jq -r '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "user") | .message.content[]?
+                | select(type == "object" and .type? == "tool_result")
+                | {key: .tool_use_id, value: (.is_error // false)}] | from_entries) as $results
+            | $messages[] | select(.type? == "assistant") | .message.content[]?
+            | select(type == "object" and .type? == "tool_use" and .input.dangerouslyDisableSandbox? == true)
+            | . as $use
+            | (if ($results | has($use.id)) then (if $results[$use.id] then "失敗" else "成功" end) else "結果なし" end) as $outcome
+            | "- \($use.name) (\($outcome)): \(($use.input.command // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
           {
             echo "### 止められた操作 (実装)"
             if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
+            echo
+            echo "### プロセスの分離の外で動かしたコマンド (実装)"
+            if [ -n "$unsandboxed" ]; then echo "$unsandboxed"; else echo "なし"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # PR ができたら factory:review を付ける (人のレビューの途中)。できなかったら、止まったものとして扱う
