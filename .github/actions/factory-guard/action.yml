@@ -38,6 +38,10 @@ runs:
     # 生成の表示 (コミットの共作者の行、PR の本文の生成の行) を付けない
     # 共通の禁止: sudo、任意の通信、マージと承認、gh api (書き込みの道が広いため)、.github と .claude の下の編集
     # (.claude の下は、Edit の許可のルールを .claude/settings.json からも足せるので、書き換えさせない)
+    # .git の下も書き換えさせない (フックを書くと Action の git のラッパーが動かし、config を書くと push の先を変えられる。
+    # コミットと push は Action のラッパーが行うので、エージェントが .git の下を直接編集する用はない)
+    # .github、.claude、.git の禁止は、今いるディレクトリからの書き方と、作業の場所の絶対の場所の書き方の両方で書く
+    # (cd した後も、リポジトリの直下の .github と .claude を止めるため。禁止は許可より先に照らされ、許可で例外は作れない)
     - name: Write managed settings
       shell: bash
       env:
@@ -48,12 +52,16 @@ runs:
         # (Action の SHA で決まるので、実行時に探す) に置き換える。git のラッパーは Action が自分で足す道具
         # writer: CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 のとき、Claude Code は許可のモードを default に戻す (acceptEdits にならない)。
         #   そのため、作業の場所の中の編集を Edit のルールで許す (Edit のルールは、ファイルを書くほかの道具にも効く)
+        #   場所は絶対の場所 ({workspace}。//<作業の場所>/**) で書く。./** や何もなしの書き方は「今いるディレクトリ」からの場所で、
+        #   エージェントが cd app をした後は app/ の下だけを指し、リポジトリの直下 (Makefile、CLAUDE.md) を編集できなくなる (#56 の実行)
+        #   mix brain_case.* は、BrainCase の mix のタスク。エージェントが作ったタスクを自分で動かして確かめるため (2026-12-30 に人が決めた。
+        #   mix test で自分のコードはもう動かせるので、守りの面はほとんど変わらない)
         # reviewer: 読むことと PR へのコメントだけ。コードを動かす道具 (mix など) と編集は許さない
         case "$ROLE" in
           writer)
             ALLOW='[
               "Glob", "Grep", "LS", "Read",
-              "Edit(./**)",
+              "Edit(/{workspace}/**)",
               "mcp__github_comment__update_claude_comment",
               "Bash({action_scripts}/git-add.sh:*)",
               "Bash({action_scripts}/git-commit.sh:*)",
@@ -62,7 +70,7 @@ runs:
               "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
               "Bash(cd app)",
               "Bash(mix format:*)", "Bash(mix compile:*)", "Bash(mix test:*)",
-              "Bash(mix credo:*)", "Bash(mix hex.audit)",
+              "Bash(mix credo:*)", "Bash(mix hex.audit)", "Bash(mix brain_case.*)",
               "Bash(gh issue view:*)", "Bash(gh pr view:*)", "Bash(gh pr create:*)"
             ]'
             DENY='[]'
@@ -89,8 +97,14 @@ runs:
           echo "::error::Claude Code の Action の scripts が1つに決まらない: ${scripts[*]:-なし}"
           exit 1
         fi
+        # 作業の場所の絶対の場所。許可と禁止のルールでは、頭に / を足して //<作業の場所> の形で使う (//path が絶対の場所)
+        workspace="${GITHUB_WORKSPACE:?}"
+        case "$workspace" in
+          /*) ;;
+          *) echo "::error::作業の場所が絶対の場所ではない: ${workspace}"; exit 1 ;;
+        esac
         sudo mkdir -p /etc/claude-code
-        jq -n --arg s "${scripts[0]}" --argjson allow "$ALLOW" --argjson deny "$DENY" --argjson mcp "$MCP_SERVERS" '{
+        jq -n --arg s "${scripts[0]}" --arg w "$workspace" --argjson allow "$ALLOW" --argjson deny "$DENY" --argjson mcp "$MCP_SERVERS" '{
           allowManagedPermissionRulesOnly: true,
           allowManagedHooksOnly: true,
           allowManagedMcpServersOnly: true,
@@ -102,13 +116,17 @@ runs:
           permissions: {
             defaultMode: "acceptEdits",
             disableBypassPermissionsMode: "disable",
-            allow: [$allow[] | gsub("\\{action_scripts\\}"; $s)],
+            allow: [$allow[] | gsub("\\{action_scripts\\}"; $s) | gsub("\\{workspace\\}"; $w)],
             deny: ([
               "Bash(sudo:*)", "Bash(curl:*)", "Bash(wget:*)",
               "Bash(gh pr merge:*)", "Bash(gh pr review:*)", "Bash(gh api:*)",
               "WebFetch", "WebSearch",
               "Edit(.github/**)", "Write(.github/**)",
-              "Edit(.claude/**)", "Write(.claude/**)"
+              "Edit(.claude/**)", "Write(.claude/**)",
+              "Edit(.git/**)", "Write(.git/**)",
+              "Edit(/\($w)/.github/**)", "Write(/\($w)/.github/**)",
+              "Edit(/\($w)/.claude/**)", "Write(/\($w)/.claude/**)",
+              "Edit(/\($w)/.git/**)", "Write(/\($w)/.git/**)"
             ] + $deny)
           }
         }' | sudo tee /etc/claude-code/managed-settings.json > /dev/null
