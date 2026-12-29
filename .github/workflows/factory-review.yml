@@ -36,6 +36,12 @@ jobs:
     name: review
     runs-on: ubuntu-24.04
     environment: factory
+    # 同じ PR のレビューは、1つずつ順に動かす (取り消さない)。実装の後のレビューが終わる前に人が修正を頼むと、
+    # 実装と修正は別の順番待ちなので、2つのレビューが並んで動き、コメントの順番が前後するため
+    # (GitHub は、待っているものを1つまでしか持たない。3つ目が来ると、待っていたものは取り消され、新しいほうが動く)
+    concurrency:
+      group: factory-review-${{ inputs.pr }}
+      cancel-in-progress: false
     # 1回の実行の上限 (時間): ジョブは 20 分、Action の step は 15 分 (実行の上限の ADR のレビューの値)
     timeout-minutes: 20
     permissions:

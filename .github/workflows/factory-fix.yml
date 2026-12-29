@@ -81,7 +81,10 @@ jobs:
             echo "::error::PR のブランチの名前が正しくない"
             exit 1
           fi
-          if gh pr diff "$PR" --name-only | grep -q '^docs/policy/'; then
+          # 一覧をいったん変数に入れてから探す。パイプでつなぐと、grep -q が見つけた時点で終わり、gh が書く途中で
+          # 失敗して、pipefail でパイプ全体が失敗になる (if が「見つからなかった」と見なし、確かめをすり抜ける)
+          files=$(gh pr diff "$PR" --name-only)
+          if grep -q '^docs/policy/' <<< "$files"; then
             echo "::error::この PR は docs/policy/ を変えている。policy は人だけが変えるので、工場では直さない"
             exit 1
           fi
