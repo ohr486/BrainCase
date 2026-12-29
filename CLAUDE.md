@@ -79,7 +79,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
   - Elixir のプロジェクトを作ったら入れる: `mix format --check-formatted`、`mix compile --warnings-as-errors`、`mix credo --strict`、Dialyzer (解析の結果 (PLT) はキャッシュする)、`mix test --cover --warnings-as-errors` (`.github/workflows/elixir.yml`)。種類ごとにジョブを分け、`elixir / format`、`elixir / compile`、`elixir / lint (credo)`、`elixir / types (dialyzer)`、`elixir / test` の5つにする。人がこの5つを develop と main の必須のチェックに足し、Dependabot security updates を有効にした (2026-12-29。GitHub Actions の依存に効く)
     - 依存するライブラリの脆弱性: [依存の脆弱性の ADR](docs/adr/2026-12-29-dependency-vulnerabilities.md) のとおり。Dependabot の security updates と依存のグラフは Hex (mix) に対応していないので、CI の `elixir / audit` (`mix hex.audit`。Hex のセキュリティ勧告と取り下げ。PR、push、週に1回) で止め、Dependabot の version updates (`.github/dependabot.yml`、週に1回) で直接の依存を上げる。間接の依存は Dependabot が上げないので、週に1回の audit が落ちたら Issue が作られ、人かエージェントが `mix deps.update` の PR を出す。勧告や取り下げを無視するのは、品質ゲートを緩める変更 (理由を書き、PR で人が承認する)。`elixir / audit` も develop と main の必須のチェックに足す
   - 工場を初めて動かす前 (#2 の Step 3): develop と main で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)。2026-12-29 に入れた
-    - develop と main は、ruleset を2つに分けて守る (古い形のブランチ保護は外した)。`develop と main: 必須のチェック` は、PR を必須にし、上の必須のチェック9つ (出どころは GitHub Actions に限る) と、force push と削除の禁止を課す。誰も飛ばせない。`develop と main: 人の承認` は、人の承認を1つ必須にする (新しい push で前の承認は外れる)。管理者だけが、PR のときに飛ばせる
+    - develop と main は、ruleset を2つに分けて守る (古い形のブランチ保護は外した)。ruleset は [templates/rulesets/](templates/rulesets/README.md) の JSON を、人が GitHub の画面で読み込んで作る。`develop と main: 必須のチェック` は、PR を必須にし、上の必須のチェック9つ (出どころは GitHub Actions に限る) と、force push と削除の禁止を課す。誰も飛ばせない。`develop と main: 人の承認` は、人の承認を1つ必須にする (新しい push で前の承認は外れる)。管理者だけが、PR のときに飛ばせる
     - 分ける理由: ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まる。そのため、承認を飛ばしても、必須のチェックは飛ばせない (GitHub の文書で確かめた)
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしてある
     - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として承認を飛ばしてマージする。PR をマージするのは人で、エージェントはマージしない
@@ -106,6 +106,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
+| `templates/rulesets/` | develop と main を守る GitHub の ruleset (JSON。全チームに共通)。人が GitHub の画面で読み込む |
 
 ### 手元での作業 (docker compose と make)
 
