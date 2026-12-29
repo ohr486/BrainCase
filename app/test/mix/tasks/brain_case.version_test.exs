@@ -46,7 +46,8 @@ defmodule Mix.Tasks.BrainCase.VersionTest do
       assert_received {:mix_shell, :info, [usage]}
       assert usage =~ "mix brain_case.version"
       assert usage =~ "--help"
-      assert usage =~ "-h"
+      # "--help" の中にも "-h" があるので、説明の文で確かめる
+      assert usage =~ "(-h も同じ)"
       refute usage == BrainCase.version()
       refute_received {:mix_shell, :info, _}
     end
@@ -57,6 +58,7 @@ defmodule Mix.Tasks.BrainCase.VersionTest do
 
     assert_received {:mix_shell, :info, [usage]}
     assert usage =~ "mix brain_case.version --help"
+    refute_received {:mix_shell, :info, _}
   end
 
   test "@moduledoc に --help の使い方を書いてある" do
