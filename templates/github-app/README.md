@@ -86,7 +86,7 @@ App を作る人は、工場を動かすリポジトリの管理者にする。
 
 1. App の設定の画面の Install App で、自分のアカウント (または組織) の Install を押す
 2. Only select repositories を選び、工場を動かすリポジトリだけを選ぶ
-3. 入れた後に、App に付いた権限が「設定の値」のとおりかを、リポジトリの Settings → GitHub Apps → (App) → Configure で確かめる
+3. 入れた後に、App に付いた権限が「設定の値」のとおりかを、リポジトリの Settings → GitHub Apps → (App) → Configure で確かめる。インストールの画面では、Contents の権限は「code」と表示される (「Read access to metadata」「Read and write access to code, issues, and pull requests」のように出る)
 
 ### 4. 記録する
 
