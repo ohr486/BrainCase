@@ -26,6 +26,7 @@ defmodule Mix.Tasks.BrainCase.CheckIssue do
   alias BrainCase.IssueCheck.Comment
   alias BrainCase.IssueCheck.Event
   alias BrainCase.IssueCheck.Template
+  alias BrainCase.IssueEventTask
 
   # yaml_elixir (yamerl) のアプリケーションを動かしてから読む
   @requirements ["app.start"]
@@ -36,39 +37,20 @@ defmodule Mix.Tasks.BrainCase.CheckIssue do
 
   @impl Mix.Task
   def run(args) do
-    opts = parse_args!(args)
+    opts = IssueEventTask.parse_args!(args, @switches, @usage)
 
-    issue = opts[:event] |> read!() |> Event.parse() |> ok!()
+    issue =
+      opts[:event] |> IssueEventTask.read_event!() |> Event.parse() |> IssueEventTask.ok!()
 
     templates =
-      opts |> Keyword.get(:templates, @default_templates) |> Template.load_dir() |> ok!()
+      opts
+      |> Keyword.get(:templates, @default_templates)
+      |> Template.load_dir()
+      |> IssueEventTask.ok!()
 
     result = issue |> IssueCheck.check(templates) |> to_output()
-    File.write!(opts[:output], JSON.encode!(result))
-    Mix.shell().info("issue check: #{result["status"]}")
+    IssueEventTask.write_result!(opts[:output], result, "issue check")
   end
-
-  defp parse_args!(args) do
-    case OptionParser.parse(args, strict: @switches) do
-      {opts, [], []} ->
-        if opts[:event] && opts[:output],
-          do: opts,
-          else: Mix.raise("--event と --output が要る。使い方: #{@usage}")
-
-      {_opts, _rest, invalid} ->
-        Mix.raise("知らない引数がある (#{inspect(invalid)})。使い方: #{@usage}")
-    end
-  end
-
-  defp read!(path) do
-    case File.read(path) do
-      {:ok, json} -> json
-      {:error, reason} -> Mix.raise("#{path}: イベントのファイルを読めない (#{:file.format_error(reason)})")
-    end
-  end
-
-  defp ok!({:ok, value}), do: value
-  defp ok!({:error, message}), do: Mix.raise(message)
 
   defp to_output({:skipped, reason}), do: %{"status" => "skipped", "reason" => reason}
 
