@@ -167,7 +167,10 @@ jobs:
       # - ふつうのファイルで、リンク (シンボリックリンクとハードリンク) ではない (リンクにすると、作業の場所の外のファイルを本文に載せられるため)
       # - 空ではなく、GitHub の本文の上限 (65536 文字) を超えない
       # - PR とつないだ Issue の Closes が残っている (消えると、マージしても Issue が閉じず、factory:done も付かないため)
-      # 確かめに通らなければ、書き換えずに PR に知らせる。この step が失敗しても、修正とレビューは止めない
+      #   受けつけるのは、工場の指示 (implement.md、fix.md) の形の `<つなぐ言葉> #番号` だけ (つなぐ言葉は close、fix、resolve と
+      #   その変化形。大文字と小文字は区別しない)。GitHub がつなぐほかの形 (`owner/repo#番号`、Issue の URL) は受けつけず、
+      #   書き換えずに止める (安全な側に倒す)
+      # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
       - name: Update the pull request body
         if: success()
         continue-on-error: true
@@ -176,6 +179,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
           ISSUE: ${{ steps.pr.outputs.issue }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           dir="$GITHUB_WORKSPACE/.factory"
@@ -201,7 +205,14 @@ jobs:
           コードの修正は push してあります。本文は、人が直すか、もう一度 \`@braincase-factory\` で頼んでください。"
             exit 0
           fi
-          gh pr edit "$PR" --body-file "$file" > /dev/null
+          # 書き換えに失敗したら知らせる (知らせないと、エージェントの進み具合のコメントを見た人が、本文が直ったと思う)
+          if ! gh pr edit "$PR" --body-file "$file" > /dev/null; then
+            echo "::warning::PR の本文の書き換えに失敗した"
+            gh pr comment "$PR" --body "工場は PR の本文を書き換えようとしましたが、失敗しました。ログ: ${RUN_URL}
+
+          コードの修正は push してあります。本文は、人が直すか、もう一度 \`@braincase-factory\` で頼んでください。"
+            exit 0
+          fi
           echo "### PR の本文を書き換えた" >> "$GITHUB_STEP_SUMMARY"
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
