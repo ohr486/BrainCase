@@ -80,12 +80,12 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
     - 依存するライブラリの脆弱性: [依存の脆弱性の ADR](docs/adr/2026-12-29-dependency-vulnerabilities.md) のとおり。Dependabot の security updates と依存のグラフは Hex (mix) に対応していないので、CI の `elixir / audit` (`mix hex.audit`。Hex のセキュリティ勧告と取り下げ。PR、push、週に1回) で止め、Dependabot の version updates (`.github/dependabot.yml`、週に1回) で直接の依存を上げる。間接の依存は Dependabot が上げないので、週に1回の audit が落ちたら Issue が作られ、人かエージェントが `mix deps.update` の PR を出す。勧告や取り下げを無視するのは、品質ゲートを緩める変更 (理由を書き、PR で人が承認する)。`elixir / audit` も develop と main の必須のチェックに足す
   - 工場を初めて動かす前 (#2 の Step 3): develop と main で、人の承認を1つ必須にする (main はリリースの PR だけが入るが、承認やチェックを飛ばして入れる穴を残さないため、develop とそろえる)。2026-12-29 に入れた
     - develop と main は、ruleset を2つに分けて守る (古い形のブランチ保護は外した)。ruleset は [templates/rulesets/](templates/rulesets/README.md) の JSON を、人が gh (REST API) か GitHub の画面で入れる。`develop と main: 必須のチェック` は、PR を必須にし、上の必須のチェック9つ (出どころは GitHub Actions に限る) と、force push と削除の禁止を課す。誰も飛ばせない。`develop と main: 人の承認` は、人の承認を1つ必須にする (新しい push で前の承認は外れる)。管理者だけが、PR のときに飛ばせる
-    - 分ける理由: ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まる。そのため、承認を飛ばしても、必須のチェックは飛ばせない (GitHub の文書で確かめた)
+    - 分ける理由: ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まる。そのため、承認を飛ばしても、必須のチェックは飛ばせない。GitHub の文書には直接の記述がないため、入れた後に確かめた: 必須のチェックが落ちた試しの PR (#29) は、管理者でもマージできなかった。API の `current_user_can_bypass` も、管理者が飛ばせるのは `人の承認` の PR のときだけで、`必須のチェック` は飛ばせないと示した
     - 承認は人のものに限る: AI のレビューはコメントだけにして承認を出さない。GitHub Actions に PR の作成と承認を許すリポジトリの設定は、無効にしてある
     - 人が1人の間は、人が出した PR を、必須のチェックが通ったことを確かめてから、管理者として承認を飛ばしてマージする。PR をマージするのは人で、エージェントはマージしない
     - プロジェクトの `.claude/settings.json` で、エージェントに次を禁止する。工場のワークフローでも、エージェントに許す道具から同じ操作を外す
       - `gh pr merge`
-      - マージを呼ぶ `gh api` (`merge` か `Merge` を含むもの)。読むだけの呼び出しも止まるので、マージできるかは `gh pr view --json mergeStateStatus` で見る
+      - マージを呼ぶ `gh api` (`merge` か `Merge` を含むもの)。読むだけの呼び出しや、本文に merge を含む書き込み (コメントなど) も止まる。マージできるかは `gh pr view --json mergeStateStatus` で見る
       - `gh pr review` と、承認を出す `gh api` (`APPROVE` を含むもの)。エージェントのレビューの意見は `gh pr comment` で書く
     - この禁止は、Claude Code がコマンドの文字列で照らすだけで、別の形で呼べば抜けられる (Claude Code の文書が、歯止めにならないと書いている)。歯止めは ruleset で、道具の制限は補助である
   - 組織の内部の情報のチェックは、照らし合わせる言葉の一覧を公開リポジトリに置かない形で、仕組みを別に考える

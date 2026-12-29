@@ -6,7 +6,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 ## ファイル
 
-ruleset を2つに分ける。ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まるため、承認を飛ばしても、必須のチェックは飛ばせない。
+ruleset を2つに分ける。ruleset のルールは合わさって効き、飛ばせる人は ruleset ごとに決まるため、承認を飛ばしても、必須のチェックは飛ばせない (BrainCase で、必須のチェックが落ちた PR を管理者がマージできないことを確かめた。#29)。
 
 | ファイル | 守ること | 飛ばせる人 |
 |---|---|---|
@@ -14,8 +14,7 @@ ruleset を2つに分ける。ruleset のルールは合わさって効き、飛
 | [human-approval.json](human-approval.json) | 人の承認を1つ必須にする。新しい push で前の承認は外れる | 管理者だけ。PR のときだけ飛ばせる (人が1人の間に、人が出した PR をマージするため) |
 
 - 必須のチェックの一覧 (`required_status_checks`) は、BrainCase のもの。ほかのチームは、読み込む前に自分のチームのチェックの名前に差し替える。`integration_id` の 15368 は GitHub Actions を表し、どのリポジトリでも同じ
-- `human-approval.json` は、どのチームもそのまま使う
-- 管理者 (`RepositoryRole` の 5) が飛ばせるのは、人が1人の間だけの例外である。人が2人以上になったら、`bypass_actors` を空にする
+- `human-approval.json` の `bypass_actors` (管理者。`RepositoryRole` の 5) は、人が1人のチームのための例外である。人が1人のチームはそのまま使う。人が2人以上のチームは、読み込む前に `bypass_actors` を空にする (ほかの人が承認する)
 
 ## 入れ方
 
@@ -33,6 +32,9 @@ gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/human-
 # 作られた ruleset を確かめる (名前、対象のブランチ、ルール、飛ばせる人)
 gh api repos/OWNER/REPO/rulesets --jq '.[] | "\(.id) \(.name) \(.enforcement)"'
 gh api repos/OWNER/REPO/rulesets/<id>
+
+# 自分 (管理者) が飛ばせるかを確かめる。required-checks は never、human-approval は pull_requests_only (bypass_actors を空にしたなら never) になる
+gh api repos/OWNER/REPO/rulesets/<id> --jq '"\(.name): \(.current_user_can_bypass)"'
 
 # 古い形のブランチ保護があれば外す (ruleset を作った後に)
 gh api --method DELETE repos/OWNER/REPO/branches/develop/protection
