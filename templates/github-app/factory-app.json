@@ -1,0 +1,18 @@
+{
+  "name": "REPO-factory",
+  "url": "https://github.com/OWNER/REPO",
+  "description": "工場のエージェントが GitHub で名乗る App (Issue から PR を作る)",
+  "hook_attributes": {
+    "url": "https://github.com/OWNER/REPO",
+    "active": false
+  },
+  "public": false,
+  "request_oauth_on_install": false,
+  "default_permissions": {
+    "contents": "write",
+    "issues": "write",
+    "pull_requests": "write",
+    "metadata": "read"
+  },
+  "default_events": []
+}

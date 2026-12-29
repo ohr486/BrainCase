@@ -1,0 +1,73 @@
+# 手元での操作は、この Makefile から行う (`make help` で一覧)。
+# Elixir や iex を手元で直接動かさず、docker compose (compose.yaml) のコンテナの中で動かす。
+# 文書のチェックも、CI (.github/workflows/ci.yml) と同じ版の道具をコンテナで動かす。
+
+COMPOSE := docker compose
+RUN     := $(COMPOSE) run --rm app
+
+# 文書のチェックに使う道具の版 (ci.yml とそろえる)
+MARKDOWNLINT_IMAGE := davidanson/markdownlint-cli2:v0.24.2
+LYCHEE_IMAGE       := lycheeverse/lychee:0.24.2
+GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
+DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
+
+.DEFAULT_GOAL := help
+.PHONY: help setup build deps iex shell compile format test version audit check docs-check docs-lint links links-external secrets clean
+
+help: ## 操作の一覧を出す
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
+
+# アプリ (app/)
+
+setup: build deps ## 最初に一度だけ動かす (コンテナを作り、依存を入れる)
+
+build: ## コンテナのイメージを作る (app/Dockerfile を変えたら動かす)
+	$(COMPOSE) build
+
+deps: ## 依存を入れる (mix.lock のとおり)
+	$(RUN) mix deps.get
+
+iex: ## iex を開く (iex -S mix)
+	$(RUN) iex -S mix
+
+shell: ## コンテナの中のシェルを開く
+	$(RUN) bash
+
+compile: ## コンパイルする (警告はエラー)
+	$(RUN) mix compile --warnings-as-errors
+
+format: ## コードの書式を直す
+	$(RUN) mix format
+
+test: ## テストを動かす (テストのコードの警告もエラー)
+	$(RUN) mix test --warnings-as-errors
+
+version: ## BrainCase の版を出す (mix brain_case.version。使い方は mix brain_case.version --help)
+	$(RUN) mix brain_case.version
+
+audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存を調べる
+	$(RUN) mix hex.audit
+
+check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、依存の脆弱性、テストとカバレッジ)
+	$(RUN) mix check
+
+# 文書と秘密の情報 (ci.yml と同じもの)
+
+docs-check: docs-lint links secrets ## 文書のチェックをまとめて動かす (外のリンクは除く)
+
+docs-lint: ## Markdown の書式を確かめる
+	docker run --rm -v "$(CURDIR)":/workdir $(MARKDOWNLINT_IMAGE)
+
+links: ## リポジトリの中のリンクを確かめる
+	$(DOCKER_RUN_REPO) $(LYCHEE_IMAGE) --no-progress --root-dir /repo --offline './**/*.md'
+
+links-external: ## 外のサイトへのリンクを確かめる
+	$(DOCKER_RUN_REPO) $(LYCHEE_IMAGE) --no-progress --scheme https --scheme http './**/*.md'
+
+secrets: ## 秘密の情報を探す (履歴すべて)
+	$(DOCKER_RUN_REPO) $(GITLEAKS_IMAGE) git --redact --no-banner --exit-code 1 .
+
+# 片付け
+
+clean: ## コンテナと、依存とビルドの結果のボリュームを消す (次は make setup から)
+	$(COMPOSE) down --volumes --remove-orphans

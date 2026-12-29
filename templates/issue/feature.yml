@@ -1,0 +1,74 @@
+name: 課題 (機能の追加や改善)
+description: 機能を足す、または良くする課題。作るべきかをデータで確かめたいときは「仮説の検証」を使う
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景と課題
+      description: なぜ必要か。誰が何に困っているか
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: やること
+      description: 何を変えるか
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受け入れ条件
+      description: できあがりを確かめる条件。チェックリストで書く
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: definition-of-done
+    attributes:
+      label: 完了の定義
+      description: 共通の項目を入れてある。課題ごとに足してよい
+      value: |
+        - [ ] 受け入れ条件をすべて満たした
+        - [ ] テストを足すか直し、CI が通った (文書だけの変更なら、リンク切れのチェックが通った)
+        - [ ] 関係する文書 (docs/、CLAUDE.md) を更新した
+        - [ ] 新しい言葉が出てきたら、用語集に足した。意味の違う使い方を見つけたら、直した (意味を変える直しは人に確かめた)
+        - [ ] ADR に当たる判断があれば、ADR を書いた
+        - [ ] Issue や PR で決めた判断を、閉じる前に文書に移した
+        - [ ] 高リスクに当たる場合は、人がレビューした
+    validations:
+      required: true
+  - type: dropdown
+    id: high-risk
+    attributes:
+      label: 高リスクに当たるか
+      description: constraints.md の高リスクの定義から選ぶ (いくつ選んでもよい)。迷ったら当たるものを選ぶ。「当たらない」は、ほかの項目と一緒に選ばない
+      multiple: true
+      options:
+        - 当たらない
+        - 認証、認可、権限
+        - 個人情報やユーザーのデータの扱い
+        - 課金や決済
+        - 本番のインフラや設定、シークレットの扱い
+        - データベースのマイグレーション (データを消すもの、戻せなくなるもの)
+        - セキュリティに関係するもの
+        - チームが足した高リスクの項目
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: 確かめ方
+      description: 効果をどのデータや指標で確かめるか
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: やらないこと
+      description: この課題の範囲の外
+  - type: textarea
+    id: references
+    attributes:
+      label: 関係する文書
+      description: policy、ADR、ほかの Issue (元になった仮説の検証など) へのリンク

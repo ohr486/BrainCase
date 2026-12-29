@@ -1,0 +1,52 @@
+[
+  {
+    "name": "type:feature",
+    "color": "0E8A16",
+    "description": "課題 (機能の追加や改善)"
+  },
+  {
+    "name": "type:bug",
+    "color": "D73A4A",
+    "description": "不具合"
+  },
+  {
+    "name": "type:hypothesis",
+    "color": "5319E7",
+    "description": "仮説の検証"
+  },
+  {
+    "name": "type:task",
+    "color": "C5DEF5",
+    "description": "作業 (調査、管理、聞き取りなど)"
+  },
+  {
+    "name": "needs:template",
+    "color": "d93f0b",
+    "description": "Issue テンプレートの見出しか必須の欄が欠けている (仕組みが付け外しする)"
+  },
+  {
+    "name": "needs:checklist",
+    "color": "FBCA04",
+    "description": "閉じたときに、埋めていないチェックボックスが残っている。埋めて閉じ直すと外れる"
+  },
+  {
+    "name": "factory:ready",
+    "color": "0E8A16",
+    "description": "エージェントが実装を始めてよい印。人だけが、中身を確かめてから付ける"
+  },
+  {
+    "name": "factory:review",
+    "color": "FBCA04",
+    "description": "工場が PR を作り、レビューの途中"
+  },
+  {
+    "name": "factory:done",
+    "color": "5319E7",
+    "description": "工場の PR がマージされた Issue。工場のワークフローが付ける"
+  },
+  {
+    "name": "factory:stopped",
+    "color": "D93F0B",
+    "description": "工場の実行が上限に当たったか、失敗した Issue。工場のワークフローが付ける"
+  }
+]

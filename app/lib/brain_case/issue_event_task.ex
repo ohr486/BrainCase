@@ -1,0 +1,58 @@
+defmodule BrainCase.IssueEventTask do
+  @moduledoc """
+  GitHub の issues のイベントを読む mix のタスクに共通の処理。
+
+  `mix brain_case.check_issue` と `mix brain_case.check_checklist` が使う。引数の読み取り、
+  イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
+  片方だけを直してずれないようにする。
+
+  どの関数も、誤りは `Mix.raise/1` で知らせる (mix のタスクを失敗で終わらせる)。
+
+  mix のタスクからだけ呼ぶ。Mix に頼るので、mix のタスクの外 (リリースした後の実行など) からは呼ばない。
+  判定の処理 (`BrainCase.IssueCheck`、`BrainCase.IssueChecklist`) は Mix に頼らず、結果を値で返す。
+  このモジュールの置き場所は、ソフトウェアアーキテクチャの方針 (#49) を決めるときに見直す。
+  """
+
+  @doc """
+  引数を読む。`switches` には `event: :string` と `output: :string` を含める。
+
+  知らない引数があるか、`--event` か `--output` がないときは、`usage` を添えて止める。
+  """
+  @spec parse_args!([String.t()], keyword(), String.t()) :: keyword()
+  def parse_args!(args, switches, usage) do
+    case OptionParser.parse(args, strict: switches) do
+      {opts, [], []} ->
+        if opts[:event] && opts[:output],
+          do: opts,
+          else: Mix.raise("--event と --output が要る。使い方: #{usage}")
+
+      {_opts, _rest, invalid} ->
+        Mix.raise("知らない引数がある (#{inspect(invalid)})。使い方: #{usage}")
+    end
+  end
+
+  @doc "イベントのファイルを読む。読めないときは止める。"
+  @spec read_event!(Path.t()) :: String.t()
+  def read_event!(path) do
+    case File.read(path) do
+      {:ok, json} -> json
+      {:error, reason} -> Mix.raise("#{path}: イベントのファイルを読めない (#{:file.format_error(reason)})")
+    end
+  end
+
+  @doc "`{:ok, value}` なら `value` を返し、`{:error, message}` なら `message` で止める。"
+  @spec ok!({:ok, value} | {:error, String.t()}) :: value when value: term()
+  def ok!({:ok, value}), do: value
+  def ok!({:error, message}), do: Mix.raise(message)
+
+  @doc """
+  結果を JSON で `path` に書き、`"<name>: <status>"` を Mix のシェルに出す。
+
+  `result` は `"status"` を持つマップ。
+  """
+  @spec write_result!(Path.t(), %{required(String.t()) => term()}, String.t()) :: :ok
+  def write_result!(path, %{"status" => status} = result, name) do
+    File.write!(path, JSON.encode!(result))
+    Mix.shell().info("#{name}: #{status}")
+  end
+end

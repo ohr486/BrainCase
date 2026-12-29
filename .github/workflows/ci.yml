@@ -1,0 +1,102 @@
+# 最小の CI (docs/policy/quality.md の品質ゲートのうち、文書の検査と秘密の情報)
+# このファイルの変更は人がレビューする (constraints.md の A-2)。チェックを外す、緩める変更は quality.md の「品質ゲートを緩める変更」
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  schedule:
+    # 外のリンクは、変更がなくても切れるので、週に1回確かめる (月曜 9:00 JST)
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 取り消すのは、同じ PR の古い実行だけにする。develop と main の push と週1回の実行は、どのコミットの結果も残す
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# elixir.yml と違い、変えたファイルでジョブを絞らない (どの PR でもすべて動かす。#47)
+# - gitleaks: 秘密の情報は、どのファイルにも入りうる
+# - links (internal): Markdown でないファイルの名前を変えたり消したりしても、文書からのリンクが切れる
+# - markdownlint と links (external): どれも 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
+jobs:
+  markdownlint:
+    name: markdownlint
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 設定は .markdownlint-cli2.jsonc
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0 (markdownlint-cli2 0.24.2)
+
+  links-internal:
+    # リポジトリの中のリンク (ファイルと見出し)。外に出ないので、結果が外のサイトに左右されない
+    name: links (internal)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 設定は lychee.toml
+      # lychee-action は lychee の本体をチェックサムで確かめずに入れる。Action 自体はハッシュで固定し、本体の版も固定して受け入れる
+      #   (本体を自分で入れて確かめる手間に見合う危険は、今は小さいと判断した。権限は読み取りだけで、渡すのは外のリンクのジョブの GITHUB_TOKEN (読み取りだけ) に限る)
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --no-progress --root-dir ${{ github.workspace }} --offline './**/*.md'
+          jobSummary: true
+
+  links-external:
+    # 外のサイトへのリンク。外のサイトの一時的な失敗でも落ちるので、必須のチェックにはしない
+    name: links (external)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --no-progress --scheme https --scheme http './**/*.md'
+          jobSummary: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  gitleaks:
+    # 秘密の情報のスキャン。履歴をすべて見る
+    # 公式の Action は organization のリポジトリではライセンスキーが要るため、本体 (MIT) を動かす
+    name: gitleaks
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # gitleaks_8.30.1_checksums.txt の linux_x64 の値
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: Run gitleaks
+        # 見つけた値はログに出さない (--redact)。許可リストに足すときは quality.md の「品質ゲートを緩める変更」
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .'

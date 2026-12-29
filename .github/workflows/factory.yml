@@ -1,0 +1,228 @@
+# 工場 (L1): 人が factory:ready を付けた Issue を、エージェント (Claude Code の公式の Action) が実装し、作業ブランチに push して PR を作る
+# 決めたこと:
+#   - 実行基盤 (GitHub Actions、専用の GitHub App、サブスクリプションのトークン): docs/adr/2026-12-28-execution-platform.md
+#   - 1回の実行の上限 (ターン数、予算、時間): docs/adr/2026-12-29-run-limits.md
+#   - 道具の安全 (managed settings、認証の情報の消去、sudo と Docker を外す): docs/adr/2026-12-29-tool-safety.md
+#   - GitHub App の作り方: templates/github-app/README.md
+#   - Issue と PR の状態と、ラベルの遷移: docs/spec/factory-states.md (遷移を変えるときは、この文書も直す)
+# このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+#
+# 初めて動かす前にそろえるもの (docs/adr/2026-12-28-execution-platform.md の「結果」):
+#   - 月あたりのコストの上限と、超えないようにする仕組み (サブスクリプションの usage credits などを使わない設定)
+#   - 環境 factory のシークレット CLAUDE_CODE_OAUTH_TOKEN (人が claude setup-token で作って置く)
+#   - リポジトリの Actions の設定 (使ってよい Action と、SHA の固定の必須。人が入れる)
+#   - そろったら、人がリポジトリの変数 FACTORY_ENABLED を "true" にする (それまでは動かない)
+name: Factory
+
+on:
+  issues:
+    types: [labeled]
+
+# GITHUB_TOKEN は、失敗を Issue に知らせるためだけに使う。コードの書き込みは App のトークンで行う
+permissions:
+  contents: read
+
+jobs:
+  implement:
+    name: implement
+    # factory:ready を付けたのが人 (App やボットではない) のときだけ動く。書き込み権限は Action が確かめる
+    # リポジトリの変数 FACTORY_ENABLED が "true" のときだけ動く (人が工場を止めるスイッチ。月の上限に近づいたときなどに外す)
+    # 環境の変数はジョブの if では読めないので、リポジトリの変数にする
+    if: vars.FACTORY_ENABLED == 'true' && github.event.label.name == 'factory:ready' && github.event.sender.type == 'User'
+    # 同じ Issue で同時に2つ実装しない (後から付け直したラベルは、前の実装が終わるのを待つ)
+    # queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる (既定の single は、待ちを1つだけ残して古い待ちを取り消す)
+    # 前の実行のレビューのジョブは待たないので、次の実装が、前のレビューと同時に動くことがある
+    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    # ワークフローではなくジョブに付ける: ワークフローに付けると、ほかのラベル (工場が付ける factory:review など) で起動して
+    # 条件で飛ばされる実行も同じ順番待ちに入り、人が付けた factory:ready の待っている実行を取り消してしまう (#61 の試しで見つけた)
+    concurrency:
+      group: factory-${{ github.event.issue.number }}
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    # 環境 factory のシークレットは、develop で動くこのジョブにだけ渡る (templates/github-app/README.md)
+    environment: factory
+    # 1回の実行の上限 (時間): ジョブは 60 分。Action の step の 45 分に、知らせる step の余裕を足した値
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+      # PR ができたかを確かめるため (工場の PR は App のトークンで作る)
+      pull-requests: read
+    outputs:
+      # レビューのジョブに渡す (PR の番号と、作業ブランチ)
+      pr: ${{ steps.pr.outputs.pr }}
+      branch: ${{ steps.agent.outputs.branch_name }}
+    env:
+      # エージェントが起こすプロセスの環境から、AI への認証の情報を消す (道具の安全の ADR)
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+      # Claude Code とプラグインの自動の更新を止める (版は Action の SHA で決まる)
+      DISABLE_AUTOUPDATER: "1"
+      MIX_ENV: test
+    steps:
+      # factory:ready を外す (この実行で使った印。もう一度動かすときは、人が付け直すだけで済む)
+      # 前の実行の factory:stopped、factory:review、factory:done も外す (やり直したときに、前の状態が残らないように。
+      # factory:done は、マージの後に Issue が開き直されて、やり直す場合に残っている)
+      # 付いていないラベルは外さない (順番待ちの間に、人が外していることがある)
+      # ラベルの付け替えは、エージェントではなく、ワークフローの決まった step で行う
+      # GITHUB_TOKEN の操作なので、ラベルを外してもワークフローは起動しない
+      - name: Mark the issue as taken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          labels=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | join(",")')
+          for label in factory:ready factory:stopped factory:review factory:done; do
+            case ",${labels}," in
+              *",${label},"*) gh issue edit "$ISSUE" --remove-label "$label" ;;
+            esac
+          done
+
+      - name: 工場の App のトークンを作る
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+
+      # エージェントは Docker を使わず、CI と同じく mix を直接動かす (手元の make は Docker を使う)
+      # キャッシュは読むだけにする (develop で保存したキャッシュは PR の CI からも読まれるので、
+      # エージェントが書き換えた依存やビルドの結果を保存させない)
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # エージェントへの指示を、作業の場所の外に写す (.github/factory/prompts/README.md の「守り」)
+      - name: Copy the agent prompt
+        run: cp .github/factory/prompts/implement.md "$RUNNER_TEMP/factory-prompt.md"
+
+      # 守り (プロセスの分離、道具の許可リスト、sudo と Docker を外す)。.github/actions/factory-guard
+      # このジョブは develop を取り出しているので、守りの Action も develop のものを使う
+      # 許可のルールは、守りの Action の中に役目ごとに置く (writer は実装と修正のジョブで共通)
+      - name: Guard the agent
+        uses: ./.github/actions/factory-guard
+        with:
+          role: writer
+
+      - name: Run the agent
+        id: agent
+        # 1回の実行の上限 (時間): 45 分
+        timeout-minutes: 45
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: factory:ready
+          # コミットの作り手を、工場の App にそろえる (既定は claude[bot])
+          bot_name: braincase-factory[bot]
+          bot_id: "375055111"
+          # auto モードにしない (許可のルールにないコマンドは止める)
+          settings: '{"permissions":{"defaultMode":"acceptEdits"}}'
+          # 1回の実行の上限 (ターン数、予算。予算は Claude Code の見積もり)
+          # モデルは Opus (2026-12-29 に人が決めた。変えるときは、実行の上限の ADR の値も見直す)
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 50
+            --max-budget-usd 5
+            --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
+
+      # 止められた操作 (許可のルールに当たらなかった道具) と、プロセスの分離の外で動かしたコマンドの、名前とコマンドだけを、ログと実行のまとめに出す
+      # 全部の出力 (show_full_output) は出さない。公開のリポジトリでは、ログは誰でも読めるため
+      # まとめが作れなくても、工場の結果 (factory:review か factory:stopped) は変えない
+      # エージェントの後の step は、作業の場所の Action (./.github/actions/...) を使わず、ここに直接書く。
+      # エージェントは mix test などで自分の書いたコードを動かせるので、作業の場所のファイルを書き換えられる
+      # (ワークフローの step は、ジョブの初めに読み込まれるので書き換えられない)。レビューのジョブも同じ形にする
+      - name: Summarize permission denials
+        if: always() && steps.agent.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          denials=$(jq -r '(if type == "array" then .[] else . end)
+            | select(.type? == "result") | .permission_denials[]?
+            | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | gsub("\n"; " ⏎ ") | .[0:200])"' "$EXECUTION_FILE")
+          # プロセスの分離 (bubblewrap) の外で動かしたコマンド (Bash の dangerouslyDisableSandbox)。結果がエラーだったかも出す (#63)
+          # エラーかは tool_result の is_error だけで見る (終了コードが 0 でないときに付くかは確かめていないので、成功と失敗とは書かない)
+          # 拾うのは、コマンドごとに分離の外へ出たものだけである。分離そのものが効いていない (bubblewrap が入らなかったなど) ときは、
+          # すべてのコマンドが印なしで分離の外で動き、この一覧は「なし」になる (分離が効かないときに止めるのは #63 の後の段)
+          # 改行は ⏎ に置き換えて1行にする (まとめは Markdown で表示されるので、コマンドの中身で偽の見出しや一覧を描かせない。上の一覧も同じ)
+          # 分離の外では、Edit の禁止から写した書き込みの禁止 (.github、.claude、.git/hooks、.git/info) が効かない
+          # execution file は、Agent SDK のメッセージをすべて並べたもの (claude-code-action の base-action/src/execution-file.ts)
+          unsandboxed=$(jq -r '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "user") | .message.content[]?
+                | select(type == "object" and .type? == "tool_result")
+                | {key: .tool_use_id, value: (.is_error // false)}] | from_entries) as $results
+            | $messages[] | select(.type? == "assistant") | .message.content[]?
+            | select(type == "object" and .type? == "tool_use" and .input.dangerouslyDisableSandbox? == true)
+            | . as $use
+            | (if ($results | has($use.id)) then (if $results[$use.id] then "エラー" else "エラーなし" end) else "結果なし" end) as $outcome
+            | "- \($use.name) (\($outcome)): \(($use.input.command // "") | tostring | gsub("\n"; " ⏎ ") | .[0:200])"' "$EXECUTION_FILE")
+          {
+            echo "### 止められた操作 (実装)"
+            if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
+            echo
+            echo "### プロセスの分離の外で動かしたコマンド (実装)"
+            if [ -n "$unsandboxed" ]; then echo "$unsandboxed"; else echo "なし"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # PR ができたら factory:review を付ける (人のレビューの途中)。できなかったら、止まったものとして扱う
+      # factory:done は、PR がマージされたときに factory-merged.yml が付ける (AI のレビューは助言なので、状態を止めない)
+      - name: Mark the issue as in review
+        id: pr
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          BRANCH: ${{ steps.agent.outputs.branch_name }}
+        run: |
+          set -euo pipefail
+          # ブランチ名が空のまま探すと、絞り込みにならず、ほかの PR を見つけてしまう
+          if [ -z "$BRANCH" ]; then
+            echo "::error::工場の実行は終わったが、作業ブランチがない (PR ができていない)"
+            exit 1
+          fi
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "::error::工場の実行は終わったが、PR ができていない (ブランチ: ${BRANCH})"
+            exit 1
+          fi
+          gh issue edit "$ISSUE" --add-label factory:review
+          echo "pr=${pr}" >> "$GITHUB_OUTPUT"
+
+      # 上限に当たったか失敗したら、factory:stopped を付けて Issue に知らせる (自動ではやり直さない。実行の上限の ADR)
+      - name: Report a stopped run
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue edit "$ISSUE" --add-label factory:stopped
+          gh issue comment "$ISSUE" --body "工場の実行が止まりました (上限に当たったか、失敗したか、PR ができませんでした)。ログ: ${RUN_URL}
+
+          自動ではやり直しません。Issue を分けるか、上限を見直すかを決めて、もう一度 \`factory:ready\` を付けてください。"
+
+  # AI のレビュー (factory-review.yml)。実装のジョブが成功して PR ができたときだけ呼ぶ
+  review:
+    needs: implement
+    if: needs.implement.result == 'success' && needs.implement.outputs.pr != ''
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/factory-review.yml
+    with:
+      pr: ${{ needs.implement.outputs.pr }}
+      branch: ${{ needs.implement.outputs.branch }}
+      issue: ${{ github.event.issue.number }}
+    secrets: inherit

@@ -1,0 +1,25 @@
+# lychee の設定 (リンク切れのチェック。docs/policy/quality.md の品質ゲート)
+# 除外を足す変更は、品質ゲートを緩める変更として扱う (除外する理由を書き、PR で人が承認する)
+
+# 見出しへのリンク (#...) も確かめる
+include_fragments = "full"
+
+# .github/ の下の Markdown (PR テンプレートなど) も確かめる
+hidden = true
+
+# 外のライブラリと、ビルドの結果 (mix deps.get と mix compile が作る。git には入らない) は見ない
+exclude_path = ["app/deps", "app/_build"]
+
+# 外のサイトの一時的な失敗で落ちにくくする
+max_retries = 3
+timeout = 30
+
+# 除外は、当たっている URL の1件ずつに絞る (サイト全体を外さない)
+exclude = [
+  # 自動のアクセスを 403 で断るサイト (2026-12-28 に確かめた)
+  '^https://discussions\.unity\.com/t/released-bezi-ai-powered-game-development-assistant-for-unity/1708451$',
+  # GitHub のランナーからのアクセスを 403 で断るサイト (手元からは通った。2026-12-28 に確かめた)
+  '^https://gamedev\.net/news/5371-we-view-ai-as-a-sliding-scale-there-will-always-be-a-human-in-the-loop-thats/$',
+  # GitHub のランナーからのアクセスを、ときどき 403 で断るサイト (手元からは通った。直近の 30 回の CI のうち 4 回、この URL だけで落ちた。2026-12-30 に確かめた)
+  '^https://genai\.owasp\.org/resource/owasp-top-10-for-agentic-applications-for-2026/$',
+]

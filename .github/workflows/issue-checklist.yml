@@ -1,0 +1,48 @@
+# 完了で閉じた Issue に、埋めていないチェックボックスが残っていれば、開き直して、コメントと needs:checklist ラベルで知らせる
+# 終わりの条件と完了の定義のチェックボックスがすべて埋まっていることを、完了の条件にしているため (templates/issue/README.md)
+# 検査は app/ の BrainCase.IssueChecklist (GitHub に通信しない)、開き直し、コメント、ラベルは .github/scripts/report-issue-checklist.sh
+# 工場の Issue との関わり (開き直しと工場のラベル) は docs/spec/factory-states.md
+# Issue を閉じるたびに動く。実行やログが増えすぎたら、別のやり方を考える (#43)
+# このファイルの変更は人がレビューする (constraints.md の A-2)
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: Issue checklist
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issue-checklist-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: issue checklist check
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      # 依存のキャッシュを、elixir.yml のジョブと共有する
+      MIX_ENV: test
+    steps:
+      # issues のイベントでは、既定のブランチ (develop) のコードを動かす。Issue の本文はファイル (GITHUB_EVENT_PATH) で渡し、
+      # ワークフローの式 (${{ }}) で run に埋め込まない (誰でも書ける本文を、シェルとして動かさない)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+      - name: Check the checkboxes of the closed issue
+        working-directory: app
+        run: mix brain_case.check_checklist --event "${GITHUB_EVENT_PATH}" --output "${RUNNER_TEMP}/issue-checklist.json"
+      - name: Reopen, comment and label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: .github/scripts/report-issue-checklist.sh "${RUNNER_TEMP}/issue-checklist.json"
