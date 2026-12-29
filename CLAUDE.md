@@ -109,6 +109,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
 | `templates/rulesets/` | develop と main を守る GitHub の ruleset (JSON。全チームに共通)。人が gh (REST API) か GitHub の画面で入れる |
+| `templates/github-app/` | 工場のエージェントが GitHub で名乗る App の作り方 (runbook) と設定の値 (全チームに共通)。App と秘密鍵は人が作る |
 
 ### 手元での作業 (docker compose と make)
 
