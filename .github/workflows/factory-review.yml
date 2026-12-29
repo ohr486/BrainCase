@@ -1,0 +1,169 @@
+# 工場の AI のレビュー: 工場の PR を、新しいセッションで読み、意見を PR に1つのコメントで書く
+# 実装のジョブ (factory.yml) と修正のジョブ (factory-fix.yml) の後に呼ぶ (workflow_call)
+# 状態と遷移は docs/spec/factory-states.md
+# このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+#
+# 助言だけで、必須のチェックにしない。承認は出さない。指摘を工場が勝手に直すことはしない (quality.md。2026-12-29 に人が決めた)
+# 直すのは、人が PR のコメントで頼んだときだけ (factory-fix.yml)
+# 実装や修正と同じ会話を引き継がないので、自分の実装を甘く見ない
+# 実装や修正のワークフローから呼ぶ。PR は App が作り、App が push するので、PR をきっかけに起動すると起動したのがボットになり、
+# Action が断る (それを許す allowed_bots は、道具の安全の ADR で入れないと決めた)
+name: factory review
+
+on:
+  workflow_call:
+    inputs:
+      pr:
+        description: レビューする工場の PR の番号
+        required: true
+        type: string
+      branch:
+        description: PR のブランチ (このリポジトリのもの)
+        required: true
+        type: string
+      issue:
+        description: PR とつないだ Issue の番号 (指示に書くだけ。なければ空)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: review
+    runs-on: ubuntu-24.04
+    environment: factory
+    # 同じ PR のレビューは、1つずつ順に動かす (取り消さない)。実装の後のレビューが終わる前に人が修正を頼むと、
+    # 実装と修正は別の順番待ちなので、2つのレビューが並んで動き、コメントの順番が前後するため
+    # (GitHub は、待っているものを1つまでしか持たない。3つ目が来ると、待っていたものは取り消され、新しいほうが動く)
+    concurrency:
+      group: factory-review-${{ inputs.pr }}
+      cancel-in-progress: false
+    # 1回の実行の上限 (時間): ジョブは 20 分、Action の step は 15 分 (実行の上限の ADR のレビューの値)
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # GITHUB_TOKEN は PR を読むだけ (コメントは App のトークンで書く)
+      pull-requests: read
+    env:
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      # レビューのコメントを確かめるときに、この時刻より後のものだけを見る (やり直す前の実行のコメントに当てない)
+      - name: Record the start time
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: 工場の App のトークンを作る
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      # 作業の場所は develop のままにする。PR のブランチは取り出さず、下の step で取ってくるだけにする
+      # PR のブランチはエージェントが書いたもの。取り出すと、守りの Action や指示のファイルをすり替えられるうえ、
+      # Claude Code が PR のブランチの CLAUDE.md を指示として読み込み、レビューがレビューされる側に左右される
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # レビューのエージェントには、読むことと PR へのコメントだけを許す (守りの Action の reviewer。コードを動かす道具と編集は許さない)
+      - name: Guard the agent
+        uses: ./.github/actions/factory-guard
+        with:
+          role: reviewer
+
+      # エージェントへの指示を、作業の場所の外に写す (.github/factory/prompts/README.md の「守り」)
+      - name: Copy the agent prompt
+        run: cp .github/factory/prompts/review.md "$RUNNER_TEMP/factory-prompt.md"
+
+      # PR のブランチを origin/<ブランチ> として取ってくる (作業の場所のファイルは変えない)
+      # 公開のリポジトリなので、認証なしで取れる。ブランチの名前は、git の名前として正しいかを確かめてから使う
+      - name: Fetch the pull request branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          if ! git check-ref-format --branch "$BRANCH" > /dev/null; then
+            echo "::error::作業ブランチの名前が正しくない"
+            exit 1
+          fi
+          git fetch --no-tags origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+
+      - name: Review the pull request
+        id: review
+        # 1回の実行の上限 (時間): 15 分
+        timeout-minutes: 15
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          PR: ${{ inputs.pr }}
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          bot_name: braincase-factory[bot]
+          bot_id: "375055111"
+          # auto モードにしない (許可のルールにないコマンドは止める)
+          settings: '{"permissions":{"defaultMode":"default"}}'
+          # 1回の実行の上限 (ターン数、予算。実行の上限の ADR のレビューの値)。モデルは実装と同じ Opus
+          # 指示は .github/factory/prompts/review.md。実行のたびに変わる番号だけを、ここで渡す
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 20
+            --max-budget-usd 1
+            --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
+          prompt: |
+            PR #${{ inputs.pr }} (Issue #${{ inputs.issue }} の実装。ブランチは origin/${{ inputs.branch }}。修正の後なら、PR 全体をもう一度) をレビューし、意見を PR に1つのコメントで書いてください。
+
+      # 止められた操作のまとめ (実装のジョブの同じ step と同じ中身)
+      - name: Summarize permission denials
+        if: always() && steps.review.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          denials=$(jq -r '(if type == "array" then .[] else . end)
+            | select(.type? == "result") | .permission_denials[]?
+            | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | .[0:200])"' "$EXECUTION_FILE")
+          {
+            echo "### 止められた操作 (レビュー)"
+            if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # レビューのコメントが付いたかを確かめる (エージェントが成功で終わっても、コメントを書くコマンドが止められていることがある)
+      # 付いていなければ失敗にして、次の step で PR に知らせる
+      # 数えるのは、工場の App が、このジョブが始まった後に書いた、印のあるコメントだけ (だれでも印を書けるため)
+      - name: Check the review comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          SINCE: ${{ steps.start.outputs.at }}
+        run: |
+          set -euo pipefail
+          count=$(gh pr view "$PR" --json comments --jq '[.comments[]
+            | select(.author.login == "braincase-factory" or .author.login == "app/braincase-factory")
+            | select(.createdAt >= env.SINCE)
+            | select(.body | startswith("<!-- braincase:factory-review -->"))] | length')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::レビューのコメントが PR #${PR} に付いていない"
+            exit 1
+          fi
+
+      # 止まったら、PR に知らせる (実行の上限の ADR: レビューの実行は PR に知らせる)。レビューがなくても、PR は人のレビューに回る
+      - name: Report a stopped review
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ inputs.pr }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh pr comment "$PR" --body "工場の AI のレビューが止まりました (上限に当たったか、失敗したか、コメントを書けませんでした)。ログ: ${RUN_URL}
+
+          AI のレビューは助言だけなので、この PR はそのまま人のレビューに回ります。"

@@ -10,19 +10,11 @@ name: Factory guard
 description: 工場のエージェントを動かす前に、プロセスの分離、道具の許可リスト、sudo と Docker を外すことを行う
 
 inputs:
-  allow:
+  role:
     description: >-
-      許可のルール (JSON の文字列の配列)。{action_scripts} は、Claude Code の Action の scripts のディレクトリ
-      (Action の SHA で決まるので、実行時に探す) に置き換える
+      エージェントの役目。writer (Issue を実装するか、PR を直して push する。実装と修正のジョブ) か、
+      reviewer (PR を読み、コメントするだけ。レビューのジョブ)。役目ごとの許可のルールは、下の Write managed settings にある
     required: true
-  deny:
-    description: 共通の禁止のルールに足す禁止のルール (JSON の文字列の配列)
-    required: false
-    default: "[]"
-  mcp-servers:
-    description: 使ってよい MCP サーバーの名前 (JSON の文字列の配列。Action が自分で用意するものだけ)
-    required: false
-    default: "[]"
 
 runs:
   using: composite
@@ -49,11 +41,48 @@ runs:
     - name: Write managed settings
       shell: bash
       env:
-        ALLOW: ${{ inputs.allow }}
-        DENY: ${{ inputs.deny }}
-        MCP_SERVERS: ${{ inputs.mcp-servers }}
+        ROLE: ${{ inputs.role }}
       run: |
         set -euo pipefail
+        # 役目ごとの許可のルール。{action_scripts} は、Claude Code の Action の scripts のディレクトリ
+        # (Action の SHA で決まるので、実行時に探す) に置き換える。git のラッパーは Action が自分で足す道具
+        # writer: CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 のとき、Claude Code は許可のモードを default に戻す (acceptEdits にならない)。
+        #   そのため、作業の場所の中の編集を Edit のルールで許す (Edit のルールは、ファイルを書くほかの道具にも効く)
+        # reviewer: 読むことと PR へのコメントだけ。コードを動かす道具 (mix など) と編集は許さない
+        case "$ROLE" in
+          writer)
+            ALLOW='[
+              "Glob", "Grep", "LS", "Read",
+              "Edit(./**)",
+              "mcp__github_comment__update_claude_comment",
+              "Bash({action_scripts}/git-add.sh:*)",
+              "Bash({action_scripts}/git-commit.sh:*)",
+              "Bash({action_scripts}/git-push.sh:*)",
+              "Bash({action_scripts}/git-rm.sh:*)",
+              "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)",
+              "Bash(cd app)",
+              "Bash(mix format:*)", "Bash(mix compile:*)", "Bash(mix test:*)",
+              "Bash(mix credo:*)", "Bash(mix hex.audit)",
+              "Bash(gh issue view:*)", "Bash(gh pr view:*)", "Bash(gh pr create:*)"
+            ]'
+            DENY='[]'
+            MCP_SERVERS='["github_comment"]'
+            ;;
+          reviewer)
+            ALLOW='[
+              "Glob", "Grep", "LS", "Read",
+              "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
+              "Bash(gh pr view:*)", "Bash(gh pr diff:*)", "Bash(gh pr comment:*)",
+              "Bash(gh issue view:*)"
+            ]'
+            DENY='["Edit", "Write", "NotebookEdit"]'
+            MCP_SERVERS='[]'
+            ;;
+          *)
+            echo "::error::役目 (role) は writer か reviewer: ${ROLE}"
+            exit 1
+            ;;
+        esac
         shopt -s nullglob
         scripts=(/home/runner/work/_actions/anthropics/claude-code-action/*/scripts)
         if [ "${#scripts[@]}" -ne 1 ]; then
