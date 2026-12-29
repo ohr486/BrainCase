@@ -12,7 +12,7 @@ GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test audit check docs-check docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test version audit check docs-check docs-lint links links-external secrets clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -41,6 +41,9 @@ format: ## コードの書式を直す
 
 test: ## テストを動かす (テストのコードの警告もエラー)
 	$(RUN) mix test --warnings-as-errors
+
+version: ## BrainCase の版を出す (mix brain_case.version)
+	$(RUN) mix brain_case.version
 
 audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存を調べる
 	$(RUN) mix hex.audit
