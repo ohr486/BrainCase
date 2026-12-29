@@ -4,6 +4,7 @@
 
 - ラベルの意味の一覧と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../../templates/issue/README.md) にある (全チームに共通)。この文書は、BrainCase 自身の工場の遷移を書く
 - ワークフローの変更は人がレビューする (constraints.md の A-2)。この文書の変更も、ワークフローの変更と同じく PR で人がレビューする
+- 図は Mermaid で書く。図の中の文には `#` を書かない (Mermaid が文字の番号の印として読み、そこで文が切れる)
 
 ## 全体の流れ
 
@@ -18,7 +19,7 @@ sequenceDiagram
     人->>Issue: 中身を確かめて factory:ready を付ける
     Issue->>実装: 起動する (factory.yml)
     実装->>Issue: factory:ready を外す
-    実装->>PR: 作る (Closes #番号)
+    実装->>PR: 作る (本文の Closes で Issue とつなぐ)
     実装->>Issue: factory:review を付ける
     実装->>レビュー: PR の番号を渡す
     レビュー->>PR: 意見をコメントする (承認しない)
