@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Issue の本文の検査 (mix brain_case.check_issue) の結果を見て、コメントと needs:template ラベルを付け外しする
+# Issue の本文の検査 (mix brain_case.factory.check_issue) の結果を見て、コメントと needs:template ラベルを付け外しする
 # (.github/workflows/issue-check.yml から呼ぶ)。知らせるだけで、Issue は閉じない
 # コメントは Issue ごとに1つだけ使い回す (印で前のコメントを探して書き換え、確かめるたびに増やさない)
 # 引数: 結果の JSON のファイル ({"status": "skipped" | "complete" | "incomplete", "reason" か "comment"})

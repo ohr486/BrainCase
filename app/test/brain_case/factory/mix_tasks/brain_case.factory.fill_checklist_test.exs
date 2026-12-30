@@ -1,8 +1,8 @@
-defmodule Mix.Tasks.BrainCase.FillChecklistTest do
+defmodule Mix.Tasks.BrainCase.Factory.FillChecklistTest do
   use ExUnit.Case, async: false
 
-  alias BrainCase.ChecklistFill
-  alias Mix.Tasks.BrainCase.FillChecklist
+  alias BrainCase.Factory.ChecklistFill
+  alias Mix.Tasks.BrainCase.Factory.FillChecklist
 
   @moduletag :tmp_dir
 

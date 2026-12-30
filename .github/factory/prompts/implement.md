@@ -27,3 +27,4 @@
 - Issue の本文を書き換えること (Issue のチェックボックスは、人が PR を確かめてマージした後に、ワークフローが埋めます)
 - 生成の表示 (Generated with など) と、共作者の行を付けること
 - PR をマージしたり、承認したりすること
+- 工場の守りのコード (`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`) を変えること (許可のルールで止まります)。Issue が変えることを求めているときは、変えずに、PR の本文の満たしていない項目の理由で知らせてください (人か、手元で動くエージェントが変えます)

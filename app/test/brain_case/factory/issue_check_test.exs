@@ -1,9 +1,9 @@
-defmodule BrainCase.IssueCheckTest do
+defmodule BrainCase.Factory.IssueCheckTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.IssueCheck
-  alias BrainCase.IssueCheck.Template
-  alias BrainCase.Test.IssueTemplates
+  alias BrainCase.Factory.IssueCheck
+  alias BrainCase.Factory.IssueCheck.Template
+  alias BrainCase.Factory.Test.IssueTemplates
 
   @after_cutoff ~U[2026-12-29 00:00:00Z]
 

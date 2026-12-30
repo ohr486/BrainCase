@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# マージされた工場の PR の本文で埋めた結果 (mix brain_case.fill_checklist) を、Issue に反映する
+# マージされた工場の PR の本文で埋めた結果 (mix brain_case.factory.fill_checklist) を、Issue に反映する
 # (.github/workflows/factory-merged.yml から呼ぶ。#54)
 # - 埋めた項目があれば、Issue の本文を、埋めた後の本文に書き換える
 # - 埋めた数と残りの数を、コメントで知らせる (人の手間を数えるために残す。印は ChecklistFill.marker/0)

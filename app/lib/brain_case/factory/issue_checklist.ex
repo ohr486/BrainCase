@@ -1,4 +1,4 @@
-defmodule BrainCase.IssueChecklist do
+defmodule BrainCase.Factory.IssueChecklist do
   @moduledoc """
   完了で閉じた Issue に、埋めていないチェックボックスが残っていないかを確かめる。
 
@@ -8,9 +8,12 @@ defmodule BrainCase.IssueChecklist do
 
   本文は誰でも書ける外からの入力なので、コメントには本文を写さない。どこを埋めればよいかが分かるよう、
   見出しだけを、コードの書式 (バッククォート) で囲み、長さを切って書く (コードの中では、メンションやリンクが働かない)。
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
-  alias BrainCase.CodeFence
+  alias BrainCase.Factory.CodeFence
 
   @marker "<!-- braincase:issue-checklist-check -->"
   @label "needs:checklist"
@@ -107,7 +110,7 @@ defmodule BrainCase.IssueChecklist do
   defp judge(action, _state_reason, _body),
     do: {:skipped, "閉じたときのイベントではない (#{inspect(action)})"}
 
-  # コードブロックの状態 (BrainCase.CodeFence) と、今の見出しを持ち回り、コードブロックの外の行だけを調べる
+  # コードブロックの状態 (BrainCase.Factory.CodeFence) と、今の見出しを持ち回り、コードブロックの外の行だけを調べる
   defp scan_line(line, state) do
     case CodeFence.next(state.fence, line) do
       {:code, fence} -> %{state | fence: fence}

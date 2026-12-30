@@ -1,7 +1,7 @@
-defmodule BrainCase.ChecklistFillTest do
+defmodule BrainCase.Factory.ChecklistFillTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.ChecklistFill
+  alias BrainCase.Factory.ChecklistFill
 
   @issue """
   ### 終わりの条件

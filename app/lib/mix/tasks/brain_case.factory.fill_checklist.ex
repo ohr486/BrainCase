@@ -1,11 +1,11 @@
-defmodule Mix.Tasks.BrainCase.FillChecklist do
+defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
   @shortdoc "マージされた工場の PR の本文で、Issue のチェックボックスを埋める"
 
   @moduledoc """
   工場の PR がマージされたときの pull_request のイベントと、PR とつないだ Issue (REST API の JSON) を読み、
-  PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める (BrainCase.ChecklistFill。#54)。
+  PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める (BrainCase.Factory.ChecklistFill。#54)。
 
-      mix brain_case.fill_checklist --event "$GITHUB_EVENT_PATH" --issue issue.json \\
+      mix brain_case.factory.fill_checklist --event "$GITHUB_EVENT_PATH" --issue issue.json \\
         --output result.json --output-body body.md
 
   埋めた後の Issue の本文を `--output-body` のファイルに、結果を `--output` の JSON に書く。
@@ -20,12 +20,12 @@ defmodule Mix.Tasks.BrainCase.FillChecklist do
 
   use Mix.Task
 
-  alias BrainCase.ChecklistFill
-  alias BrainCase.IssueEventTask
+  alias BrainCase.Factory.ChecklistFill
+  alias BrainCase.Factory.IssueEventTask
 
   @switches [event: :string, issue: :string, output: :string, output_body: :string]
   @required [:event, :issue, :output, :output_body]
-  @usage "mix brain_case.fill_checklist --event <PR のイベントの JSON> --issue <Issue の JSON> " <>
+  @usage "mix brain_case.factory.fill_checklist --event <PR のイベントの JSON> --issue <Issue の JSON> " <>
            "--output <結果の JSON> --output-body <埋めた本文>"
 
   @impl Mix.Task

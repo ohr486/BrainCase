@@ -21,7 +21,7 @@ defmodule BrainCase.MixProject do
         # 解析の結果 (PLT) は priv/plts に置き、CI でキャッシュする
         plt_local_path: "priv/plts",
         plt_core_path: "priv/plts",
-        # mix タスク (lib/mix/tasks) と、その共通の処理 (BrainCase.IssueEventTask) が使う Mix を、解析に入れる
+        # mix タスク (lib/mix/tasks) と、その共通の処理 (BrainCase.Factory.IssueEventTask) が使う Mix を、解析に入れる
         plt_add_apps: [:mix],
         # 既定の検査に足す。型の検査が弱い分を補う (技術スタックの ADR の「照らした基準: クオリティ」)
         flags: [:unmatched_returns, :error_handling, :extra_return, :missing_return]
@@ -35,8 +35,10 @@ defmodule BrainCase.MixProject do
     ]
   end
 
-  # テストだけで使う部品 (test/support) は、test の環境でだけコンパイルする
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  # テストだけで使う部品は、test の環境でだけコンパイルする
+  # 工場の守りのコードのテストが使う部品は、守りの場所 (test/brain_case/factory/) の中に置く
+  # (工場の判断の ADR。守りの場所の外の部品を変えて、守りのテストを弱められないようにする)
+  defp elixirc_paths(:test), do: ["lib", "test/brain_case/factory/support"]
   defp elixirc_paths(_env), do: ["lib"]
 
   def cli do
@@ -45,7 +47,7 @@ defmodule BrainCase.MixProject do
 
   defp deps do
     [
-      # Issue テンプレート (.github/ISSUE_TEMPLATE/*.yml) を読む (BrainCase.IssueCheck.Template)。
+      # Issue テンプレート (.github/ISSUE_TEMPLATE/*.yml) を読む (BrainCase.Factory.IssueCheck.Template)。
       # Elixir と OTP には YAML を読む機能がない。Elixir で広く使われている yaml_elixir (MIT。中身は yamerl、BSD-2-Clause) にする
       {:yaml_elixir, "~> 2.14"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},

@@ -36,7 +36,7 @@ runs:
     # disableSideloadFlags は入れない。Action は MCP サーバーを --mcp-config で渡すので、入れると Claude Code が起動しない
     # (MCP サーバーは allowManagedMcpServersOnly と allowedMcpServers で限る)
     # 生成の表示 (コミットの共作者の行、PR の本文の生成の行) を付けない
-    # 共通の禁止: sudo、任意の通信、マージと承認、gh api (書き込みの道が広いため)、.github と .claude の下の編集
+    # 共通の禁止: sudo、任意の通信、マージと承認、gh api (書き込みの道が広いため)、.github と .claude の下と、工場の守りのコードの編集
     # (.claude の下は、Edit の許可のルールを .claude/settings.json からも足せるので、書き換えさせない)
     # .git の下は、hooks と info だけを書き換えさせない (フックを書くと Action の git のラッパーが動かす。
     # info/exclude は、工場がコミットに入れないファイルを決める。git はコミットと push のときに、どちらも書かない)
@@ -44,7 +44,10 @@ runs:
     # 分離の中で動く git のラッパーも .git に書けなくなり、コミットできない (#61 の実行。.git/index.lock を作れなかった)
     # .git/config は git が書くことがある (push -u など) ので禁止しない。push の先を変えられても、トークンはこのリポジトリだけのもので、
     # ruleset と人の承認が develop と main を守る
-    # .github、.claude、.git の禁止は、今いるディレクトリからの書き方と、作業の場所の絶対の場所の書き方の両方で書く
+    # 工場の守りのコード (app/lib/brain_case/factory/、app/lib/mix/tasks/brain_case.factory.*、app/test/brain_case/factory/) も、
+    # .github と同じく書き換えさせない。ワークフローが develop から取り出して動かす、工場の判断の Elixir とそのテストを置く場所
+    # (工場の判断の ADR (docs/adr/2026-12-30-factory-decisions-in-elixir.md) の守りの決まり2。#99)
+    # .github、.claude、.git と守りのコードの禁止は、今いるディレクトリからの書き方と、作業の場所の絶対の場所の書き方の両方で書く
     # (cd した後も、リポジトリの直下の .github と .claude を止めるため。禁止は許可より先に照らされ、許可で例外は作れない)
     - name: Write managed settings
       shell: bash
@@ -129,10 +132,16 @@ runs:
               "Edit(.claude/**)", "Write(.claude/**)",
               "Edit(.git/hooks/**)", "Write(.git/hooks/**)",
               "Edit(.git/info/**)", "Write(.git/info/**)",
+              "Edit(app/lib/brain_case/factory/**)", "Write(app/lib/brain_case/factory/**)",
+              "Edit(app/lib/mix/tasks/brain_case.factory.*)", "Write(app/lib/mix/tasks/brain_case.factory.*)",
+              "Edit(app/test/brain_case/factory/**)", "Write(app/test/brain_case/factory/**)",
               "Edit(/\($w)/.github/**)", "Write(/\($w)/.github/**)",
               "Edit(/\($w)/.claude/**)", "Write(/\($w)/.claude/**)",
               "Edit(/\($w)/.git/hooks/**)", "Write(/\($w)/.git/hooks/**)",
-              "Edit(/\($w)/.git/info/**)", "Write(/\($w)/.git/info/**)"
+              "Edit(/\($w)/.git/info/**)", "Write(/\($w)/.git/info/**)",
+              "Edit(/\($w)/app/lib/brain_case/factory/**)", "Write(/\($w)/app/lib/brain_case/factory/**)",
+              "Edit(/\($w)/app/lib/mix/tasks/brain_case.factory.*)", "Write(/\($w)/app/lib/mix/tasks/brain_case.factory.*)",
+              "Edit(/\($w)/app/test/brain_case/factory/**)", "Write(/\($w)/app/test/brain_case/factory/**)"
             ] + $deny)
           }
         }' | sudo tee /etc/claude-code/managed-settings.json > /dev/null

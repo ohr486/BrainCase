@@ -1,8 +1,8 @@
-defmodule BrainCase.IssueCheck.TemplateTest do
+defmodule BrainCase.Factory.IssueCheck.TemplateTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.IssueCheck.Template
-  alias BrainCase.Test.IssueTemplates
+  alias BrainCase.Factory.IssueCheck.Template
+  alias BrainCase.Factory.Test.IssueTemplates
 
   describe "from_map/2" do
     test "必須の欄の見出しだけを、フォームの順に取り出す" do
