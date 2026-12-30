@@ -117,7 +117,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | `docs/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
 | `docs/spec/` | 仕様。要件、ユーザーストーリー、用語集、工場の Issue と PR の状態 |
 | `docs/plan/` | 頻繁に更新する計画 (ロードマップ) |
-| `docs/adr/` | BrainCase 自身の設計判断の記録 (ADR) と、その一覧 |
+| `docs/adr/` | BrainCase 自身の設計判断の記録 (ADR) と、その一覧。ADR を決める前の調査のメモは `docs/adr/research/` |
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
 | `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
 | `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
