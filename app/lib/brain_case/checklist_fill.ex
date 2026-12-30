@@ -38,7 +38,8 @@ defmodule BrainCase.ChecklistFill do
   @html_comment ~r/<!--.*?(?:-->|\z)/s
   # 項目の下に字下げして書く、満たすか分からないことを知らせる行 (例: `  - 要確認: 理由`)
   # (引用の印 (>) を外した後の行で見る)
-  @needs_check ~r/^\s+(?:[-*+]|\d+[.)])\s+要確認[:：]/u
+  # 書き方の揺れ (強調の ** や、コロンの前の空白、コロンがないもの) も拾う (埋めない側に倒す)
+  @needs_check ~r/^\s+(?:[-*+]|\d+[.)])\s+[*_~]*要確認/u
   @quote ~r/^\s*(?:>\s?)+/
   # 項目の下の塊を終わらせる行: 見出しと、字下げのない (チェックボックスではない) リストの項目。
   # 段落 (根拠の続きの文など) では終わらせない。迷う場合は、要確認を前の項目に効かせる (埋めない側に倒す)
@@ -183,35 +184,44 @@ defmodule BrainCase.ChecklistFill do
   defp usable_claims(acc) do
     blocked = for {:blocked, text} <- acc, into: MapSet.new(), do: item_text(text)
 
-    for {:claim, text} <- Enum.reverse(acc),
+    for {:claim, text, _top} <- Enum.reverse(acc),
         not MapSet.member?(blocked, item_text(text)),
         do: text
   end
 
   defp item_text(claim), do: claim |> String.split(@arrow, parts: 2) |> hd() |> String.trim()
 
-  # 行を、項目 ({:claim, 文} か、埋めていない項目の :item) として積む。
-  # 要確認の行は、すぐ上の項目 (間に根拠の行や段落があってもよい) を使わない印にする
+  # 行を、項目 ({:claim, 文, 字下げなしか} か、埋めていない項目の {:item, 字下げなしか}) として積む。
+  # 要確認の行は、上の項目 (間に根拠の行や段落があってもよい) を使わない印にする。
+  # 上の項目が字下げした (入れ子の) 項目なら、その上の字下げのない項目まで使わない印にする (埋めない側に倒す)
   defp claim_line(line, acc) do
     {content, _cr} = split_cr(line)
     unquoted = Regex.replace(@quote, content, "")
 
     cond do
       Regex.match?(@needs_check, unquoted) -> mark_needs_check(acc)
-      Regex.match?(@checkbox, content) -> [checked_item(content) | acc]
+      Regex.match?(@checkbox, content) -> [checked_item(content, top?(unquoted)) | acc]
       # 見出しか、ほかのリストの項目で、項目の下の塊は終わる。その後の要確認の行は、前の項目に効かない
       Regex.match?(@block_end, unquoted) -> [:other | acc]
       true -> acc
     end
   end
 
-  defp mark_needs_check([{:claim, text} | rest]), do: [{:blocked, text} | rest]
+  defp top?(unquoted), do: not String.match?(unquoted, ~r/^\s/)
+
+  defp mark_needs_check([{:claim, text, true} | rest]), do: [{:blocked, text} | rest]
+
+  defp mark_needs_check([{:claim, text, false} | rest]),
+    do: [{:blocked, text} | mark_needs_check(rest)]
+
+  defp mark_needs_check([{:blocked, _text} = head | rest]), do: [head | mark_needs_check(rest)]
+  defp mark_needs_check([{:item, false} = head | rest]), do: [head | mark_needs_check(rest)]
   defp mark_needs_check(acc), do: acc
 
-  defp checked_item(content) do
+  defp checked_item(content, top) do
     case checked_text(content) do
-      nil -> :item
-      text -> {:claim, text}
+      nil -> {:item, top}
+      text -> {:claim, text, top}
     end
   end
 

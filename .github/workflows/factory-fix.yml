@@ -279,14 +279,16 @@ jobs:
           # 本文を解釈しない (印や「要確認:」の行を拾い直さない)。解釈の規則を ChecklistFill と2か所に持つと食い違うため。
           # 差分には、チェックボックスの印、「要確認:」の行の移動、HTML のコメントの中も、すべて出る
           max_lines=300
+          # コメントの上限 (65536 文字) に収めるため、差分は文字数でも切る
+          max_chars=40000
           if [ ! -f "$old" ]; then
             marks="前の本文を読めなかったので、差分を出せませんでした。本文のチェックボックスと「要確認:」の行を読み直してください。"
           else
             full_diff=$(diff -u --label 前の本文 --label 新しい本文 <(sed 's/\r$//' "$old") <(sed 's/\r$//' "$file") || true)
-            body_diff=$(head -n "$max_lines" <<< "$full_diff")
+            body_diff=$(head -n "$max_lines" <<< "$full_diff" | LC_ALL=C.UTF-8 cut -c "1-$max_chars" | LC_ALL=C.UTF-8 awk -v max="$max_chars" '{ n += length($0) + 1; if (n > max) exit; print }')
             more=""
-            if [ "$(wc -l <<< "$full_diff")" -gt "$max_lines" ]; then
-              more="(差分が長いので、最初の ${max_lines} 行だけを出しました。残りは PR の本文で確かめてください)"
+            if [ "$(wc -l <<< "$body_diff")" -lt "$(wc -l <<< "$full_diff")" ]; then
+              more="(差分が長いので、最初の一部だけを出しました。残りは PR の本文で確かめてください)"
             fi
             # コードの囲みは、差分の中のバッククォートの並びより長くする (本文の中の ``` で囲みが閉じ、後の知らせが隠れないように)
             fence=$(printf '%s' "$body_diff" | perl -0777 -ne 'my $m = 2; while (/(`+)/g) { $m = length $1 if length $1 > $m } print "`" x ($m + 1)')
@@ -307,7 +309,13 @@ jobs:
             "$marks" \
             "本文で \`[x]\` にした項目は、マージの後に Issue のチェックボックスを埋める根拠になります (factory-merged.yml)。本文を読み直してから、承認してマージしてください。" \
             > "$notice"
-          gh pr comment "$PR" --body-file "$notice" || echo "::warning::PR に知らせられなかった"
+          # 載せられなければ (長すぎるなど)、差分を外した短い知らせにする (本文が書き換わり、承認が取り消されたことは必ず伝える)
+          if ! gh pr comment "$PR" --body-file "$notice"; then
+            gh pr comment "$PR" --body "工場が PR の本文を書き換えました。${note}
+
+          差分を載せられなかったので、本文のチェックボックスと「要確認:」の行を読み直してから、承認してマージしてください。ログ: ${RUN_URL}" \
+              || echo "::warning::PR に知らせられなかった"
+          fi
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
       - name: Report a stopped fix

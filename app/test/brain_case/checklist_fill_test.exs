@@ -119,6 +119,23 @@ defmodule BrainCase.ChecklistFillTest do
       assert ChecklistFill.fill(@issue, pr, 70).filled == 0
     end
 
+    test "入れ子の項目の下の要確認の行は、その上の字下げのない項目も使わない印にする" do
+      pr = "- [x] 一つ目の条件\n  - [x] 補足\n  - 要確認: テストを消した\n- [x] 二つ目の条件"
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+
+      assert result.filled == 1
+      assert result.body =~ "- [ ] 一つ目の条件\n- [x] 二つ目の条件"
+    end
+
+    test "要確認の書き方の揺れ (強調、コロンの前の空白、コロンなし) も拾う" do
+      pr =
+        "- [x] 一つ目の条件\n  - **要確認**: 理由\n- [x] 二つ目の条件\n  - 要確認 : 理由\n" <>
+          "- [x] 三つ目の条件\n  - 要確認 - 理由"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
     test "要確認の行が付いた項目と同じ項目は、「→」の後が違う写しでも使わない" do
       pr = "- [x] 一つ目の条件 → 根拠\n  - 要確認: 理由\n- [x] 一つ目の条件 → 該当なし: 理由\n- [x] 一つ目の条件"
 
