@@ -202,6 +202,7 @@ jobs:
       #   チェックボックスを埋める前に issue-checklist.yml が開き直すため。Issue を閉じるのは factory-merged.yml である
       # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
       # 書き換えたら、前の承認を取り消し、PR に知らせる (承認を取り消すのは工場の App のトークン。App の Pull requests の書き込みの権限で足りる)
+      # 知らせるコメントには、チェックボックスの印か項目の文が変わった行を並べる (止めはしない。#91)
       - name: Update the pull request body
         if: success()
         continue-on-error: true
@@ -235,6 +236,11 @@ jobs:
           コードの修正があれば、push してあります。本文は、人が直すか、もう一度 \`@braincase-factory\` で頼んでください。"
             exit 0
           fi
+          # 書き換える前の本文を取っておく (チェックボックスの印か項目の文が変わった行を、下で知らせるため。#91)
+          old="$RUNNER_TEMP/old-pr-body.md"
+          if ! gh pr view "$PR" --json body --jq '.body // ""' > "$old"; then
+            rm -f "$old"
+          fi
           # 書き換えに失敗したら知らせる (知らせないと、エージェントの進み具合のコメントを見た人が、本文が直ったと思う)
           if ! gh pr edit "$PR" --body-file "$file" > /dev/null; then
             echo "::warning::PR の本文の書き換えに失敗した"
@@ -266,10 +272,33 @@ jobs:
             echo "::warning::PR の承認を取り消せなかった: ${failed}"
             note="${note} (${failed}。ログ: ${RUN_URL})"
           fi
-          gh pr comment "$PR" --body "工場が PR の本文を書き換えました。${note}
-
-          本文で \`[x]\` にした項目は、マージの後に Issue のチェックボックスを埋める根拠になります (factory-merged.yml)。本文を読み直してから、承認してマージしてください。" \
-            || echo "::warning::PR に知らせられなかった"
+          # チェックボックスの印か項目の文が変わった行を並べる (止めはしない。印を変える正当な頼みもあるため。#91)
+          # 行の「→」から後 (該当なしの理由) と、字下げした根拠の行は比べない。印は [x] と [X] を同じに扱う
+          # コードブロックの中の行も比べる (知らせが多めに出るだけで、見落としにはならない)
+          # TODO(#89): この判断は、テストできる Elixir に移す候補
+          checklist() {
+            sed -E 's/\r$//' "$1" \
+              | grep -E '^[[:space:]]*(>[[:space:]]*)*([-*+]|[0-9]+[.)]) \[[ xX]\]' \
+              | sed -E 's/^[[:space:]]*(>[[:space:]]*)*([-*+]|[0-9]+[.)]) \[([ xX])\][[:space:]]*/[\3] /; s/^\[X\]/[x]/; s/[[:space:]]*→.*$//' \
+              || true
+          }
+          if [ ! -f "$old" ]; then
+            marks="前の本文を読めなかったので、チェックボックスの印が変わったかを確かめられませんでした。本文のチェックボックスを読み直してください。"
+          else
+            changes=$(diff <(checklist "$old") <(checklist "$file") | sed -nE 's/^< /前: /p; s/^> /後: /p' || true)
+            if [ -z "$changes" ]; then
+              marks="チェックボックスの印と項目の文は変わっていません (変わったのは根拠や説明だけです)。"
+            else
+              marks=$(printf 'チェックボックスの印か項目の文が変わった行があります。頼んだとおりかを確かめてください。\n\n```text\n%s\n```' "$changes")
+            fi
+          fi
+          notice="$RUNNER_TEMP/body-notice.md"
+          printf '%s\n\n%s\n\n%s\n' \
+            "工場が PR の本文を書き換えました。${note}" \
+            "$marks" \
+            "本文で \`[x]\` にした項目は、マージの後に Issue のチェックボックスを埋める根拠になります (factory-merged.yml)。本文を読み直してから、承認してマージしてください。" \
+            > "$notice"
+          gh pr comment "$PR" --body-file "$notice" || echo "::warning::PR に知らせられなかった"
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
       - name: Report a stopped fix
