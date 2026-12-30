@@ -79,9 +79,9 @@ jobs:
           PR: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          read -r state base head head_repo < <(gh pr view "$PR" \
-            --json state,baseRefName,headRefName,headRepository,headRepositoryOwner \
-            --jq '[.state, .baseRefName, .headRefName, (.headRepositoryOwner.login + "/" + .headRepository.name)] | @tsv')
+          read -r state base head head_repo head_sha < <(gh pr view "$PR" \
+            --json state,baseRefName,headRefName,headRepository,headRepositoryOwner,headRefOid \
+            --jq '[.state, .baseRefName, .headRefName, (.headRepositoryOwner.login + "/" + .headRepository.name), .headRefOid] | @tsv')
           if [ "$state" != "OPEN" ] || [ "$base" != "develop" ] || [ "$head_repo" != "$GH_REPO" ]; then
             echo "::error::工場で直せる PR ではない (状態: ${state}、マージ先: ${base}、ブランチの場所: ${head_repo})"
             exit 1
@@ -105,6 +105,8 @@ jobs:
           {
             echo "branch=${head}"
             echo "issue=${issue}"
+            # エージェントが動く前の、PR のブランチの先頭 (本文を書き換えるときに、この実行で push したかを見るため。#91)
+            echo "head_sha=${head_sha}"
           } >> "$GITHUB_OUTPUT"
 
       # develop を取り出す (issue_comment の既定)。守りの Action と指示のファイルは develop のものを使う
@@ -211,6 +213,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          START_SHA: ${{ steps.pr.outputs.head_sha }}
         run: |
           set -euo pipefail
           dir="$GITHUB_WORKSPACE/.factory"
@@ -291,7 +294,9 @@ jobs:
             marks="前の本文を読めなかったので、チェックボックスの印が変わったかを確かめられませんでした。本文のチェックボックスを読み直してください。"
           else
             changes=$(diff <(checklist "$old") <(checklist "$file") | sed -nE 's/^< /前: /p; s/^> /後: /p' || true)
-            added=$(diff <(needs_check "$old") <(needs_check "$file") | sed -nE 's/^> //p' || true)
+            needs_diff=$(diff <(needs_check "$old") <(needs_check "$file") || true)
+            added=$(sed -nE 's/^> //p' <<< "$needs_diff")
+            removed=$(sed -nE 's/^< //p' <<< "$needs_diff")
             if [ -z "$changes" ]; then
               marks="チェックボックスの印と項目の文 (該当なしかどうかを含む) は変わっていません。"
             else
@@ -300,6 +305,16 @@ jobs:
             if [ -n "$added" ]; then
               marks=$(printf '%s\n\nエージェントが、満たすか分からなくなった項目に「要確認」を足しました。その項目は、マージしても Issue に埋まりません。確かめて「要確認」の行を消すか、`[ ]` に戻してください。\n\n```text\n%s\n```' "$marks" "$added")
             fi
+            if [ -n "$removed" ]; then
+              marks=$(printf '%s\n\n「要確認」の行が消えました。消えた行の項目は、マージすると Issue に埋まります。確かめてもらった結果か、頼んだとおりかを確かめてください。\n\n```text\n%s\n```' "$marks" "$removed")
+            fi
+          fi
+          # この実行で push したかを見る (push していないのに本文を書き換えたなら、本文が push していない直しを説明していないかを確かめてもらう)
+          now_sha=$(gh pr view "$PR" --json headRefOid --jq .headRefOid || echo "")
+          if [ -z "$START_SHA" ] || [ -z "$now_sha" ]; then
+            marks=$(printf '%s\n\nこの実行で push したかを確かめられませんでした。' "$marks")
+          elif [ "$now_sha" = "$START_SHA" ]; then
+            marks=$(printf '%s\n\nこの実行では push していません (中身は変わっていません)。本文だけの直しを頼んだのでなければ、本文が、入っていない直しを説明していないかを確かめてください。' "$marks")
           fi
           notice="$RUNNER_TEMP/body-notice.md"
           printf '%s\n\n%s\n\n%s\n' \

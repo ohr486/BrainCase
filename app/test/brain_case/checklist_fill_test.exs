@@ -98,6 +98,18 @@ defmodule BrainCase.ChecklistFillTest do
       assert result.body =~ "- [ ] 一つ目の条件\n- [x] 二つ目の条件\n- [ ] 三つ目の条件"
     end
 
+    test "字下げのない行の後の要確認の行は、前の項目に効かない" do
+      pr = "- [x] 一つ目の条件\n\n## 変更\n\n- foo\n  - 要確認: 別件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 1
+    end
+
+    test "項目と要確認の行の間の空行は、項目の下の塊を終わらせない" do
+      pr = "- [x] 一つ目の条件\n\n  - 要確認: 理由"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
     test "要確認の行は、すぐ上の埋めていない項目や、字下げのない行では使わない印にならない" do
       pr = "- [ ] 一つ目の条件\n  - 要確認: 理由\n- [x] 二つ目の条件\n- 要確認: 字下げなし"
 

@@ -183,9 +183,13 @@ defmodule BrainCase.ChecklistFill do
     cond do
       Regex.match?(@needs_check, content) -> mark_needs_check(acc)
       Regex.match?(@checkbox, content) -> [checked_item(content) | acc]
+      # 字下げのない行 (見出しや段落、ほかのリスト) で、項目の下の塊は終わる。その後の要確認の行は、前の項目に効かない
+      outside_item?(content) -> [:other | acc]
       true -> acc
     end
   end
+
+  defp outside_item?(content), do: content != "" and not String.match?(content, ~r/^\s/)
 
   defp mark_needs_check([{:claim, _text} | rest]), do: [:needs_check | rest]
   defp mark_needs_check(acc), do: acc
