@@ -47,4 +47,4 @@
 - Issue の本文を書き換えること
 - 生成の表示 (Generated with など) と、共作者の行を付けること
 - PR をマージしたり、承認したりすること
-- 工場の守りのコード (`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`) を変えること (許可のルールで止まります)。頼まれた直しが変えることを求めているときは、変えずに、PR のコメントで知らせてください (人か、手元で動くエージェントが変えます)
+- 工場の守りのコード (`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`) と、`app/test/test_helper.exs` を変えること (消すこと、Git の索引からだけ消すことを含む。多くは許可のルールで止まりますが、止まらない道もあり、人がレビューで見ます)。頼まれた直しが変えることを求めているときは、変えずに、PR のコメントで知らせてください (人か、手元で動くエージェントが変えます)
