@@ -178,12 +178,17 @@ defmodule BrainCase.ChecklistFill do
     |> usable_claims()
   end
 
-  # 要確認の行が付いた項目と同じ文の項目は、本文のほかの場所にあっても使わない (埋めない側に倒す)
+  # 要確認の行が付いた項目と同じ文の項目は、本文のほかの場所にあっても使わない (埋めない側に倒す)。
+  # 比べるのは「→」より前の項目の文なので、根拠や該当なしの書き方が違う写しも使わない
   defp usable_claims(acc) do
-    blocked = for {:blocked, text} <- acc, into: MapSet.new(), do: text
+    blocked = for {:blocked, text} <- acc, into: MapSet.new(), do: item_text(text)
 
-    for {:claim, text} <- Enum.reverse(acc), not MapSet.member?(blocked, text), do: text
+    for {:claim, text} <- Enum.reverse(acc),
+        not MapSet.member?(blocked, item_text(text)),
+        do: text
   end
+
+  defp item_text(claim), do: claim |> String.split(@arrow, parts: 2) |> hd() |> String.trim()
 
   # 行を、項目 ({:claim, 文} か、埋めていない項目の :item) として積む。
   # 要確認の行は、すぐ上の項目 (間に根拠の行や段落があってもよい) を使わない印にする

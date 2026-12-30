@@ -119,6 +119,12 @@ defmodule BrainCase.ChecklistFillTest do
       assert ChecklistFill.fill(@issue, pr, 70).filled == 0
     end
 
+    test "要確認の行が付いた項目と同じ項目は、「→」の後が違う写しでも使わない" do
+      pr = "- [x] 一つ目の条件 → 根拠\n  - 要確認: 理由\n- [x] 一つ目の条件 → 該当なし: 理由\n- [x] 一つ目の条件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
     test "要確認の行が付いた項目と同じ文の項目が、ほかの場所にあっても使わない" do
       pr = "- [x] 一つ目の条件\n  - 要確認: 理由\n\n## 前の本文\n\n- [x] 一つ目の条件"
 
