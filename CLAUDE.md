@@ -149,7 +149,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |
 
-人とエージェントが手元で PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
+人と、手元で動くエージェント (Claude Code など) は、PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
 
 ## ブランチ運用
 
