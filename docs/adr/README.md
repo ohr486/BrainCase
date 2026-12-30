@@ -16,3 +16,4 @@ BrainCase 自身の設計判断を、背景と理由と一緒に残す。書き�
 | 2026-12-29 | [Elixir の依存するライブラリの脆弱性を、CI の mix hex.audit で止め、Dependabot の version updates で上げる](2026-12-29-dependency-vulnerabilities.md) | 承認 |
 | 2026-12-29 | [工場の1回の実行の上限を、ターン数、予算、時間の3つで課し、値はワークフローに置く](2026-12-29-run-limits.md) | 承認 |
 | 2026-12-29 | [L1 の工場の道具の安全を、managed settings の許可リスト、Action の許可リストと SHA の固定、認証の情報の消去で守る](2026-12-29-tool-safety.md) | 承認 |
+| 2026-12-30 | [工場の判断の処理を Elixir に移し、GitHub の操作はワークフローに残す](2026-12-30-factory-decisions-in-elixir.md) | 承認 |
