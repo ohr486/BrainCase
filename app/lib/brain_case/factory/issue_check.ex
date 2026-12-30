@@ -1,4 +1,4 @@
-defmodule BrainCase.IssueCheck do
+defmodule BrainCase.Factory.IssueCheck do
   @moduledoc """
   Issue の本文に、テンプレートの見出しと必須の欄がそろっているかを確かめる。
 
@@ -8,9 +8,12 @@ defmodule BrainCase.IssueCheck do
   (.github/workflows/issue-check.yml)。
 
   どのテンプレートから作った Issue かは、テンプレートが自動で付けるラベル (type:*) で見分ける。
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
-  alias BrainCase.IssueCheck.Template
+  alias BrainCase.Factory.IssueCheck.Template
 
   # Issue テンプレートを入れた #16 がマージされた時刻。これより前に作った Issue (#2、#7) は、
   # テンプレートがなかったので見ない (人が決めた)

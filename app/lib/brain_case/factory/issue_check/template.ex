@@ -1,10 +1,13 @@
-defmodule BrainCase.IssueCheck.Template do
+defmodule BrainCase.Factory.IssueCheck.Template do
   @moduledoc """
   Issue テンプレート (GitHub の Issue フォームの YAML) から、見出しと必須の欄を読む。
 
   正本は templates/issue/、BrainCase 自身の写しは .github/ISSUE_TEMPLATE/。
   見出しはフォームの欄の `attributes.label` で、GitHub はフォームから作った本文に
   `### <見出し>` として書く。必須の欄は `validations.required: true` の欄。
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
   @enforce_keys [:file, :labels, :required, :headings]

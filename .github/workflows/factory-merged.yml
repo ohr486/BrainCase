@@ -84,16 +84,26 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-elixir
         if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+      # gh で取る step、Elixir で判断する step、gh で操作する step を分け、Elixir の step にはトークンを置かない
+      # (工場の判断の ADR (docs/adr/2026-12-30-factory-decisions-in-elixir.md)。issue-check.yml と issue-checklist.yml と同じ形)
+      - name: Fetch the linked issue
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+        run: gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > "${RUNNER_TEMP}/issue.json"
       - name: Fill the checkboxes of the linked issue
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        working-directory: app
+        run: |
+          mix brain_case.factory.fill_checklist --event "${GITHUB_EVENT_PATH}" --issue "${RUNNER_TEMP}/issue.json" \
+            --output "${RUNNER_TEMP}/fill.json" --output-body "${RUNNER_TEMP}/issue-body.md"
+      - name: Update the linked issue
         if: steps.issue.outputs.number != '' && github.event.pull_request.merged
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > "${RUNNER_TEMP}/issue.json"
-          (cd app && mix brain_case.fill_checklist --event "${GITHUB_EVENT_PATH}" --issue "${RUNNER_TEMP}/issue.json" \
-            --output "${RUNNER_TEMP}/fill.json" --output-body "${RUNNER_TEMP}/issue-body.md")
-          .github/scripts/report-factory-checklist.sh "${RUNNER_TEMP}/fill.json" "${RUNNER_TEMP}/issue-body.md"
+        run: .github/scripts/report-factory-checklist.sh "${RUNNER_TEMP}/fill.json" "${RUNNER_TEMP}/issue-body.md"

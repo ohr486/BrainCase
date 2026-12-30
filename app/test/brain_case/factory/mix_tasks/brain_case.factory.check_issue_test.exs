@@ -1,9 +1,9 @@
-defmodule Mix.Tasks.BrainCase.CheckIssueTest do
+defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
   use ExUnit.Case, async: false
 
-  alias BrainCase.IssueCheck.Comment
-  alias BrainCase.Test.IssueTemplates
-  alias Mix.Tasks.BrainCase.CheckIssue
+  alias BrainCase.Factory.IssueCheck.Comment
+  alias BrainCase.Factory.Test.IssueTemplates
+  alias Mix.Tasks.BrainCase.Factory.CheckIssue
 
   @moduletag :tmp_dir
 

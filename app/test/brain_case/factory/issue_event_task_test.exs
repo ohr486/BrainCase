@@ -1,7 +1,7 @@
-defmodule BrainCase.IssueEventTaskTest do
+defmodule BrainCase.Factory.IssueEventTaskTest do
   use ExUnit.Case, async: false
 
-  alias BrainCase.IssueEventTask
+  alias BrainCase.Factory.IssueEventTask
 
   @switches [event: :string, output: :string, extra: :string]
   @usage "mix example --event <e> --output <o>"

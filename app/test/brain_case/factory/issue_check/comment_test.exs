@@ -1,8 +1,8 @@
-defmodule BrainCase.IssueCheck.CommentTest do
+defmodule BrainCase.Factory.IssueCheck.CommentTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.IssueCheck.Comment
-  alias BrainCase.IssueCheck.Template
+  alias BrainCase.Factory.IssueCheck.Comment
+  alias BrainCase.Factory.IssueCheck.Template
 
   @task %Template{file: "task.yml", labels: ["type:task"], required: [], headings: []}
 

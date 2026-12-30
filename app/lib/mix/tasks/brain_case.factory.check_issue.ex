@@ -1,11 +1,11 @@
-defmodule Mix.Tasks.BrainCase.CheckIssue do
+defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
   @shortdoc "Issue の本文に、テンプレートの見出しと必須の欄がそろっているかを確かめる"
 
   @moduledoc """
   GitHub の issues のイベントを読み、Issue の本文に、テンプレートの見出しと必須の欄が
-  そろっているかを確かめて、結果を JSON のファイルに書く (BrainCase.IssueCheck)。
+  そろっているかを確かめて、結果を JSON のファイルに書く (BrainCase.Factory.IssueCheck)。
 
-      mix brain_case.check_issue --event "$GITHUB_EVENT_PATH" --output result.json
+      mix brain_case.factory.check_issue --event "$GITHUB_EVENT_PATH" --output result.json
 
   - `--event`: issues のイベントの JSON (GitHub Actions の GITHUB_EVENT_PATH)
   - `--output`: 結果を書くファイル
@@ -22,18 +22,18 @@ defmodule Mix.Tasks.BrainCase.CheckIssue do
 
   use Mix.Task
 
-  alias BrainCase.IssueCheck
-  alias BrainCase.IssueCheck.Comment
-  alias BrainCase.IssueCheck.Event
-  alias BrainCase.IssueCheck.Template
-  alias BrainCase.IssueEventTask
+  alias BrainCase.Factory.IssueCheck
+  alias BrainCase.Factory.IssueCheck.Comment
+  alias BrainCase.Factory.IssueCheck.Event
+  alias BrainCase.Factory.IssueCheck.Template
+  alias BrainCase.Factory.IssueEventTask
 
   # yaml_elixir (yamerl) のアプリケーションを動かしてから読む
   @requirements ["app.start"]
 
   @switches [event: :string, output: :string, templates: :string]
   @default_templates "../.github/ISSUE_TEMPLATE"
-  @usage "mix brain_case.check_issue --event <イベントの JSON> --output <結果の JSON> [--templates <ディレクトリ>]"
+  @usage "mix brain_case.factory.check_issue --event <イベントの JSON> --output <結果の JSON> [--templates <ディレクトリ>]"
 
   @impl Mix.Task
   def run(args) do

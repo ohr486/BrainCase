@@ -1,11 +1,11 @@
-defmodule Mix.Tasks.BrainCase.CheckChecklist do
+defmodule Mix.Tasks.BrainCase.Factory.CheckChecklist do
   @shortdoc "完了で閉じた Issue に、埋めていないチェックボックスが残っていないかを確かめる"
 
   @moduledoc """
   GitHub の issues のイベントを読み、完了で閉じた Issue に、埋めていないチェックボックスが
-  残っていないかを確かめて、結果を JSON のファイルに書く (BrainCase.IssueChecklist)。
+  残っていないかを確かめて、結果を JSON のファイルに書く (BrainCase.Factory.IssueChecklist)。
 
-      mix brain_case.check_checklist --event "$GITHUB_EVENT_PATH" --output result.json
+      mix brain_case.factory.check_checklist --event "$GITHUB_EVENT_PATH" --output result.json
 
   結果は次の形。開き直し、コメント、ラベルは .github/scripts/report-issue-checklist.sh が行う。
 
@@ -18,11 +18,11 @@ defmodule Mix.Tasks.BrainCase.CheckChecklist do
 
   use Mix.Task
 
-  alias BrainCase.IssueChecklist
-  alias BrainCase.IssueEventTask
+  alias BrainCase.Factory.IssueChecklist
+  alias BrainCase.Factory.IssueEventTask
 
   @switches [event: :string, output: :string]
-  @usage "mix brain_case.check_checklist --event <イベントの JSON> --output <結果の JSON>"
+  @usage "mix brain_case.factory.check_checklist --event <イベントの JSON> --output <結果の JSON>"
 
   @impl Mix.Task
   def run(args) do

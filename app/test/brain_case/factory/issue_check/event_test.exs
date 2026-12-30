@@ -1,7 +1,7 @@
-defmodule BrainCase.IssueCheck.EventTest do
+defmodule BrainCase.Factory.IssueCheck.EventTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.IssueCheck.Event
+  alias BrainCase.Factory.IssueCheck.Event
 
   defp event_json(issue), do: JSON.encode!(%{"action" => "opened", "issue" => issue})
 

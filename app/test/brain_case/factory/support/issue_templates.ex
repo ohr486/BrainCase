@@ -1,4 +1,4 @@
-defmodule BrainCase.Test.IssueTemplates do
+defmodule BrainCase.Factory.Test.IssueTemplates do
   @moduledoc """
   テストで使う、リポジトリの Issue テンプレートと、ワークフローが作る Issue の本文。
 

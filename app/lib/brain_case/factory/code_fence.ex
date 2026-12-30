@@ -1,10 +1,12 @@
-defmodule BrainCase.CodeFence do
+defmodule BrainCase.Factory.CodeFence do
   @moduledoc """
   Markdown の本文を1行ずつ読むときに、行がコードブロック (``` か ~~~ で囲んだところ) の中かを見分ける。
 
   コードブロックの中のチェックボックスや見出しは、例として書いたものなので、
-  `BrainCase.IssueChecklist` (埋めていないものを数える) と `BrainCase.ChecklistFill` (埋める) のどちらも扱わない。
+  `BrainCase.Factory.IssueChecklist` (埋めていないものを数える) と `BrainCase.Factory.ChecklistFill` (埋める) のどちらも扱わない。
   見分け方をそろえるため、ここの1か所に置く。
+
+  工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
   """
 
   @fence ~r/^\s*(```|~~~)/

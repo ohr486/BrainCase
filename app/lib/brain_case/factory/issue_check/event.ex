@@ -1,12 +1,15 @@
-defmodule BrainCase.IssueCheck.Event do
+defmodule BrainCase.Factory.IssueCheck.Event do
   @moduledoc """
   GitHub Actions の issues のイベント (GITHUB_EVENT_PATH の JSON) から、確かめる Issue を取り出す。
 
   使うのは `issue.body`、`issue.labels[].name`、`issue.created_at` だけ。本文は誰でも書ける
   外からの入力なので、形を確かめ、中身は欄に分けて読むだけにする (実行したり、コメントに写したりしない)。
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
-  alias BrainCase.IssueCheck
+  alias BrainCase.Factory.IssueCheck
 
   @doc "イベントの JSON を読み、Issue を返す"
   @spec parse(String.t()) :: {:ok, IssueCheck.issue()} | {:error, String.t()}

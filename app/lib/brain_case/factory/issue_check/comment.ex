@@ -1,14 +1,17 @@
-defmodule BrainCase.IssueCheck.Comment do
+defmodule BrainCase.Factory.IssueCheck.Comment do
   @moduledoc """
   欠けた Issue に付けるコメントの文面を作る。
 
   コメントは Issue ごとに1つだけ使い回す (確かめるたびに増やさない)。
   .github/scripts/report-issue-check.sh が、印 (marker/0) で前のコメントを探して書き換える。
   文面には、テンプレートの見出しとラベルだけを書き、Issue の本文は写さない。
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
-  alias BrainCase.IssueCheck
-  alias BrainCase.IssueCheck.Template
+  alias BrainCase.Factory.IssueCheck
+  alias BrainCase.Factory.IssueCheck.Template
 
   @marker "<!-- braincase:issue-template-check -->"
 
