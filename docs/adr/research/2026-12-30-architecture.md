@@ -10,7 +10,7 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
 ## 前提 (今の BrainCase)
 
 - 言語は Elixir ([技術スタックの ADR](../2026-12-28-tech-stack.md))。Phoenix は画面が要るときに使う予定で、まだ入れていない。データベースもない
-- `app/lib/` は約850行で、ほとんどが Issue の仕組みのコード (Issue の本文を読んで、やることを JSON で出す)
+- `app/lib/` は約1,070行で、ほとんどが Issue の仕組みのコード (Issue の本文を読んで、やることを JSON で出す)
 - 将来は、GitHub の Issue や PR を扱い、AI のエージェントの実行を回す、常駐のシステムになる見込み
 - コードは主に AI のエージェントが書き、人がレビューする。品質ゲートは `mix format`、`--warnings-as-errors`、`credo --strict`、Dialyzer、`mix test --cover` (90%)
 - [工場の判断の ADR](../2026-12-30-factory-decisions-in-elixir.md) で、判断の処理は GitHub に通信せず、やることをデータで出し、GitHub の操作はワークフローに残すと決めた。工場の守りのコードは、守りの場所の外の BrainCase のモジュールに頼らない
@@ -52,7 +52,8 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
 
 ### OTP の supervision tree とコードの分け方
 
-- [確] Elixir 公式の anti-patterns は、プロセスは実行時の性質 (並行、共有の資源、失敗の隔離) のためだけに使い、コードの整理はモジュールと関数でするとしている。判断の処理を GenServer の中に書き込むのは、これに当たる ([Process-related anti-patterns](https://elixir.hexdocs.pm/process-anti-patterns.html)、[Design-related anti-patterns](https://elixir.hexdocs.pm/design-anti-patterns.html))
+- [確] Elixir 公式の anti-patterns は、プロセスは実行時の性質 (並行、共有の資源、失敗の隔離) のためだけに使い、コードの整理はモジュールと関数でするとしている (要らないプロセスでコードを整理することを問題にする) ([Process-related anti-patterns](https://elixir.hexdocs.pm/process-anti-patterns.html)、[Design-related anti-patterns](https://elixir.hexdocs.pm/design-anti-patterns.html))
+- [推] プロセスにする理由 (状態を1か所で直列にする、など) があっても、判断はプロセスの外の純粋な関数に置くほうが、テストとレビューがしやすい
 - supervision tree (実行時の構造) とモジュールの境界 (コードの構造) は別の軸で、一致させる必要はない
 
 ## 調査2: 実際のプロジェクトの組み立て方
@@ -69,7 +70,7 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
 | [Firezone](https://github.com/firezone/firezone) | Phoenix のアプリ (常駐の制御の面)、約177,000行 | contexts の中で、DB に触る処理を `Xxx.Database` に分ける。外部のサービスはサービスごとのディレクトリ | behaviour は使わず、HTTP の層だけを Req.Test で差し替える | 独自の Credo のチェックが10 (ほかのモジュールの `Database` を直接呼ばない、など)。直下に `CLAUDE.md` | Dialyzer を CI で |
 | [Livebook](https://github.com/livebook-dev/livebook) | アプリ (常駐のサーバー)、約68,000行 | 機能ごと (`runtime/`、`file_system/` など) | behaviour ではなく protocol で差し替える (struct ごとの実装) | なし | `@spec` は多いが Dialyzer なし |
 | [Jido](https://github.com/agentjido/jido) | AI のエージェントのライブラリ (OTP のアクター)、約90,000行 | 層ごと。`AGENTS.md` に依存の向きを書く | 判断は、新しい状態と、副作用の依頼を表すデータ (Directive) を返す純粋な処理。副作用は別のプロセスが行う | Reach (hex のパッケージ) で層の依存の向きを CI で止める。`docs/adr/` もある | `@spec` が一番多く、Dialyzer を CI で |
-| [Symphony](https://github.com/openai/symphony) | 課題管理のボードからコーディングエージェントを回す常駐のアプリ (OpenAI の仕様と参照実装。BrainCase の競合)、約13,100行 | 機能ごとで平ら。トラッカーの種類ごとのディレクトリ (adapter、HTTP のクライアント、エージェントのツール)。観測の画面は Phoenix で別の名前空間 | トラッカーだけを behaviour にし、テスト用のインメモリの実装を持つ。Mox は使わない。判断する側は読む操作だけに頼り、書き込みはエージェントのツールが行う | なし (`--warnings-as-errors` と Credo の設定もない) | 公開の関数に `@spec` を置くことを独自の mix タスクで強制し、Dialyzer を CI で |
+| [Symphony](https://github.com/openai/symphony) | 課題管理のボードからコーディングエージェントを回す常駐のアプリ (OpenAI の仕様と参照実装。BrainCase の競合)、約13,100行 | 機能ごとで平ら。トラッカーの種類ごとのディレクトリ (adapter、HTTP のクライアント、エージェントのツール)。観測の画面は Phoenix で別の名前空間 | トラッカーだけを behaviour にし、テスト用のインメモリの実装を持つ。Mox は使わない。判断する側は読む操作だけに頼り、書き込みはエージェントのツールが行う | なし (`credo --strict` は動かすが、独自の Credo のチェックはない。`--warnings-as-errors` もない) | 公開の関数に `@spec` を置くことを独自の mix タスクで強制し、Dialyzer を CI で |
 
 共通する型 [確]:
 
@@ -80,7 +81,7 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
 
 分かれているところ [確]:
 
-- 外の切り離し方は4つの流派がある: behaviour と Mox (hex.pm、Plausible)、HTTP の層だけを差し替える (Firezone)、実行時に差し替える (Realtime、Jido)、実装を部品として並べる (Oban、Livebook)
+- 外の切り離し方は4つの流派がある: behaviour と Mox (hex.pm、Plausible)、HTTP の層だけを差し替える (Firezone)、実行時に差し替える (Realtime、Jido)、実装を部品として並べる (Oban、Livebook、Symphony のテスト用のインメモリの実装)
 - 境界を機械で確かめているのは2つだけで、やり方は違う (Firezone は独自の Credo のチェック、Jido は Reach)。Boundary を使うものは1つもなく、`mix xref` を CI で使うものもなかった
 - 判断を純粋な処理に分けることを文書で明示しているのは Jido だけ。[推] ほかは、context の関数の中で判断と DB や HTTP の呼び出しが混ざりやすい
 
@@ -90,12 +91,12 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
 
 - [確] 言語を問わない仕様 (`SPEC.md`、約2,300行) と、唯一の実装である Elixir の参照実装からなる。README は「好きなエージェントに仕様から作らせる」か「実験的な参照実装を使う」かを選ばせる。告知は、Elixir を選んだ理由を「並行のプロセスを組み合わせて監督する基本の道具が優れている」とし、単独の製品として保守する予定はないと書く。Apache-2.0 ([README](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/README.md))
 - [確] 仕様は、部品の責務、状態機械、ポーリング・照合・リトライのやり方、安全の不変条件を決め、モジュールの分け方は実装に任せる。仕様は6つの層 (Policy、Configuration、Coordination、Execution、Integration、Observability) で説明するが、実装のディレクトリはこの層の形になっていない。汎用のワークフローエンジンと、チケットや PR を操作するロジックを本体に持つことは、仕様の non-goal ([SPEC.md](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/SPEC.md))
-- [確] 判断する側 (オーケストレーター) は、トラッカーの読む操作にだけ頼る。チケットの書き換えはエージェントがツールで行い、ツールは Symphony のプロセスの中で Symphony の認証の情報を使って動く。子のエージェントにトークンを渡さない ([tracker.ex](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/tracker.ex))
+- [確] 判断する側 (オーケストレーター) は、トラッカーの読む操作にだけ頼る。チケットの書き換えはエージェントがツールで行い、ツールは Symphony のプロセスの中で Symphony の認証の情報を使って動く。子のエージェントにトークンを渡さない (仕様は §3.3 で、トラッカーの秘密の環境変数を子のプロセスに引き継がないことを SHOULD NOT で求め、実装は子のプロセスの環境からそれを外す) ([tracker.ex](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/tracker.ex)、[SPEC.md](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/SPEC.md)、[app_server.ex](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/codex/app_server.ex))
 - [確] 次に何をするかの判断 (候補の選び方、並べ替え、並行数の枠、リトライ) は、約2,000行の GenServer の中の非公開の関数にある。テストのために `*_for_test` の公開の関数を15出している。カバレッジの閾値は 100% だが、オーケストレーターなど中心のモジュールを計測から外している ([orchestrator.ex](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/orchestrator.ex)、[mix.exs](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/mix.exs))
-- [確] 状態を変えるのは1つの権威 (オーケストレーター) だけにして、二重の起動を防ぐ。オーケストレーターと、課題ごとの実行を起こす Task.Supervisor を `one_for_all` で組にする。永続の DB を持たず、再起動したらトラッカーとファイルシステムから状態を戻す
+- [確] 状態を変えるのは1つの権威 (オーケストレーター) だけにして、二重の起動を防ぐ。オーケストレーターと、課題ごとの実行を起こす Task.Supervisor を `one_for_all` で組にする。永続の DB を持たず、再起動したらトラッカーとファイルシステムから状態を戻す ([agent_runtime_supervisor.ex](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/agent_runtime_supervisor.ex)、[SPEC.md](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/SPEC.md) の §7.4)
 - [確] `elixir/AGENTS.md` は、「単純さはプロジェクトの制約」「余計な抽象と先回りの柔軟さを押し返す」「振る舞いを変えたら、同じ変更で仕様も直す」と書く。テストは mock だけのものより、本物の OTP のプロセスを動かす狭いテストを好む ([AGENTS.md](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/AGENTS.md))。ADR はない
 - [推] BrainCase が真似できる点: 判断する側を読むだけにして書き込みを外に出すこと (工場の判断の ADR と同じ向き)、外部を behaviour 1つに絞ってインメモリの実装を持つこと、状態を GitHub から戻して DB を持たないこと、状態の変更を1つの権威で直列にすること
-- [推] 反面教師: 判断が大きな GenServer に埋まり、テストのための穴とカバレッジの除外で補っている。公式の anti-pattern (調査1) どおりの姿で、判断を純粋なモジュールに分ける理由になる
+- [推] 反面教師: オーケストレーターをプロセスにする理由 (状態を1か所で直列にする) はあるが、判断がそのプロセスの中に埋まり、テストのための穴とカバレッジの除外で補っている。判断をプロセスの外の純粋なモジュールに分ける理由になる (調査1)
 - [推] 前提の違い: Symphony は1台のホストに常駐し、エージェントを子のプロセスとして動かす。BrainCase は GitHub Actions のランナーとジョブの分離に頼り、隔離も道具の安全の ADR で強く縛る
 
 ## 調査3: AI のエージェントが主に書くコードの組み立て方 (2025〜2026)
@@ -126,7 +127,7 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
   - [推] 戦略的設計は、用語集をすでに持つ BrainCase にそのまま合う。戦術的設計の部品は OOP を前提にした形が多く、Elixir では構造体とモジュールと純粋な関数で表す。Commanded とイベントソーシングは、DB もない今には重い
 - **ヘキサゴナル (ポートとアダプター)**
   - [確] Alistair Cockburn の記事 (2005-01) ([記事](https://alistair.cockburn.us/hexagonal-architecture/))。アプリケーションの中心を外 (UI、DB、外の API) から切り離し、外とは目的ごとの口 (ポート) を通して話し、技術ごとの実装 (アダプター) を差し替える。層の数は決めず、内と外の2つだけ
-  - [確] José Valim の "Mocks and explicit contracts" (調査1) は、behaviour を契約にしてテストで差し替える考えで、実質はポートとアダプターである。[意] Elixir では behaviour をポートにする形が定番とされる ([フォーラム](https://elixirforum.com/t/hexagonal-architecture-in-elixir/32225))
+  - [推] José Valim の "Mocks and explicit contracts" (調査1) は、behaviour を契約にしてテストで差し替える考えで、実質はポートとアダプターと読める。[意] Elixir では behaviour をポートにする形が定番とされる ([フォーラム](https://elixirforum.com/t/hexagonal-architecture-in-elixir/32225))
   - [推] 工場の判断の ADR (判断は通信せず、やることを JSON で出す) は、出口を1つのポートにした形と読める。差し替える相手が1つしかない口までポートにすると、間接の層が増えるだけになる
 - **オニオン**
   - [確] Jeffrey Palermo の記事 (2008-07) ([記事](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/))。ドメインモデル、ドメインサービス、アプリケーションサービス、外側のインフラと UI の同心円で、依存は内向きだけ
@@ -137,7 +138,7 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
   - [推] 依存の規則は採る価値がある。円の構成や Presenter、DTO をそろえる形は、今の規模に合わない
 - **Functional Core, Imperative Shell**
   - [確] Gary Bernhardt の講演 [Boundaries](https://www.destroyallsoftware.com/talks/boundaries) (2012) と、同じ名前の[スクリーンキャスト](https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell) (有料)。判断は副作用のない純粋な関数の芯に集め、入出力と状態は薄い殻に置き、部品の間は単純な値で渡す
-  - [確] 書籍 "Designing Elixir Systems with OTP" は、この考えを Elixir に写し、functional core、境界、ライフサイクル、ワーカーの層で組み立てる (調査1)
+  - [確] 書籍 "Designing Elixir Systems with OTP" は、functional core、境界、ライフサイクル、ワーカーの層で組み立てる (調査1)。[推] この考えを Elixir の道具 (プロセスと supervisor) に当てはめたものと読める
   - [推] 工場の判断の ADR の形 (判断は純粋、操作はワークフロー) はこれそのもの。殻が厚くなったときの分け方は、このパターンだけでは決まらない
 - **関数型のドメインモデリング**
   - [確] Scott Wlaschin の書籍 "Domain Modeling Made Functional" (2018) と記事 [Making illegal states unrepresentable](https://fsharpforfunandprofit.com/posts/designing-with-types-making-illegal-states-unrepresentable/)。ドメインを型で表し、ありえない状態を作れなくする。業務の流れは、入力の型から出力の型への関数のパイプラインとして書く
@@ -145,7 +146,7 @@ BrainCase 本体のソフトウェアアーキテクチャの方針 ([Issue #49]
   - [推] Elixir は F# ほど型で強制できないが、構造体と `@enforce_keys`、`{:ok, _} | {:error, _}`、境界でのパースで近づけられ、型の推論 (調査4) も効きやすくなる。GitHub の JSON を境界で構造体にする設計と合う
 - **縦割り (Vertical Slice) とモジュラーモノリス**
   - [確] Jimmy Bogard の記事 (2018-04) ([記事](https://www.jimmybogard.com/vertical-slice-architecture/))。技術の層ではなく、機能ごとにコードをまとめ、機能の中の作りは機能ごとに違ってよい
-  - [確] モジュラーモノリスは一人の提唱者がいる言葉ではない。1つのデプロイの単位のまま、モジュールの境界と公開の API をはっきりさせる。よく引かれるのは Fowler の [MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html) と Shopify の[記事](https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity)
+  - [推] モジュラーモノリスは、一人の提唱者がいる言葉ではないようだ (初出を確かめられなかった)。1つのデプロイの単位のまま、モジュールの境界と公開の API をはっきりさせる。よく引かれるのは Fowler の [MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html) と Shopify の[記事](https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity)
   - [推] Elixir では、Phoenix の contexts と Boundary がこの道具に当たる (調査1)。単一の常駐のアプリで始める BrainCase に、一番近い型
 
 ### 共通点と違い
@@ -191,8 +192,8 @@ Issue #49 の終わりの条件の1つめのための叩き台。人と相談し
 | テストのしやすさ | 判断を、プロセスも通信もなしに `async: true` でテストできるか |
 | エージェントが従いやすいか | 決まりが少なく、例があり、迷う場面が少ないか |
 | 品質ゲートで確かめられるか | 決まりの一部を、コンパイラや Credo で機械的に止められるか |
-| 性質ベースのテストや形式の検証をしやすいか | 判断を純粋な関数にし、状態の遷移を1か所に集めて、プロパティベーステストや形式仕様 (Alloy、TLA+ など) を当てやすくできるか。手法を採るかどうかは、この調査の外の Issue で決める |
-| 学ぶ手間と、道具の数 | 新しい DSL や依存を増やさないか (バリュー5) |
+| 性質ベースのテストや形式の検証をしやすいか | 判断を純粋な関数にし、状態の遷移を1か所に集めて、プロパティベーステストや形式仕様 (Alloy、TLA+ など) を当てやすくできるか。手法を採るかどうかは、この調査の外の [Issue #101](https://github.com/ohr486/BrainCase/issues/101) で決める |
+| 学ぶ手間 | 新しい DSL や考え方を増やさないか。機械の確かめなどの道具が要るときは、自作 (独自の Credo のチェックなど) より既存のもの (Boundary など) を使えるか (バリュー5「作り込むより、既存のものを組み合わせ、汎用に保つ」) |
 | 後から変えるコスト | Phoenix や DB を足すときに、作り直しにならないか。Elixir の型の進み方に合うか |
 | 工場の守りのコードとの関係 | 守りの場所 (工場の判断の ADR) を、全体の分け方の中にどう置くか |
 
@@ -224,7 +225,7 @@ Issue #49 の終わりの条件の2つめのための叩き台。組み合わせ
 | [Domain-Driven Design Distilled](https://www.informit.com/store/domain-driven-design-distilled-9780134434421) | Vaughn Vernon | Addison-Wesley、2016 | 9780134434421 | 確かめた範囲では見当たらない |
 | [Clean Architecture](https://www.informit.com/store/clean-architecture-a-craftsmans-guide-to-software-structure-9780134494166) | Robert C. Martin | Pearson、2017 | 9780134494166 | [Clean Architecture 達人に学ぶソフトウェアの構造と設計](https://www.kadokawa.co.jp/product/301806000678/) (KADOKAWA、2018、9784048930659) |
 | [Domain Modeling Made Functional](https://pragprog.com/titles/swdddf/domain-modeling-made-functional/) | Scott Wlaschin | Pragmatic Bookshelf、2018 | 9781680502541 | [関数型ドメインモデリング](https://www.kadokawa.co.jp/product/302405003608/) (KADOKAWA、2024、9784048931168) |
-| Hexagonal Architecture Explained ([著者の書籍の一覧](https://alistaircockburn.com/Books)) | Alistair Cockburn、Juan Manuel Garrido de Paz | 自費の出版、2024 (更新した版 2025) | 公式のページでは確かめられなかった | 確かめた範囲では見当たらない |
+| Hexagonal Architecture Explained ([著者の書籍の一覧](https://alistaircockburn.com/Books)) | Alistair Cockburn、Juan Manuel Garrido de Paz | Humans and Technology (書店の表記。公式のページでは確かめられなかった)、2024 (更新した版 2025) | 公式のページでは確かめられなかった | 確かめた範囲では見当たらない |
 | [Patterns of Enterprise Application Architecture](https://www.informit.com/store/patterns-of-enterprise-application-architecture-9780321127426) | Martin Fowler | Addison-Wesley、2002 | 9780321127426 | [エンタープライズアプリケーションアーキテクチャパターン](https://www.hanmoto.com/bd/isbn/9784798105536) (翔泳社、2005、9784798105536) |
 
 ### Elixir
@@ -244,4 +245,4 @@ Issue #49 の終わりの条件の2つめのための叩き台。組み合わせ
 | [Programming Elixir ≥ 1.6](https://pragprog.com/titles/elixir16/programming-elixir-1-6/) | Dave Thomas | Pragmatic Bookshelf、2018 | 9781680502992 | [プログラミングElixir 第2版](https://www.ohmsha.co.jp/book/9784274226373/) (オーム社、2020、9784274226373) |
 | [Elixir実践入門](https://gihyo.jp/book/2024/978-4-297-14014-4) (日本語で書かれた本) | 栗林健太郎ほか | 技術評論社、2024 | 9784297140144 | — |
 
-Elixir in Action の出版社のページ (Manning) は、調べたときに応答が返らなかったので、リンクを付けていない。書誌は書店の情報で確かめた。
+Elixir in Action の出版社のページ (Manning) は、調べたときに応答が返らなかったので、リンクを付けていない。書誌は、検索の結果に出た Manning のページの要約と、O'Reilly のページの ISBN が一致することまでを確かめた (出版社のページを直接は読めていない)。
