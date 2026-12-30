@@ -53,6 +53,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 事故 | 本番での障害と、線を越えたこと。昇格の条件で「0件」を求める | 降格の理由になるのは、エージェントの変更が原因の本番での事故だけ | [autonomy.md](../policy/autonomy.md) |
 | クオリティ | すべてのバリューの前提。バリューの順位の外に置く。速度と品質は両方を取る。中身は、品質の5つの面 (正しい、読める・変えやすい、安全、理由が残っている、入力がそろっている) と品質ゲート | バリュー6位 (コストより成果の質) は、コストとの比較 | [mvv.md](../policy/mvv.md)、[quality.md](../policy/quality.md) |
 | 品質ゲート | CI の必須のチェックで、品質に届かない変更のマージを止める仕組み。品質ゲートを緩める変更 (チェックを外す、基準の値を下げるなど) は、人が承認する | 人のレビューは、機械で確かめられないもの (課題に合っているか、設計の筋、policy に照らした判断) を見る。AI のレビューは、最初は助言だけで、品質ゲートに入れない | [quality.md](../policy/quality.md) |
+| 必須のチェック | develop と main へのマージの前に、通っていなければならない CI のチェック。ruleset で、誰も飛ばせない形で課す (管理者が人の承認を飛ばしてマージするときも、飛ばせない)。BrainCase では9つ (`markdownlint`、`links (internal)`、`gitleaks` と、`elixir / ...` の6つ)。工場の PR では、マージできたことを、必須のチェックが通った印とみなす | 必須にしないチェック (BrainCase では `links (external)`) は、落ちてもマージを止めないので、人がマージの前に結果を見る。品質ゲートは、必須のチェックでマージを止める仕組みのこと。人の承認も ruleset で課すが、チェックではなく、管理者が PR のときだけ飛ばせる | [CLAUDE.md](../../CLAUDE.md)、[templates/rulesets/README.md](../../templates/rulesets/README.md)、[templates/issue/README.md](../../templates/issue/README.md) |
 
 ## 範囲
 
