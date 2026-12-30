@@ -82,6 +82,87 @@ defmodule BrainCase.ChecklistFillTest do
       assert ChecklistFill.fill(@issue, pr, 70).filled == 0
     end
 
+    test "すぐ下に要確認の行がある項目は使わない" do
+      pr = """
+      - [x] 一つ目の条件
+        - 根拠: テスト
+        - 要確認: テストを1つ消した
+      - [x] 二つ目の条件
+      - [x] 三つ目の条件 → 該当なし: 理由
+        1. 要確認：理由が古い
+      """
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+
+      assert result.filled == 1
+      assert result.body =~ "- [ ] 一つ目の条件\n- [x] 二つ目の条件\n- [ ] 三つ目の条件"
+    end
+
+    test "字下げのない行の後の要確認の行は、前の項目に効かない" do
+      pr = "- [x] 一つ目の条件\n\n## 変更\n\n- foo\n  - 要確認: 別件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 1
+    end
+
+    test "引用の中の項目にも、要確認の行が効く" do
+      pr = "> - [x] 一つ目の条件\n>   - 要確認: テストを消した\n> - [x] 二つ目の条件"
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+
+      assert result.filled == 1
+      assert result.body =~ "- [ ] 一つ目の条件\n- [x] 二つ目の条件"
+    end
+
+    test "根拠の続きの文 (字下げのない段落) の後の要確認の行も、前の項目に効く" do
+      pr = "- [x] 一つ目の条件\n  - 根拠: 長い説明\n続きの文\n  - 要確認: 理由"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "入れ子の項目の下の要確認の行は、その上の字下げのない項目も使わない印にする" do
+      pr = "- [x] 一つ目の条件\n  - [x] 補足\n  - 要確認: テストを消した\n- [x] 二つ目の条件"
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+
+      assert result.filled == 1
+      assert result.body =~ "- [ ] 一つ目の条件\n- [x] 二つ目の条件"
+    end
+
+    test "要確認の書き方の揺れ (強調、コロンの前の空白、コロンなし) も拾う" do
+      pr =
+        "- [x] 一つ目の条件\n  - **要確認**: 理由\n- [x] 二つ目の条件\n  - 要確認 : 理由\n" <>
+          "- [x] 三つ目の条件\n  - 要確認 - 理由"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "要確認の行が付いた項目と同じ項目は、「→」の後が違う写しでも使わない" do
+      pr = "- [x] 一つ目の条件 → 根拠\n  - 要確認: 理由\n- [x] 一つ目の条件 → 該当なし: 理由\n- [x] 一つ目の条件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "要確認の行が付いた項目と同じ文の項目が、ほかの場所にあっても使わない" do
+      pr = "- [x] 一つ目の条件\n  - 要確認: 理由\n\n## 前の本文\n\n- [x] 一つ目の条件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "項目と要確認の行の間の空行は、項目の下の塊を終わらせない" do
+      pr = "- [x] 一つ目の条件\n\n  - 要確認: 理由"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "要確認の行は、すぐ上の埋めていない項目や、字下げのない行では使わない印にならない" do
+      pr = "- [ ] 一つ目の条件\n  - 要確認: 理由\n- [x] 二つ目の条件\n- 要確認: 字下げなし"
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+
+      assert result.filled == 1
+      assert result.body =~ "- [x] 二つ目の条件"
+    end
+
     test "PR の本文の HTML のコメントの中の項目は使わない" do
       pr = "<!--\n- [x] 一つ目の条件\n-->\n<!-- - [x] 二つ目の条件 -->"
 
