@@ -134,6 +134,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 操作は、リポジトリの直下の `Makefile` から `make` で行う。`docker compose` を直接叩かない。足りない操作があれば、`Makefile` に足す
 - 文書のチェック (Markdown の書式、リンク、秘密の情報) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
 - 手元で必要なのは、Docker (compose を含む) と make だけである
+- 工場のエージェント (GitHub Actions のランナーで動く) は、この方針の例外である。ランナーでは docker compose を使わず、mix を直接動かす。文書のチェックの道具は入れておらず、必須のチェックに任せる。手元の確かめは変更の種類で分け、`app/` の下を変えたときだけ mix の品質ゲートを通す (やり方は [.github/factory/prompts/](.github/factory/prompts/README.md) の指示)。2026-12-30 に人が決めた (#87)
 
 | 操作 | コマンド |
 |---|---|
@@ -148,7 +149,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 | 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |
 
-PR を出す前に、`make check` と `make docs-check` を通す。
+人とエージェントが手元で PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
 
 ## ブランチ運用
 
