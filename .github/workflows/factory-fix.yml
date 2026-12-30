@@ -204,7 +204,7 @@ jobs:
       #   チェックボックスを埋める前に issue-checklist.yml が開き直すため。Issue を閉じるのは factory-merged.yml である
       # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
       # 書き換えたら、前の承認を取り消し、PR に知らせる (承認を取り消すのは工場の App のトークン。App の Pull requests の書き込みの権限で足りる)
-      # 知らせるコメントには、チェックボックスの印か項目の文が変わった行を並べる (止めはしない。#91)
+      # 知らせるコメントには、前の本文との差分と、この実行で push したかを書く (止めはしない。#91)
       - name: Update the pull request body
         if: success()
         continue-on-error: true
@@ -275,50 +275,24 @@ jobs:
             echo "::warning::PR の承認を取り消せなかった: ${failed}"
             note="${note} (${failed}。ログ: ${RUN_URL})"
           fi
-          # チェックボックスの印か項目の文が変わった行を並べる (止めはしない。印を変える正当な頼みもあるため。#91)
-          # 行の「→」から後は、該当なしかどうかだけを比べる (理由の文は比べない)。字下げした根拠の行は比べない。印は [x] と [X] を同じに扱う
-          # コードブロックの中の行も比べる (知らせが多めに出るだけで、見落としにはならない)
-          # TODO(#89): この判断は、テストできる Elixir に移す候補
-          checklist() {
-            sed -E 's/\r$//' "$1" \
-              | grep -E '^[[:space:]]*(>[[:space:]]*)*([-*+]|[0-9]+[.)]) \[[ xX]\]' \
-              | sed -E 's/^[[:space:]]*(>[[:space:]]*)*([-*+]|[0-9]+[.)]) \[([ xX])\][[:space:]]*/[\3] /; s/^\[X\]/[x]/' \
-              | sed -E 's/[[:space:]]*→[[:space:]]*該当なし([:：[:space:]].*)?$/ → 該当なし/; t; s/[[:space:]]*→.*$//' \
-              || true
-          }
-          # 字下げして書いた「要確認:」の行 (エージェントが、満たすか分からなくなったと知らせたもの)
-          # 拾う規則は BrainCase.ChecklistFill とそろえる: HTML のコメントとコードブロックの中は見ない。引用の印 (> と、その後の空白1つ) を外してから、
-          # 字下げとリストの印の後に「要確認:」が続く行を拾う。どの項目に効くか (Issue に埋めないか) は、マージのときに ChecklistFill が決める
-          # TODO(#89): 同じ判断が Elixir とここの2か所にある。Elixir に移して1か所にする
-          needs_check() {
-            perl -Mutf8 -0777 -CSD -ne '
-              s/\r$//mg; s/<!--.*?(?:-->|\z)//gs;
-              my $fence;
-              for (split /\n/) {
-                if (defined $fence) { undef $fence if /^\s*\Q$fence\E/; next }
-                if (/^\s*(```|~~~)/) { $fence = $1; next }
-                (my $u = $_) =~ s/^\s*(?:>\s?)+//;
-                print "$1\n" if $u =~ /^\s+((?:[-*+]|\d+[.)])\s+要確認[:：].*)$/;
-              }' "$1" || true
-          }
+          # 前の本文との差分をそのまま並べる (止めはしない。印を変える正当な頼みもあるため。#91)
+          # 本文を解釈しない (印や「要確認:」の行を拾い直さない)。解釈の規則を ChecklistFill と2か所に持つと食い違うため。
+          # 差分には、チェックボックスの印、「要確認:」の行の移動、HTML のコメントの中も、すべて出る
+          max_lines=300
           if [ ! -f "$old" ]; then
-            marks="前の本文を読めなかったので、チェックボックスの印が変わったかを確かめられませんでした。本文のチェックボックスを読み直してください。"
+            marks="前の本文を読めなかったので、差分を出せませんでした。本文のチェックボックスと「要確認:」の行を読み直してください。"
           else
-            changes=$(diff <(checklist "$old") <(checklist "$file") | sed -nE 's/^< /前: /p; s/^> /後: /p' || true)
-            needs_diff=$(diff <(needs_check "$old") <(needs_check "$file") || true)
-            added=$(sed -nE 's/^> //p' <<< "$needs_diff")
-            removed=$(sed -nE 's/^< //p' <<< "$needs_diff")
-            if [ -z "$changes" ]; then
-              marks="チェックボックスの印と項目の文 (該当なしかどうかを含む) は変わっていません。"
-            else
-              marks=$(printf 'チェックボックスの印か項目の文 (該当なしかどうかを含む) が変わった行があります。頼んだとおりかを確かめてください。\n\n```text\n%s\n```' "$changes")
+            full_diff=$(diff -u --label 前の本文 --label 新しい本文 <(sed 's/\r$//' "$old") <(sed 's/\r$//' "$file") || true)
+            body_diff=$(head -n "$max_lines" <<< "$full_diff")
+            more=""
+            if [ "$(wc -l <<< "$full_diff")" -gt "$max_lines" ]; then
+              more="(差分が長いので、最初の ${max_lines} 行だけを出しました。残りは PR の本文で確かめてください)"
             fi
-            if [ -n "$added" ]; then
-              marks=$(printf '%s\n\nエージェントが「要確認」の行を足しました。`[x]` の項目のすぐ下にあれば、その項目はマージしても Issue に埋まりません。どの項目の下にあるかを本文で確かめ、満たしているなら「要確認」の行を消し、満たしていないなら `[ ]` に戻してください。\n\n```text\n%s\n```' "$marks" "$added")
-            fi
-            if [ -n "$removed" ]; then
-              marks=$(printf '%s\n\n「要確認」の行が消えました。その下にあった `[x]` の項目は、マージすると Issue に埋まります。人が確かめた結果か、頼んだとおりかを確かめてください。\n\n```text\n%s\n```' "$marks" "$removed")
-            fi
+            # コードの囲みは、差分の中のバッククォートの並びより長くする (本文の中の ``` で囲みが閉じ、後の知らせが隠れないように)
+            fence=$(printf '%s' "$body_diff" | perl -0777 -ne 'my $m = 2; while (/(`+)/g) { $m = length $1 if length $1 > $m } print "`" x ($m + 1)')
+            marks=$(printf '%s\n\n%sdiff\n%s\n%s\n%s' \
+              "前の本文との差分です。チェックボックスの印 (\`[x]\` と \`[ ]\`) と「要確認:」の行が、頼んだとおりかを確かめてください。\`[x]\` の項目の下に字下げした「要確認:」の行がある項目は、マージしても Issue に埋まりません。" \
+              "$fence" "$body_diff" "$fence" "$more")
           fi
           # この実行で push したかを見る (push していないのに本文を書き換えたなら、本文が push していない直しを説明していないかを確かめてもらう)
           now_sha=$(gh pr view "$PR" --json headRefOid --jq .headRefOid || echo "")
