@@ -14,6 +14,8 @@ defmodule BrainCase.ChecklistFill do
     決まった言葉を足すことだけである。理由は PR に残る
   - 文が少しでも違う項目と、埋めていない (`[ ]`) 項目は残す。残りは人が確かめて埋める
   - どちらの本文も、コードブロックの中のチェックボックスは扱わない (BrainCase.CodeFence)
+  - PR の本文で、すぐ下に字下げした `要確認:` の行 (例: `  - 要確認: テストを1つ消した`) がある `[x]` の項目は使わない。
+    エージェントが、満たすか分からなくなったと知らせた項目なので、人が確かめてその行を消すか、`[ ]` に戻すまで埋めない (#91)
   - PR の本文の HTML のコメント (`<!-- -->`) の中の項目は使わない。画面に出ないので、人が承認のときに読めないため。
     閉じていないコメントは、本文の終わりまでをコメントとみなす (GitHub の画面と同じく、残りは出ない)
   """
@@ -32,6 +34,8 @@ defmodule BrainCase.ChecklistFill do
   @not_applicable_reason ~r/^\s*該当なし(?:[:：\s]|$)/u
   # HTML のコメント。閉じていなければ、本文の終わりまで
   @html_comment ~r/<!--.*?(?:-->|\z)/s
+  # 項目の下に字下げして書く、満たすか分からないことを知らせる行 (例: `  - 要確認: 理由`)
+  @needs_check ~r/^\s+(?:>\s*)*(?:[-*+]|\d+[.)])\s+要確認[:：]/u
 
   @typedoc "埋めた結果。body は埋めた後の Issue の本文"
   @type result :: %{
@@ -157,14 +161,40 @@ defmodule BrainCase.ChecklistFill do
     @html_comment
     |> Regex.replace(body, "")
     |> String.split("\n")
-    |> Enum.map_reduce(nil, fn line, fence ->
+    |> Enum.reduce({nil, []}, fn line, {fence, acc} ->
       case CodeFence.next(fence, line) do
-        {:code, fence} -> {nil, fence}
-        {:text, fence} -> {checked_text(line), fence}
+        {:code, fence} -> {fence, acc}
+        {:text, fence} -> {fence, claim_line(line, acc)}
       end
     end)
-    |> elem(0)
-    |> Enum.reject(&is_nil/1)
+    |> elem(1)
+    |> Enum.reverse()
+    |> Enum.flat_map(fn
+      {:claim, text} -> [text]
+      _other -> []
+    end)
+  end
+
+  # 行を、項目 ({:claim, 文} か、埋めていない項目の :item) として積む。
+  # 要確認の行は、すぐ上の項目 (間に根拠の行があってもよい) を使わない印にする
+  defp claim_line(line, acc) do
+    {content, _cr} = split_cr(line)
+
+    cond do
+      Regex.match?(@needs_check, content) -> mark_needs_check(acc)
+      Regex.match?(@checkbox, content) -> [checked_item(content) | acc]
+      true -> acc
+    end
+  end
+
+  defp mark_needs_check([{:claim, _text} | rest]), do: [:needs_check | rest]
+  defp mark_needs_check(acc), do: acc
+
+  defp checked_item(content) do
+    case checked_text(content) do
+      nil -> :item
+      text -> {:claim, text}
+    end
   end
 
   defp checked_text(line) do
