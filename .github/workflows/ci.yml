@@ -100,3 +100,19 @@ jobs:
       - name: Run gitleaks
         # 見つけた値はログに出さない (--redact)。許可リストに足すときは quality.md の「品質ゲートを緩める変更」
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .'
+
+  docs-size:
+    # 正本の文書の大きさと経緯の印の数を、ジョブのまとめに出す (docs/policy/quality.md の「文書の正本と記録」。#132)
+    # 知らせるだけで、必須のチェックにしない。上限の値と、必須にする時期と範囲は、数がたまってから人が決める
+    name: docs size
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Report the size of canonical documents
+        # 比べる元は1つ目の親。PR ではマージのコミットの親 (develop か main の先端)、push ではひとつ前のコミット
+        run: .github/scripts/report-docs-size.sh HEAD^1 >> "$GITHUB_STEP_SUMMARY"
