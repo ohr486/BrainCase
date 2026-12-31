@@ -1,6 +1,6 @@
 # 制約 (Constraints)
 
-BrainCase の仕組みが、BrainCase を使うどのプロジェクトにも必ず課す最低限の制約を書く。プロジェクトはこの制約を外せない。作業を始める前、機能を提案する前、判断に迷ったときに照らし合わせる。
+BrainCase の仕組みが、それを使うどのプロジェクトにも必ず課す最低限の制約を書く。プロジェクトはこの制約を外せない。作業を始める前、機能を提案する前、判断に迷ったときに照らし合わせる。
 
 - 判断の順位は、この文書 → [クオリティ](quality.md) → [non-goals.md](../../brain/policy/non-goals.md) → [mvv.md](../../brain/policy/mvv.md) のバリュー → [positioning.md](../../brain/policy/positioning.md) の枠組み、の順。この文書の制約は、バリューの順位とは関係なく守る。破りそうなときは、作業を止めて人に回す
 - この文書は、ケース (どのプロジェクトにも共通の仕組み) の一部である。プロダクトごとに足す制約は、各プロジェクトの脳に書く。BrainCase 自身にだけ当てはまる制約 (公開リポジトリの扱い、BrainCase 自身の予算など) も、BrainCase の脳の側 ([brain/policy/constraints-and-settings.md](../../brain/policy/constraints-and-settings.md)) に書く
