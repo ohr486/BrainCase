@@ -1,6 +1,6 @@
 # リポジトリの設定
 
-工場を動かすリポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) を、JSON のファイルとして置く (全チームに共通)。人が gh (REST API) で入れる。設定を画面で1つずつ選ぶと、チームごとにずれ、入れたことの記録も残らないため、ファイルを正本にする。
+工場を動かすリポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) を、JSON のファイルとして置く (どのプロジェクトにも共通)。人が gh (REST API) で入れる。設定を画面で1つずつ選ぶと、プロジェクトごとにずれ、入れたことの記録も残らないため、ファイルを正本にする。
 
 GitHub はこのファイルを自動では読まない。ファイルを変えたら、人がリポジトリの設定も同じに直す (下の「入れ方」)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。ブランチの ruleset は [templates/rulesets/](../rulesets/README.md) にある。
 
@@ -21,7 +21,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 - 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) の「更新の検出」)
   - `github_owned_allowed`: GitHub の Action を許す。`actions` の組織 (`actions/checkout` など) だけでなく、`github` の組織の Action (`github/codeql-action` など) も入る
   - `verified_allowed`: Marketplace の認証された作者の Action を、まとめて許すことはしない。使う Action を1つずつ `patterns_allowed` に足す
-  - `patterns_allowed`: BrainCase のワークフローが使う、GitHub 以外の Action。ほかのチームは、読み込む前に自分のワークフローが使う Action に差し替える。Action の中から呼ばれる Action (例: `anthropics/claude-code-action` が中で使う `oven-sh/setup-bun`) にも一覧が効くかは、GitHub の文書に書かれていないので、一覧に入れておく
+  - `patterns_allowed`: BrainCase のワークフローが使う、GitHub 以外の Action。ほかのプロジェクトは、読み込む前に自分のワークフローが使う Action に差し替える。Action の中から呼ばれる Action (例: `anthropics/claude-code-action` が中で使う `oven-sh/setup-bun`) にも一覧が効くかは、GitHub の文書に書かれていないので、一覧に入れておく
   - 版は `@*` にして、版はワークフローの SHA の固定で決める (一覧に SHA を書くと、Dependabot が Action を上げるたびに一覧も直すことになる)
   - 同じリポジトリの中の Action (`./.github/actions/...`) は、一覧に書かなくても使える (GitHub の文書)
   - GitHub の文書は、`patterns_allowed` は public のリポジトリにだけ効くと書いている (2026-12-29 に確かめた)。private のリポジトリで使うときは、入れた後に効いているかを確かめる

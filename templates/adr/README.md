@@ -1,6 +1,6 @@
 # ADR (設計判断の記録) の書き方
 
-ADR (Architecture Decision Record) は、設計の判断を、そのときの背景と理由と一緒に残す文書である。この書き方は、どのチームにも共通の仕組み (ケース) である。ADR の中身は、各チームの脳に置く (BrainCase 自身の ADR は [brain/adr/](../../brain/adr/) にある)。
+ADR (Architecture Decision Record) は、設計の判断を、そのときの背景と理由と一緒に残す文書である。この書き方は、どのプロジェクトにも共通の仕組み (ケース) である。ADR の中身は、各プロジェクトの脳に置く (BrainCase 自身の ADR は [brain/adr/](../../brain/adr/) にある)。
 
 テンプレートは [template.md](template.md) にある。
 
@@ -21,7 +21,7 @@ policy の変更は ADR にしない。policy を変える PR で行う。
 `YYYY-MM-DD-<英語の短い名前>.md` にする (例: `2027-01-10-execution-platform.md`)。
 
 - 日付は、提案した日 (PR を作った日) にする。承認した日は、本文の「状態と日付」に書く
-- 本文は、そのチームの文書と同じ言葉で書く (BrainCase は日本語)
+- 本文は、そのプロジェクトの文書と同じ言葉で書く (BrainCase は日本語)
 - ほかの文書から呼ぶときは、ファイル名 (拡張子を除く) で呼ぶ (例: 「ADR 2027-01-10-execution-platform」)
 
 ## 状態

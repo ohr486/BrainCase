@@ -2,10 +2,10 @@
 
 BrainCase 自身の計画を、マイルストーンの粒度で書く。何がそろったら次に進むかと、今はやらない領域をいつ見直すかを決める。
 
-- この文書は BrainCase の脳の一部である (各チームの計画は、各チームの脳に置く)。置き場所は [脳の置き場所の ADR](../adr/2026-12-31-brain-location.md) のとおり `brain/plan/`
+- この文書は BrainCase の脳の一部である (各プロジェクトの計画は、各プロジェクトの脳に置く)。置き場所は [脳の置き場所の ADR](../adr/2026-12-31-brain-location.md) のとおり `brain/plan/`
 - 判断の基準 (policy) ではなく、頻繁に更新する計画である。進み具合の更新 (終わった印と、終わった日を書き込むこと) は、エージェントが PR で出してよい。マイルストーンの中身、順番、予定の時期を変えるのは人が決める
 - 作業の細かいチェックリストと進み具合は [Issue #2](https://github.com/ohr486/BrainCase/issues/2) にある。Issue #2 を閉じるときに、Step の構成をこの文書に移す
-- 判断の基準は [docs/policy/](../../docs/policy/) (全チームに共通) と [brain/policy/](../policy/) (BrainCase 自身) にある。言葉の意味は [glossary.md](../../docs/spec/glossary.md) にある
+- 判断の基準は [docs/policy/](../../docs/policy/) (どのプロジェクトにも共通) と [brain/policy/](../policy/) (BrainCase 自身) にある。言葉の意味は [glossary.md](../../docs/spec/glossary.md) にある
 - 決めた経緯は [draft/roadmap-interview.md](../policy/draft/roadmap-interview.md)、解消した矛盾は [draft/conflicts.md](../policy/draft/conflicts.md#roadmap) にある
 
 ## マイルストーン

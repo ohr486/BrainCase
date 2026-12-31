@@ -1,6 +1,6 @@
 # ブランチの ruleset
 
-develop と main を守る GitHub の ruleset を、JSON のファイルとして置く (全チームに共通)。人が gh (REST API) か GitHub の画面で入れる。設定を手で1つずつ選ぶと、チームごとにずれるため、ファイルを正本にする。
+develop と main を守る GitHub の ruleset を、JSON のファイルとして置く (どのプロジェクトにも共通)。人が gh (REST API) か GitHub の画面で入れる。設定を手で1つずつ選ぶと、プロジェクトごとにずれるため、ファイルを正本にする。
 
 GitHub はこのファイルを自動では読まない。ファイルを変えたら、人が GitHub の ruleset も同じに直す (gh の PUT で上書きするか、画面で直す。下の「入れ方」)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。
 
@@ -15,7 +15,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 | [merge-method-develop.json](merge-method-develop.json) | develop へのマージは Squash だけにする | いない |
 | [merge-method-main.json](merge-method-main.json) | main へのマージは Merge commit だけにする | いない |
 
-- 必須のチェックの一覧 (`required_status_checks`) は、BrainCase のもの。ほかのチームは、読み込む前に自分のチームのチェックの名前に差し替える。`integration_id` の 15368 は GitHub Actions を表し、どのリポジトリでも同じ
+- 必須のチェックの一覧 (`required_status_checks`) は、BrainCase のもの。ほかのプロジェクトは、読み込む前に自分のチェックの名前に差し替える。`integration_id` の 15368 は GitHub Actions を表し、どのリポジトリでも同じ
 - `human-approval.json` の `bypass_actors` (管理者。`RepositoryRole` の 5) は、人が1人のチームのための例外である。人が1人のチームはそのまま使う。人が2人以上のチームは、読み込む前に `bypass_actors` を空にする (ほかの人が承認する)
 
 ### マージの方式を分ける理由と、ruleset の組み方

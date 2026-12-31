@@ -2,7 +2,7 @@
 
 工場 (課題を自動で実装する仕組み。#2 の Step 3) が扱う Issue と PR の状態と、状態が変わるきっかけをまとめる。ラベルの付け外しをするワークフローと文書は、遷移をここから参照し、写さない。遷移を変える PR は、この文書も一緒に直す。
 
-- ラベルの意味の一覧と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../../templates/issue/README.md) にある (全チームに共通)。この文書は、BrainCase 自身の工場の遷移を書く
+- ラベルの意味の一覧と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../../templates/issue/README.md) にある (どのプロジェクトにも共通)。この文書は、BrainCase 自身の工場の遷移を書く
 - ワークフローの変更は人がレビューする (constraints.md の A-2)。この文書の変更も、ワークフローの変更と同じく PR で人がレビューする
 - 工場の判断 (ラベルを付け外しするか、Issue を閉じるかなど) は、[工場の判断の ADR](../../brain/adr/2026-12-30-factory-decisions-in-elixir.md) のとおり、少しずつ `app/` の Elixir (`BrainCase.Factory.*`) に移す。移している間は、判断がワークフローのシェルと Elixir の両方にある。どちらにあるかは、各ワークフローのコメントに書く
 - 図は Mermaid で書く。図の中の文には `#` を書かない (Mermaid が文字の番号の印として読み、そこで文が切れる)
