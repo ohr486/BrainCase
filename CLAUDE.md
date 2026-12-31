@@ -107,7 +107,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 - 操作は、リポジトリの直下の `Makefile` から `make` で行う。`docker compose` を直接叩かない。足りない操作があれば、`Makefile` に足す
 - 文書のチェック (Markdown の書式、リンク、秘密の情報) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
 - 手元で必要なのは、Docker (compose を含む) と make だけである
-- 工場のエージェント (GitHub Actions のランナーで動く) は、この方針の例外である。ランナーでは docker compose を使わず、mix を直接動かす。文書のチェックの道具は入れておらず、必須のチェックに任せる。手元の確かめは変更の種類で分け、`app/` の下を変えたときだけ mix の品質ゲートを通す (やり方は [.github/factory/prompts/](.github/factory/prompts/README.md) の指示)。2026-12-30 に人が決めた (#87)
+- 工場のエージェント (GitHub Actions のランナーで動く) は、この方針の例外である。ランナーでは docker compose を使わず、mix を直接動かす。文書のチェックの道具は入れておらず、必須のチェックに任せる。手元の確かめは変更の種類で分け、`app/` の下を変えたときだけ mix の品質ゲートを通す (やり方は [.github/factory/prompts/](.github/factory/prompts/README.md) の指示)
 
 | 操作 | コマンド |
 |---|---|
