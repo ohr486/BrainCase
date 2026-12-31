@@ -71,9 +71,9 @@ jobs:
 
       # PR を確かめる: 開いている、このリポジトリのブランチ、develop へのもの、policy を変えていない
       # policy (docs/policy/ と brain/policy/) は人だけが変える。変えている PR は、工場では直さない
-      # この確かめは、工場への指示も守る。CLAUDE.md は brain/policy/lines.md を取り込む (@ の行)。Action は PR のブランチの
-      # CLAUDE.md を develop のものに戻すが、取り込まれる lines.md は戻さない (Action の restore-config の SENSITIVE_PATHS)。
-      # brain/policy/ を変えた PR を直さないことで、PR で書き換えた lines.md が指示として読まれるのを防ぐ。緩めるときは別の守りを置く
+      # この確かめは、工場への指示も守る。CLAUDE.md は brain/policy/constraints-and-settings.md を取り込む (@ の行)。Action は PR のブランチの
+      # CLAUDE.md を develop のものに戻すが、取り込まれる constraints-and-settings.md は戻さない (Action の restore-config の SENSITIVE_PATHS)。
+      # brain/policy/ を変えた PR を直さないことで、PR で書き換えた constraints-and-settings.md が指示として読まれるのを防ぐ。緩めるときは別の守りを置く
       - name: Check the pull request
         id: pr
         env:

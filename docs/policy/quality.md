@@ -3,8 +3,8 @@
 何を品質とするか、品質ゲートで何を止めるか、人のレビューで何を見るか、品質をどう測るかを書く。判断の順位の2番目「クオリティ」の中身は、この文書が定める。機能を提案するとき、PR を出すとき、レビューするときに照らし合わせる。
 
 - 判断の順位は、[constraints.md](constraints.md) → クオリティ (この文書) → [non-goals.md](../../brain/policy/non-goals.md) → [mvv.md](../../brain/policy/mvv.md) のバリュー → [positioning.md](../../brain/policy/positioning.md) の枠組み、の順。クオリティはすべてのバリューの前提であり、速度と品質は両方を取る (mvv.md)
-- この文書は、品質の決まりと、品質ゲートの種類と、既定の値を書く (ケース)。各チームが使う道具、変えた値、足した決まりは、各チームの脳に書く。BrainCase 自身のものは [brain/policy/lines.md](../../brain/policy/lines.md) に書く
-- 越えてはいけない線そのもの (秘密の情報、高リスクの変更など) は constraints.md が決める。この文書では線を繰り返さず、品質ゲートで止める仕組みを書く
+- この文書は、品質の決まりと、品質ゲートの種類と、既定の値を書く (ケース)。各チームが使う道具、変えた値、足した決まりは、各チームの脳に書く。BrainCase 自身のものは [brain/policy/constraints-and-settings.md](../../brain/policy/constraints-and-settings.md) に書く
+- 制約そのもの (秘密の情報、高リスクの変更など) は constraints.md が決める。この文書では制約を繰り返さず、品質ゲートで止める仕組みを書く
 - 自律度との関係は [autonomy.md](autonomy.md) にある。L0 から L1 に上がる条件は、品質ゲートの CI と Issue テンプレートが整うことである。品質ゲートが壊れたら、人が判断するまで、品質ゲートを通らない変更をマージしない (下の「速度との関係」の、品質ゲートを直す PR の例外を除く)
 - 言葉の意味は [glossary.md](../spec/glossary.md) にある
 - 決めた経緯は [draft/quality-interview.md](../../brain/policy/draft/quality-interview.md)、解消した矛盾は [draft/conflicts.md](../../brain/policy/draft/conflicts.md#quality) にある
@@ -25,7 +25,7 @@
 |---|---|---|
 | 正しい | 受け入れ条件を満たし、テストで確かめられている | テストとカバレッジ。人のレビュー (課題に合っているか) |
 | 読める、変えやすい | 決まった書式で、コンパイルの警告と静的解析の指摘がない | フォーマット、コンパイルの警告、静的解析、型の検査 |
-| 安全 | constraints.md の線を守る。秘密の情報、脆弱性、組織の内部の情報を出さない | 秘密の情報のスキャン、依存するライブラリの脆弱性の更新。高リスクの変更は人がレビューする (constraints.md の S-1) |
+| 安全 | constraints.md の制約を守る。秘密の情報、脆弱性、組織の内部の情報を出さない | 秘密の情報のスキャン、依存するライブラリの脆弱性の更新。高リスクの変更は人がレビューする (constraints.md の S-1) |
 | 理由が残っている | 判断の理由が、ADR、コード、文書に残っている (バリュー4位) | 人のレビュー、Issue の完了の定義 |
 | 入力がそろっている | Issue に受け入れ条件と完了の定義がある | Issue テンプレート、欠けた Issue を知らせる仕組み |
 
