@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Issue の本文の検査 (mix brain_case.factory.check_issue) の結果を見て、コメントと needs:template ラベルを付け外しする
-# 本文の「担い手」の欄から読んだ担い手のラベル (worker:*) も付け替える (#115)
+# 本文の「作業者」の欄から読んだ作業者のラベル (worker:*) も付け替える (#115)
 # (.github/workflows/issue-check.yml から呼ぶ)。知らせるだけで、Issue は閉じない
 # コメントは Issue ごとに1つだけ使い回す (印で前のコメントを探して書き換え、確かめるたびに増やさない)
 # 引数: 結果の JSON のファイル ({"status": "skipped" | "complete" | "incomplete", "reason" か "comment" と "worker_label"})
@@ -41,7 +41,7 @@ write_comment() {
   fi
 }
 
-# 担い手のラベル (worker:*) を、本文の「担い手」の欄にそろえる (担い手は1つなので、ほかの worker:* は外す)。
+# 作業者のラベル (worker:*) を、本文の「作業者」の欄にそろえる (作業者は1つなので、ほかの worker:* は外す)。
 # 読めなければ (null) 付け外ししない。値は Elixir が決まったラベルだけに絞っている (BrainCase.Factory.IssueCheck.Worker)
 apply_worker_label() {
   local worker current
@@ -60,7 +60,7 @@ apply_worker_label() {
     *" ${worker} "*) ;;
     *) gh issue edit "${ISSUE_NUMBER}" --add-label "${worker}" ;;
   esac
-  echo "担い手: ${worker}"
+  echo "作業者: ${worker}"
 }
 
 case "${status}" in
@@ -87,6 +87,6 @@ case "${status}" in
     ;;
 esac
 
-# 担い手のラベルは、欠けの知らせの後に付け替える (担い手のラベルがリポジトリになくて付け替えに失敗しても、
+# 作業者のラベルは、欠けの知らせの後に付け替える (作業者のラベルがリポジトリになくて付け替えに失敗しても、
 # 欠けの知らせは先に出ているようにする。失敗は実行の失敗として残る)
 apply_worker_label

@@ -1,5 +1,5 @@
 # 見出しや必須の欄が欠けた Issue を見つけて、コメントと needs:template ラベルで知らせる (止めはしない)
-# 本文の「担い手」の欄から、担い手のラベル (worker:*) も付け替える (#115。基準は templates/issue/README.md の「担い手」)
+# 本文の「作業者」の欄から、作業者のラベル (worker:*) も付け替える (#115。基準は templates/issue/README.md の「作業者」)
 # CLI や API (gh issue create など) で作った Issue には、Issue フォームの必須が効かないため (templates/issue/README.md)
 # 検査は app/ の BrainCase.Factory.IssueCheck (GitHub に通信しない)、コメントとラベルは .github/scripts/report-issue-check.sh
 # 工場の Issue の状態との関わりは docs/spec/factory-states.md

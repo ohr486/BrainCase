@@ -19,14 +19,14 @@ sequenceDiagram
     participant レビュー as レビューのジョブ
     participant 修正 as 修正のジョブ
 
-    人->>Issue: 作る (担い手の欄を選ぶ)
+    人->>Issue: 作る (作業者の欄を選ぶ)
     Issue->>確かめ: 起動する (issue-check.yml)
-    確かめ->>Issue: 担い手の欄から worker のラベルを付ける
+    確かめ->>Issue: 作業者の欄から worker のラベルを付ける
     人->>Issue: 中身を確かめて factory:ready を付ける
-    opt 担い手が工場 (worker:factory) でないとき
+    opt 作業者が工場 (worker:factory) でないとき
         Issue->>Issue: factory:ready を外し、工場は動かなかったとコメントする (factory.yml の not-for-factory)。工場の流れはここで終わる
     end
-    Issue->>実装: 起動する (factory.yml。担い手が工場のときだけ)
+    Issue->>実装: 起動する (factory.yml。作業者が工場のときだけ)
     実装->>Issue: factory:ready を外す
     実装->>PR: 作る (Issue とはブランチの名前でつなぐ。本文に Issue を閉じる言葉を書かない)
     実装->>Issue: factory:review を付ける
@@ -57,17 +57,17 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> 待ち: Issue を作る
-    待ち --> 実装中: 人が factory:ready を付ける (担い手が工場の Issue)
-    待ち --> 待ち: 担い手が工場でない Issue に、人が factory:ready を付けた (外してコメントする)
-    止まった --> 止まった: 担い手が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
-    終わった --> 終わった: 担い手が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
+    待ち --> 実装中: 人が factory:ready を付ける (作業者が工場の Issue)
+    待ち --> 待ち: 作業者が工場でない Issue に、人が factory:ready を付けた (外してコメントする)
+    止まった --> 止まった: 作業者が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
+    終わった --> 終わった: 作業者が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
     実装中 --> レビュー中: PR ができた (factory:review)
     実装中 --> 止まった: 上限、失敗、PR ができない (factory:stopped)
-    止まった --> 実装中: 人が factory:ready を付け直す (担い手が工場の Issue)
+    止まった --> 実装中: 人が factory:ready を付け直す (作業者が工場の Issue)
     止まった --> 終わった: 止まる前にできた PR がマージされた (factory:done)
     レビュー中 --> 終わった: PR がマージされた (factory:done。チェックボックスがすべて埋まれば Issue が閉じる)
     レビュー中 --> 待ち: PR がマージされずに閉じた (factory:review を外す)
-    終わった --> 実装中: 開き直した Issue に、人が factory:ready を付け直す (担い手が工場の Issue)
+    終わった --> 実装中: 開き直した Issue に、人が factory:ready を付け直す (作業者が工場の Issue)
     終わった --> [*]
 ```
 
@@ -85,15 +85,15 @@ stateDiagram-v2
 |---|---|---|
 | `needs:template` | 見出しか必須の欄が欠けている | 本文を直して、そろったとき |
 | `needs:checklist` | 完了で閉じたのに、埋めていないチェックボックスが残っている (開き直す) | 埋めて、完了で閉じ直したとき |
-| `worker:factory`、`worker:local-agent`、`worker:human` (担い手) | 本文の「担い手」の欄に、その担い手を書いた | 本文の「担い手」の欄を、ほかの担い手に直したとき |
+| `worker:factory`、`worker:local-agent`、`worker:human` (作業者) | 本文の「作業者」の欄に、その作業者を書いた | 本文の「作業者」の欄を、ほかの作業者に直したとき |
 
 ### Issue の遷移
 
 | きっかけ | 前 | 後 | だれが | 実装している場所 |
 |---|---|---|---|---|
-| Issue を作る、直す、開き直す、ラベルを変える | (どれでも) | 欠けがあれば `needs:template` を付け、そろえば外す。本文の「担い手」の欄から担い手のラベル (`worker:*`) を付け、ほかの担い手のラベルを外す | ワークフロー | `issue-check.yml` |
-| `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 (担い手が工場 (`worker:factory`) の Issue だけ) | 人だけ (S-4) | — |
-| 担い手が工場でない Issue に `factory:ready` を付けた | 待ち、止まった、終わった | 前のまま (`factory:ready` を外し、工場は動かなかったとコメントする。#115) | ワークフロー | `factory.yml` の `not-for-factory` |
+| Issue を作る、直す、開き直す、ラベルを変える | (どれでも) | 欠けがあれば `needs:template` を付け、そろえば外す。本文の「作業者」の欄から作業者のラベル (`worker:*`) を付け、ほかの作業者のラベルを外す | ワークフロー | `issue-check.yml` |
+| `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 (作業者が工場 (`worker:factory`) の Issue だけ) | 人だけ (S-4) | — |
+| 作業者が工場でない Issue に `factory:ready` を付けた | 待ち、止まった、終わった | 前のまま (`factory:ready` を外し、工場は動かなかったとコメントする。#115) | ワークフロー | `factory.yml` の `not-for-factory` |
 | 実装のジョブが動き始める | (`factory:ready` が付いた) | 実装中 (`factory:ready`、`factory:stopped`、`factory:review`、`factory:done` を外す) | ワークフロー | `factory.yml` の `Mark the issue as taken` |
 | 実装のジョブが PR を作った | 実装中 | レビュー中 (`factory:review` を付ける。PR の本文に Issue を閉じる言葉があれば、外すよう Issue にコメントする) | ワークフロー | `factory.yml` の `Mark the issue as in review` |
 | 上限に当たった、失敗した、PR ができなかった | 実装中 | 止まった (`factory:stopped` とコメント) | ワークフロー | `factory.yml` の `Report a stopped run` |

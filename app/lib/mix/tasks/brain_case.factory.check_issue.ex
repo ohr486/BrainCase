@@ -17,7 +17,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
   - `{"status": "complete", "comment": "...", "worker_label": ...}`: そろっている (前のコメントがあれば、この文面に書き換える)
   - `{"status": "incomplete", "comment": "...", "worker_label": ...}`: 欠けがある
 
-  `worker_label` は、本文の「担い手」の欄から読んだ担い手のラベル (`worker:factory` など。
+  `worker_label` は、本文の「作業者」の欄から読んだ作業者のラベル (`worker:factory` など。
   BrainCase.Factory.IssueCheck.Worker)。読めなければ null で、ラベルを付け外ししない。
 
   欠けがあっても成功で終わる (知らせるだけで止めない)。イベントやテンプレートが読めないときは失敗で終わる。

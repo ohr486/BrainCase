@@ -65,10 +65,10 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
     refute Map.has_key?(result, "worker_label")
   end
 
-  test "欠けがあっても、担い手の欄が埋まっていれば、担い手のラベルを書く", %{tmp_dir: dir} do
+  test "欠けがあっても、作業者の欄が埋まっていれば、作業者のラベルを書く", %{tmp_dir: dir} do
     result =
       run_task(dir, %{
-        "body" => "### 目的\n\nx\n\n### 担い手\n\n人 (worker:human)",
+        "body" => "### 目的\n\nx\n\n### 作業者\n\n人 (worker:human)",
         "labels" => [%{"name" => "type:task"}],
         "created_at" => "2026-12-29T00:00:00Z"
       })

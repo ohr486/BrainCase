@@ -2,7 +2,7 @@ defmodule BrainCase.Factory.IssueCheck.Sections do
   @moduledoc """
   Issue の本文を、テンプレートの見出し (`### <見出し>`) で欄に分ける。
 
-  必須の欄がそろっているかの確かめ (`BrainCase.Factory.IssueCheck`) と、担い手のラベルの読み取り
+  必須の欄がそろっているかの確かめ (`BrainCase.Factory.IssueCheck`) と、作業者のラベルの読み取り
   (`BrainCase.Factory.IssueCheck.Worker`) が、同じ分け方を使うため、ここの1か所に置く。
 
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。

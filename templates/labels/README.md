@@ -23,7 +23,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 | `factory:review` | 工場が PR を作り、レビューの途中 | `factory.yml` が付け、`factory-merged.yml` が外す |
 | `factory:done` | 工場の PR がマージされた | `factory-merged.yml` が付ける |
 | `factory:stopped` | 工場の実行が止まった | `factory.yml` が付ける。人が外してよい |
-| `worker:factory`、`worker:local-agent`、`worker:human` | Issue の担い手 (工場、手元のエージェント、人) | Issue の本文の「担い手」の欄から、`issue-check.yml` が付け替える。`factory.yml` は、`worker:factory` のない Issue では動かない |
+| `worker:factory`、`worker:local-agent`、`worker:human` | Issue の作業者 (工場、手元のエージェント、人) | Issue の本文の「作業者」の欄から、`issue-check.yml` が付け替える。`factory.yml` は、`worker:factory` のない Issue では動かない |
 
 ## 入れ方
 

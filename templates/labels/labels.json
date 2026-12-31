@@ -52,16 +52,16 @@
   {
     "name": "worker:factory",
     "color": "1D76DB",
-    "description": "担い手: 工場。factory:ready を付けてよいのは、この Issue だけ"
+    "description": "作業者: 工場。factory:ready を付けてよいのは、この Issue だけ"
   },
   {
     "name": "worker:local-agent",
     "color": "BFD4F2",
-    "description": "担い手: 手元のエージェント (工場が編集できない場所を変えるなど)"
+    "description": "作業者: 手元のエージェント (工場が編集できない場所を変えるなど)"
   },
   {
     "name": "worker:human",
     "color": "F9D0C4",
-    "description": "担い手: 人 (人の判断、聞き取り、進捗の管理など)"
+    "description": "作業者: 人 (人の判断、聞き取り、進捗の管理など)"
   }
 ]

@@ -5,16 +5,16 @@ defmodule BrainCase.Factory.IssueCheck.SectionsTest do
 
   describe "split/2" do
     test "見出しごとに、本文の順の行に分ける" do
-      body = "### 目的\n\n1行目\n2行目\n\n### 担い手\n\n人 (worker:human)"
+      body = "### 目的\n\n1行目\n2行目\n\n### 作業者\n\n人 (worker:human)"
 
-      assert Sections.split(body, ["目的", "担い手"]) == %{
+      assert Sections.split(body, ["目的", "作業者"]) == %{
                "目的" => ["", "1行目", "2行目", ""],
-               "担い手" => ["", "人 (worker:human)"]
+               "作業者" => ["", "人 (worker:human)"]
              }
     end
 
     test "本文にない見出しは、結果に入らない" do
-      assert Sections.split("### 目的\n\nx", ["目的", "担い手"]) == %{"目的" => ["", "x"]}
+      assert Sections.split("### 目的\n\nx", ["目的", "作業者"]) == %{"目的" => ["", "x"]}
     end
 
     test "最初の見出しより前の行と、テンプレートにない見出しの行は、欄の中身にする (前の行は捨てる)" do

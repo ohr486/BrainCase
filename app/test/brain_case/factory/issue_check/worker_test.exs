@@ -10,18 +10,18 @@ defmodule BrainCase.Factory.IssueCheck.WorkerTest do
   @template %Template{
     file: "task.yml",
     labels: ["type:task"],
-    required: ["目的", "担い手"],
-    headings: ["目的", "担い手", "高リスクに当たるか"]
+    required: ["目的", "作業者"],
+    headings: ["目的", "作業者", "高リスクに当たるか"]
   }
 
   defp issue(body),
     do: %Issue{body: body, labels: ["type:task"], created_at: ~U[2026-12-31 00:00:00Z]}
 
   defp body_with_worker(worker),
-    do: "### 目的\n\nx\n\n### 担い手\n\n#{worker}\n\n### 高リスクに当たるか\n\n当たらない"
+    do: "### 目的\n\nx\n\n### 作業者\n\n#{worker}\n\n### 高リスクに当たるか\n\n当たらない"
 
   describe "label/2" do
-    test "担い手の欄の選択肢から、担い手のラベルを読む" do
+    test "作業者の欄の選択肢から、作業者のラベルを読む" do
       assert Worker.label(issue(body_with_worker("工場 (worker:factory)")), @template) ==
                "worker:factory"
 
@@ -45,24 +45,24 @@ defmodule BrainCase.Factory.IssueCheck.WorkerTest do
     end
 
     test "ほかの欄に書いたラベルは読まない" do
-      body = "### 目的\n\n工場 (worker:factory)\n\n### 担い手\n\n_No response_"
+      body = "### 目的\n\n工場 (worker:factory)\n\n### 作業者\n\n_No response_"
 
       assert Worker.label(issue(body), @template) == nil
     end
 
-    test "担い手の欄がないか、本文がない (nil) ときは nil" do
+    test "作業者の欄がないか、本文がない (nil) ときは nil" do
       assert Worker.label(issue("### 目的\n\nx"), @template) == nil
       assert Worker.label(issue(nil), @template) == nil
     end
 
-    test "テンプレートが分からない (nil) か、テンプレートに担い手の欄がないときは nil" do
+    test "テンプレートが分からない (nil) か、テンプレートに作業者の欄がないときは nil" do
       body = body_with_worker("工場 (worker:factory)")
 
       assert Worker.label(issue(body), nil) == nil
       assert Worker.label(issue(body), %{@template | headings: ["目的", "高リスクに当たるか"]}) == nil
     end
 
-    test "リポジトリのテンプレートの担い手の選択肢は、どれも決まったラベルに読め、すべてのラベルがそろう" do
+    test "リポジトリのテンプレートの作業者の選択肢は、どれも決まったラベルに読め、すべてのラベルがそろう" do
       {:ok, templates} = TemplateDir.load(IssueTemplates.dir())
 
       for template <- templates do
@@ -74,7 +74,7 @@ defmodule BrainCase.Factory.IssueCheck.WorkerTest do
     end
   end
 
-  # テンプレートの YAML から、担い手の欄の選択肢を読む
+  # テンプレートの YAML から、作業者の欄の選択肢を読む
   defp worker_options(file) do
     {:ok, yaml} = YamlElixir.read_from_file(Path.join(IssueTemplates.dir(), file))
 
