@@ -90,7 +90,7 @@ App を作る人は、工場を動かすリポジトリの管理者にする。
 
 ### 4. 記録する
 
-App の名前、App ID、Client ID (どれも秘密ではない)、作った日、入れたリポジトリを、チームの脳に書く (BrainCase は CLAUDE.md の「BrainCase 自身に足す線」)。秘密鍵とその中身は書かない。
+App の名前、App ID、Client ID (どれも秘密ではない)、作った日、入れたリポジトリを、チームの脳に書く (BrainCase は [brain/policy/lines.md](../../brain/policy/lines.md))。秘密鍵とその中身は書かない。
 
 ## ワークフローでの使い方
 
