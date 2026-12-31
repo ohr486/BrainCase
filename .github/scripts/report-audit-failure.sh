@@ -39,6 +39,10 @@ body=$(cat <<EOF
 - [ ] Issue や PR で決めた判断を、閉じる前に文書に移した
 - [ ] 高リスクに当たる場合は、人がレビューした
 
+### 担い手
+
+手元のエージェント (work:local)
+
 ### 高リスクに当たるか
 
 セキュリティに関係するもの
@@ -50,4 +54,6 @@ body=$(cat <<EOF
 EOF
 )
 
-gh issue create --title "${title}" --label "type:task" --body "${body}"
+# GITHUB_TOKEN で作った Issue では issue-check.yml が動かないので、担い手のラベルもここで付ける
+# (依存を上げる作業は、人か手元のエージェントがする。本文の「担い手」とそろえる)
+gh issue create --title "${title}" --label "type:task,work:local" --body "${body}"

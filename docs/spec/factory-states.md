@@ -50,7 +50,8 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> 待ち: Issue を作る
-    待ち --> 実装中: 人が factory:ready を付ける
+    待ち --> 実装中: 人が factory:ready を付ける (担い手が工場の Issue)
+    待ち --> 待ち: 担い手が工場でない Issue に、人が factory:ready を付けた (外してコメントする)
     実装中 --> レビュー中: PR ができた (factory:review)
     実装中 --> 止まった: 上限、失敗、PR ができない (factory:stopped)
     止まった --> 実装中: 人が factory:ready を付け直す
@@ -75,13 +76,15 @@ stateDiagram-v2
 |---|---|---|
 | `needs:template` | 見出しか必須の欄が欠けている | 本文を直して、そろったとき |
 | `needs:checklist` | 完了で閉じたのに、埋めていないチェックボックスが残っている (開き直す) | 埋めて、完了で閉じ直したとき |
+| `work:factory`、`work:local`、`work:human` (担い手) | 本文の「担い手」の欄に、その担い手を書いた | 本文の「担い手」の欄を、ほかの担い手に直したとき |
 
 ### Issue の遷移
 
 | きっかけ | 前 | 後 | だれが | 実装している場所 |
 |---|---|---|---|---|
-| Issue を作る、直す、開き直す、ラベルを変える | (どれでも) | 欠けがあれば `needs:template` を付け、そろえば外す | ワークフロー | `issue-check.yml` |
-| `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 | 人だけ (S-4) | — |
+| Issue を作る、直す、開き直す、ラベルを変える | (どれでも) | 欠けがあれば `needs:template` を付け、そろえば外す。本文の「担い手」の欄から担い手のラベル (`work:*`) を付け、ほかの担い手のラベルを外す | ワークフロー | `issue-check.yml` |
+| `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 (担い手が工場 (`work:factory`) の Issue だけ) | 人だけ (S-4) | — |
+| 担い手が工場でない Issue に `factory:ready` を付けた | 待ち、止まった、終わった | 前のまま (`factory:ready` を外し、工場は動かなかったとコメントする。#115) | ワークフロー | `factory.yml` の `not-for-factory` |
 | 実装のジョブが動き始める | (`factory:ready` が付いた) | 実装中 (`factory:ready`、`factory:stopped`、`factory:review`、`factory:done` を外す) | ワークフロー | `factory.yml` の `Mark the issue as taken` |
 | 実装のジョブが PR を作った | 実装中 | レビュー中 (`factory:review` を付ける。PR の本文に Issue を閉じる言葉があれば、外すよう Issue にコメントする) | ワークフロー | `factory.yml` の `Mark the issue as in review` |
 | 上限に当たった、失敗した、PR ができなかった | 実装中 | 止まった (`factory:stopped` とコメント) | ワークフロー | `factory.yml` の `Report a stopped run` |

@@ -41,6 +41,17 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: worker
+    attributes:
+      label: 担い手
+      description: この Issue を誰がやるか。工場に任せられるかの基準は templates/issue/README.md の「担い手」にある。factory:ready は「工場」の Issue にだけ、人が中身を確かめてから付ける。迷ったら「手元のエージェント」か「人」を選ぶ
+      options:
+        - 工場 (work:factory)
+        - 手元のエージェント (work:local)
+        - 人 (work:human)
+    validations:
+      required: true
+  - type: dropdown
     id: high-risk
     attributes:
       label: 高リスクに当たるか

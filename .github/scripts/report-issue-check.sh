@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Issue の本文の検査 (mix brain_case.factory.check_issue) の結果を見て、コメントと needs:template ラベルを付け外しする
+# 本文の「担い手」の欄から読んだ担い手のラベル (work:*) も付け替える (#115)
 # (.github/workflows/issue-check.yml から呼ぶ)。知らせるだけで、Issue は閉じない
 # コメントは Issue ごとに1つだけ使い回す (印で前のコメントを探して書き換え、確かめるたびに増やさない)
-# 引数: 結果の JSON のファイル ({"status": "skipped" | "complete" | "incomplete", "reason" か "comment"})
+# 引数: 結果の JSON のファイル ({"status": "skipped" | "complete" | "incomplete", "reason" か "comment" と "worker_label"})
 # 必要な環境変数: GH_TOKEN (issues: write)、GH_REPO、ISSUE_NUMBER
 set -euo pipefail
 
@@ -39,6 +40,30 @@ write_comment() {
       gh api --method POST "repos/${GH_REPO}/issues/${ISSUE_NUMBER}/comments" --input - > /dev/null
   fi
 }
+
+# 担い手のラベル (work:*) を、本文の「担い手」の欄にそろえる (担い手は1つなので、ほかの work:* は外す)。
+# 読めなければ (null) 付け外ししない。値は Elixir が決まったラベルだけに絞っている (BrainCase.Factory.IssueCheck.Worker)
+apply_worker_label() {
+  local worker current
+  worker=$(jq -r '.worker_label // empty' "${result}")
+  if [ -z "${worker}" ]; then
+    return
+  fi
+  current=$(gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" \
+    --jq '[.labels[].name | select(startswith("work:"))] | join(" ")')
+  for label in ${current}; do
+    if [ "${label}" != "${worker}" ]; then
+      gh issue edit "${ISSUE_NUMBER}" --remove-label "${label}"
+    fi
+  done
+  case " ${current} " in
+    *" ${worker} "*) ;;
+    *) gh issue edit "${ISSUE_NUMBER}" --add-label "${worker}" ;;
+  esac
+  echo "担い手: ${worker}"
+}
+
+apply_worker_label
 
 case "${status}" in
   incomplete)

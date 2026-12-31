@@ -14,6 +14,7 @@ defmodule BrainCase.Factory.IssueCheck do
   """
 
   alias BrainCase.Factory.IssueCheck.Issue
+  alias BrainCase.Factory.IssueCheck.Sections
   alias BrainCase.Factory.IssueCheck.Template
 
   # Issue テンプレートを入れた #16 がマージされた時刻。これより前に作った Issue (#2、#7) は、
@@ -68,7 +69,7 @@ defmodule BrainCase.Factory.IssueCheck do
     do: templates |> Enum.flat_map(& &1.labels) |> Enum.uniq() |> Enum.sort()
 
   defp check_sections(issue, template) do
-    sections = sections(issue.body || "", template.headings)
+    sections = Sections.split(issue.body || "", template.headings)
 
     case Enum.flat_map(template.required, &section_problems(sections, &1)) do
       [] -> {:complete, template}
@@ -82,36 +83,6 @@ defmodule BrainCase.Factory.IssueCheck do
       {:ok, lines} -> if blank?(lines), do: [{:empty, heading}], else: []
     end
   end
-
-  # 本文を、テンプレートの見出し (### <見出し>) で欄に分ける。テンプレートにない ### の行は、欄の中身として扱う。
-  # 同じ見出しが2つあれば、最初のものを使い、後ろのものの中身は捨てる。
-  # コードブロック (```) の中の行も区別せずに見る。テンプレートの見出しは決まった日本語なので、たまたま一致することはまずない
-  defp sections(body, headings) do
-    {_current, sections} =
-      body
-      |> String.split(~r/\r?\n/)
-      |> Enum.reduce({nil, %{}}, fn line, {current, sections} ->
-        case heading(line, headings) do
-          nil -> {current, append(sections, current, line)}
-          name when is_map_key(sections, name) -> {:duplicate, sections}
-          name -> {name, Map.put(sections, name, [])}
-        end
-      end)
-
-    sections
-  end
-
-  defp heading(line, headings) do
-    case Regex.run(~r/\A###\s+(.+?)\s*\z/u, line, capture: :all_but_first) do
-      [name] -> if name in headings, do: name
-      nil -> nil
-    end
-  end
-
-  defp append(sections, current, line) when is_map_key(sections, current),
-    do: Map.update!(sections, current, &[line | &1])
-
-  defp append(sections, _current, _line), do: sections
 
   # 空の欄: 空白だけ、フォームが空の任意の欄に書く _No response_、中身のないチェックボックスだけ
   defp blank?(lines) do

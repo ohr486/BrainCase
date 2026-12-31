@@ -37,6 +37,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
     assert result["status"] == "incomplete"
     assert String.starts_with?(result["comment"], Comment.marker())
     assert result["comment"] =~ "「終わりの条件」の見出しがない"
+    assert result["worker_label"] == nil
     assert_received {:mix_shell, :info, [message]}
     assert message =~ "incomplete"
   end
@@ -51,6 +52,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
 
     assert result["status"] == "complete"
     assert result["comment"] =~ "そろいました"
+    assert result["worker_label"] == "work:local"
   end
 
   test "#16 より前の Issue は、skipped と理由を書き、コメントは書かない", %{tmp_dir: dir} do
@@ -60,6 +62,19 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
     assert result["status"] == "skipped"
     assert result["reason"] =~ "2026-12-27T17:14:37Z"
     refute Map.has_key?(result, "comment")
+    refute Map.has_key?(result, "worker_label")
+  end
+
+  test "欠けがあっても、担い手の欄が埋まっていれば、担い手のラベルを書く", %{tmp_dir: dir} do
+    result =
+      run_task(dir, %{
+        "body" => "### 目的\n\nx\n\n### 担い手\n\n人 (work:human)",
+        "labels" => [%{"name" => "type:task"}],
+        "created_at" => "2026-12-29T00:00:00Z"
+      })
+
+    assert result["status"] == "incomplete"
+    assert result["worker_label"] == "work:human"
   end
 
   test "--event か --output がなければ、使い方を示して止まる" do
