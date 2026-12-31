@@ -31,37 +31,37 @@
   },
   {
     "name": "factory:ready",
-    "color": "0E8A16",
+    "color": "1D76DB",
     "description": "エージェントが実装を始めてよい印。人だけが、中身を確かめてから付ける"
   },
   {
     "name": "factory:review",
-    "color": "FBCA04",
+    "color": "006B75",
     "description": "工場が PR を作り、レビューの途中"
   },
   {
     "name": "factory:done",
-    "color": "5319E7",
+    "color": "C2E0C6",
     "description": "工場の PR がマージされた Issue。工場のワークフローが付ける"
   },
   {
     "name": "factory:stopped",
-    "color": "D93F0B",
+    "color": "E4007C",
     "description": "工場の実行が上限に当たったか、失敗した Issue。工場のワークフローが付ける"
   },
   {
     "name": "worker:factory",
-    "color": "1D76DB",
+    "color": "24292F",
     "description": "作業者: 工場。factory:ready を付けてよいのは、この Issue だけ"
   },
   {
     "name": "worker:local-agent",
-    "color": "BFD4F2",
+    "color": "57606A",
     "description": "作業者: 手元のエージェント (工場が編集できない場所を変えるなど)"
   },
   {
     "name": "worker:human",
-    "color": "F9D0C4",
+    "color": "8C959F",
     "description": "作業者: 人 (人の判断、聞き取り、進捗の管理など)"
   }
 ]
