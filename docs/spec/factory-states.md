@@ -93,7 +93,7 @@ stateDiagram-v2
 | きっかけ | 前 | 後 | だれが | 実装している場所 |
 |---|---|---|---|---|
 | Issue を作る、直す、開き直す、ラベルを変える | (どれでも) | 欠けがあれば `needs:template` を付け、そろえば外す。本文の「作業者」の欄から作業者のラベル (`worker:*`) を付け、ほかの作業者のラベルを外す | ワークフロー | `issue-check.yml` |
-| `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 (作業者が工場 (`worker:factory`) の Issue だけ) | 人だけ (S-4) | — |
+| `factory:ready` を付ける | 待ち、止まった、終わった | 実装中 (作業者が工場 (`worker:factory`) の Issue だけ) | 人だけ (constraints.md の S-4: 人が自由に書いた入力から作った Issue は、人が確認するまで実装に進まない) | — |
 | 作業者が工場でない Issue に `factory:ready` を付けた | 待ち、止まった、終わった | 前のまま (`factory:ready` を外し、工場は動かなかったとコメントする) | ワークフロー | `factory.yml` の `not-for-factory` |
 | 実装のジョブが動き始める | (`factory:ready` が付いた) | 実装中 (`factory:ready`、`factory:stopped`、`factory:review`、`factory:done` を外す) | ワークフロー | `factory.yml` の `Mark the issue as taken` |
 | 実装のジョブが PR を作った | 実装中 | レビュー中 (`factory:review` を付ける。PR の本文に Issue を閉じる言葉があれば、外すよう Issue にコメントする) | ワークフロー | `factory.yml` の `Mark the issue as in review` |
