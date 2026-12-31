@@ -12,7 +12,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 ## ラベルと、付け外しするもの
 
-ラベルの意味と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../issue/README.md) の「ラベル」が正本である。BrainCase 自身の工場で、どのワークフローが、どのきっかけで付け外しするか (Issue と PR の状態の遷移) は [docs/spec/factory-states.md](../../docs/spec/factory-states.md) にある。ここには写さず、概要だけを書く。
+ラベルの意味と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../issue/README.md) の「ラベル」が正本である。工場で、どのワークフローが、どのきっかけで付け外しするか (Issue と PR の状態の遷移) は [docs/spec/factory-states.md](../../docs/spec/factory-states.md) にある (ワークフローの名前は BrainCase での実体)。ここには写さず、概要だけを書く。
 
 | ラベル | 何のラベルか | 付け外しするもの (BrainCase) |
 |---|---|---|
