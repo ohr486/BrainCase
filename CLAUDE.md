@@ -86,7 +86,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 工場の Issue のチェックボックス: 人が工場の PR を確かめて承認し、マージしたら、ワークフロー (`factory-merged.yml`。エージェントではない) が、PR の本文で `[x]` にした項目に当たる Issue のチェックボックスを埋める。残りがなければ Issue を完了で閉じる。工場の PR は、Issue を閉じる言葉 (`Closes` など) を使わず、Issue とはブランチの名前でつなぐ。エージェントに Issue の本文を書き換えさせないことは変えない。CI が通ったことを含む項目は、必須のチェックを誰も飛ばせないので、マージを必須のチェックが通った印とみなし、エージェントが PR を作るときに `[x]` にする。必須ではない `links (external)` の結果は、人がマージの前に見る (#82)。決まりは [templates/issue/README.md](templates/issue/README.md)。2026-12-30 に人が決めた (#54、#82)
 - 工場のエージェントへの指示: [.github/factory/prompts/](.github/factory/prompts/README.md) に、ジョブごとに日本語で置く (`implement.md`、`fix.md`、`review.md`)。エージェントが編集できない `.github/` の下に置き、変えるときは人がレビューする (A-2)。ワークフローは develop のファイルを作業の場所の外に写してから `--append-system-prompt-file` で渡す。上限の値とモデルはワークフローに置く。2026-12-29 に人が決めた (#48)
 - 工場のモデル: Opus (`claude-opus-5-5`。工場のワークフローの `--model`)。2026-12-29 に人が決めた。変えるときは、実行の上限の ADR の値も見直す
-- 自律度: 今は L0。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
+- 自律度: 今は L1 (2026-12-31 に人が L0 から上げた。L0 → L1 の条件の「品質ゲートの CI と Issue テンプレートが整う」を満たし、仮の工場 (#2 の Step 3) が動いたため)。昇格と降格の条件は [autonomy.md](docs/policy/autonomy.md) の既定の値を使う
 - 品質: [quality.md](docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md) のとおり。本番の API のエラーの割合の値は、本番の API ができたときに決める。品質ゲートと関係する設定は、次の順で入れる
   - すぐ入れる: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
     - develop と main で必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
