@@ -24,9 +24,9 @@ non-goal を外すときは、policy を変える PR で外し、いったん「
 | 領域 | 部品の例 | BrainCase が持つもの |
 |---|---|---|
 | Issue の管理とボード | GitHub の Issue。ボードの部品 (multica など) は、まだ決めていない (決めるときは ADR にする) | 状態のミラーリングや参照と、ダッシュボードでの表示 |
-| CI/CD とデプロイ | GitHub Actions ([実行基盤の ADR](../adr/2026-12-28-execution-platform.md))。デプロイの部品は、まだ決めていない | サイクルへのつなぎ |
+| CI/CD とデプロイ | GitHub Actions (品質ゲートの CI と、[実行基盤の ADR](../adr/2026-12-28-execution-platform.md) の工場)。デプロイの部品は、まだ決めていない | サイクルへのつなぎ |
 | コードのホスティング | GitHub | サイクルへのつなぎ |
-| エージェントの実行環境とサンドボックス | GitHub Actions のランナー ([実行基盤の ADR](../adr/2026-12-28-execution-platform.md)、[道具の安全の ADR](../adr/2026-12-29-tool-safety.md)) | サイクルへのつなぎ |
+| エージェントの実行環境とサンドボックス | L1 では GitHub Actions のランナー ([実行基盤の ADR](../adr/2026-12-28-execution-platform.md)、[道具の安全の ADR](../adr/2026-12-29-tool-safety.md)) | サイクルへのつなぎ |
 | エージェントが使う道具の安全の検査 | [調査メモの調査2](draft/positioning-research.md) の部品 | 検査、承認、許可リストの流れ (positioning の F12) |
 | チャット | Slack など (通知の出口として使う) | 通知の中身と、Issue やダッシュボードへのリンク |
 | 認証と ID の管理 | GitHub、Entra ID、Google の認証など | ID と権限を読んで使うこと |
