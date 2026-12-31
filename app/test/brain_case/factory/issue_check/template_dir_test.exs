@@ -13,7 +13,7 @@ defmodule BrainCase.Factory.IssueCheck.TemplateDirTest do
 
       task = Enum.find(templates, &(&1.file == "task.yml"))
       assert task.labels == ["type:task"]
-      assert task.required == ["目的", "終わりの条件", "完了の定義", "高リスクに当たるか"]
+      assert task.required == ["目的", "終わりの条件", "完了の定義", "作業者", "高リスクに当たるか"]
     end
 
     test "ないディレクトリは、エラーにする" do

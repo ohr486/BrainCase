@@ -41,6 +41,17 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: worker
+    attributes:
+      label: 作業者
+      description: この Issue の作業を実際にするのは誰か。工場に任せられるかの基準は templates/issue/README.md の「作業者」にある。factory:ready は「工場」の Issue にだけ、人が中身を確かめてから付ける。迷ったら「人」を選ぶ (人が中身を確かめてから、本文のこの欄を「手元のエージェント」か「工場」に直す)
+      options:
+        - 工場 (worker:factory)
+        - 手元のエージェント (worker:local-agent)
+        - 人 (worker:human)
+    validations:
+      required: true
+  - type: dropdown
     id: high-risk
     attributes:
       label: 高リスクに当たるか

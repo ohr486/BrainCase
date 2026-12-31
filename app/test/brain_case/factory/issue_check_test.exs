@@ -26,13 +26,14 @@ defmodule BrainCase.Factory.IssueCheckTest do
           "目的" => "テンプレートの欠けを見つける",
           "終わりの条件" => "- [ ] 欠けた Issue にラベルが付く",
           "完了の定義" => "- [ ] 終わりの条件をすべて満たした",
+          "作業者" => "工場 (worker:factory)",
           "高リスクに当たるか" => "当たらない",
           "関係する文書" => "_No response_"
         },
         overrides
       )
 
-    ["目的", "終わりの条件", "完了の定義", "高リスクに当たるか", "関係する文書"]
+    ["目的", "終わりの条件", "完了の定義", "作業者", "高リスクに当たるか", "関係する文書"]
     |> Enum.reject(&is_nil(sections[&1]))
     |> Enum.map_join("\n\n", &"### #{&1}\n\n#{sections[&1]}")
   end
@@ -118,6 +119,7 @@ defmodule BrainCase.Factory.IssueCheckTest do
                {:missing, "目的"},
                {:missing, "終わりの条件"},
                {:missing, "完了の定義"},
+               {:missing, "作業者"},
                {:missing, "高リスクに当たるか"}
              ]
     end
