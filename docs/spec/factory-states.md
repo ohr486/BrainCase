@@ -13,13 +13,20 @@
 sequenceDiagram
     actor 人
     participant Issue
+    participant 確かめ as 確かめのジョブ
     participant 実装 as 実装のジョブ
     participant PR
     participant レビュー as レビューのジョブ
     participant 修正 as 修正のジョブ
 
+    人->>Issue: 作る (担い手の欄を選ぶ)
+    Issue->>確かめ: 起動する (issue-check.yml)
+    確かめ->>Issue: 担い手の欄から worker のラベルを付ける
     人->>Issue: 中身を確かめて factory:ready を付ける
-    Issue->>実装: 起動する (factory.yml)
+    opt 担い手が工場 (worker:factory) でないとき
+        Issue->>Issue: factory:ready を外し、工場は動かなかったとコメントする (factory.yml の not-for-factory)。工場の流れはここで終わる
+    end
+    Issue->>実装: 起動する (factory.yml。担い手が工場のときだけ)
     実装->>Issue: factory:ready を外す
     実装->>PR: 作る (Issue とはブランチの名前でつなぐ。本文に Issue を閉じる言葉を書かない)
     実装->>Issue: factory:review を付ける
@@ -56,11 +63,11 @@ stateDiagram-v2
     終わった --> 終わった: 担い手が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
     実装中 --> レビュー中: PR ができた (factory:review)
     実装中 --> 止まった: 上限、失敗、PR ができない (factory:stopped)
-    止まった --> 実装中: 人が factory:ready を付け直す
+    止まった --> 実装中: 人が factory:ready を付け直す (担い手が工場の Issue)
     止まった --> 終わった: 止まる前にできた PR がマージされた (factory:done)
     レビュー中 --> 終わった: PR がマージされた (factory:done。チェックボックスがすべて埋まれば Issue が閉じる)
     レビュー中 --> 待ち: PR がマージされずに閉じた (factory:review を外す)
-    終わった --> 実装中: 開き直した Issue に、人が factory:ready を付け直す
+    終わった --> 実装中: 開き直した Issue に、人が factory:ready を付け直す (担い手が工場の Issue)
     終わった --> [*]
 ```
 
