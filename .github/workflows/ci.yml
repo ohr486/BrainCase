@@ -25,6 +25,7 @@ concurrency:
 # - gitleaks: 秘密の情報は、どのファイルにも入りうる
 # - links (internal): Markdown でないファイルの名前を変えたり消したりしても、文書からのリンクが切れる
 # - markdownlint と links (external): どれも 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
+# - docs size: 変えていない正本も含めた合計を出す
 jobs:
   markdownlint:
     name: markdownlint
