@@ -13,8 +13,11 @@ defmodule BrainCase do
 
   ## 今ある機能
 
-  - `BrainCase.Factory` (工場の判断。`app/lib/brain_case/factory/`): 工場の守りに
-    当たるコードなので、工場のエージェントは編集しない。決まりは
+  - `BrainCase.Factory` (工場の判断。`app/lib/brain_case/factory/`): 最上位の
+    モジュールはなく、外から呼ぶのは `@moduledoc` に「公開の API」と書いたモジュール
+    である。工場の守りに当たるコード (このディレクトリと、
+    `app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`) なので、
+    工場のエージェントは編集しない。決まりは
     docs/adr/2026-12-30-factory-decisions-in-elixir.md (工場の判断の ADR) にある。
   """
 
