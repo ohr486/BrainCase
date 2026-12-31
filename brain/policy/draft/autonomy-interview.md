@@ -1,6 +1,6 @@
 # autonomy.md インタビューの記録
 
-[autonomy.md](../autonomy.md) を作るためのインタビュー (2026-12-27〜28) の質問と回答の要旨。ほかの文書の質問番号は「constraints 2-4」「persona 4-13」のように書く。
+[autonomy.md](../../../docs/policy/autonomy.md) を作るためのインタビュー (2026-12-27〜28) の質問と回答の要旨。ほかの文書の質問番号は「constraints 2-4」「persona 4-13」のように書く。
 
 材料は、Issue #2 の自律度の表と原則、constraints のインタビューの 2-4、2-5 (autonomy に回したもの) である。
 

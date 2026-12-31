@@ -2,12 +2,12 @@
 
 何を品質とするか、品質ゲートで何を止めるか、人のレビューで何を見るか、品質をどう測るかを書く。判断の順位の2番目「クオリティ」の中身は、この文書が定める。機能を提案するとき、PR を出すとき、レビューするときに照らし合わせる。
 
-- 判断の順位は、[constraints.md](constraints.md) → クオリティ (この文書) → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。クオリティはすべてのバリューの前提であり、速度と品質は両方を取る (mvv.md)
+- 判断の順位は、[constraints.md](constraints.md) → クオリティ (この文書) → [non-goals.md](../../brain/policy/non-goals.md) → [mvv.md](../../brain/policy/mvv.md) のバリュー → [positioning.md](../../brain/policy/positioning.md) の枠組み、の順。クオリティはすべてのバリューの前提であり、速度と品質は両方を取る (mvv.md)
 - この文書は、品質の決まりと、品質ゲートの種類と、既定の値を書く (ケース)。各チームが使う道具、変えた値、足した決まりは、各チームの脳に書く。BrainCase 自身のものは [CLAUDE.md](../../CLAUDE.md) に書く
 - 越えてはいけない線そのもの (秘密の情報、高リスクの変更など) は constraints.md が決める。この文書では線を繰り返さず、品質ゲートで止める仕組みを書く
 - 自律度との関係は [autonomy.md](autonomy.md) にある。L0 から L1 に上がる条件は、品質ゲートの CI と Issue テンプレートが整うことである。品質ゲートが壊れたら、人が判断するまで、品質ゲートを通らない変更をマージしない (下の「速度との関係」の、品質ゲートを直す PR の例外を除く)
 - 言葉の意味は [glossary.md](../spec/glossary.md) にある
-- 決めた経緯は [draft/quality-interview.md](draft/quality-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#quality) にある
+- 決めた経緯は [draft/quality-interview.md](../../brain/policy/draft/quality-interview.md)、解消した矛盾は [draft/conflicts.md](../../brain/policy/draft/conflicts.md#quality) にある
 
 ## 対象
 
@@ -99,7 +99,7 @@ AI のレビューは、最初は助言だけにし、必須のチェックに�
 | AI のレビューの指摘の当たり外れ | AI のレビューを必須にしてよいか |
 | 本番の API のエラーの割合 | 作ったものが、本番で動き続けているか (運用の品質) |
 
-- 本番の API のエラーの割合は、観測の部品 (監視のサービスなど) で測り、取り込むだけにする ([non-goals.md](non-goals.md))
+- 本番の API のエラーの割合は、観測の部品 (監視のサービスなど) で測り、取り込むだけにする ([non-goals.md](../../brain/policy/non-goals.md))
 - 本番の API のエラーの割合を、自動で事故に数えることはしない。チームは、自分の脳で「障害とみなすエラーの割合」を決めてよい。それを超えたら AI が知らせ、事故に当たるかは人が判断する。根拠になるデータがまだないので、既定の値は書かない
 
 ## 変更

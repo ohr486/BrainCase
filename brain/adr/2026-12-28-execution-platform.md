@@ -15,7 +15,7 @@
 
 - Anthropic が管理する実行環境 (Claude Code on the web、定期実行タスク) は、今は使えない (mvv 1-44)
 - 実行基盤は AWS に寄せる。理由は運用面で、バリューではなく ADR に書く (mvv 1-44)
-- 推奨するのは Claude Code、Codex、AWS ([constraints.md](../policy/constraints.md) の「BrainCase が対応を保証する範囲」)
+- 推奨するのは Claude Code、Codex、AWS ([constraints.md](../../docs/policy/constraints.md) の「BrainCase が対応を保証する範囲」)
 
 この ADR で決めるのは、L1 (M2) で使う実行基盤だけである。ボード (タスクの置き場所)、道具の安全の部品、技術スタック、1回の実行の上限の値は、それぞれ別の ADR で決める。
 

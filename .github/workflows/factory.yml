@@ -1,14 +1,14 @@
 # 工場 (L1): 人が factory:ready を付けた Issue を、エージェント (Claude Code の公式の Action) が実装し、作業ブランチに push して PR を作る
 # 決めたこと:
-#   - 実行基盤 (GitHub Actions、専用の GitHub App、サブスクリプションのトークン): docs/adr/2026-12-28-execution-platform.md
-#   - 1回の実行の上限 (ターン数、予算、時間): docs/adr/2026-12-29-run-limits.md
-#   - 道具の安全 (managed settings、認証の情報の消去、sudo と Docker を外す): docs/adr/2026-12-29-tool-safety.md
+#   - 実行基盤 (GitHub Actions、専用の GitHub App、サブスクリプションのトークン): brain/adr/2026-12-28-execution-platform.md
+#   - 1回の実行の上限 (ターン数、予算、時間): brain/adr/2026-12-29-run-limits.md
+#   - 道具の安全 (managed settings、認証の情報の消去、sudo と Docker を外す): brain/adr/2026-12-29-tool-safety.md
 #   - GitHub App の作り方: templates/github-app/README.md
 #   - Issue と PR の状態と、ラベルの遷移: docs/spec/factory-states.md (遷移を変えるときは、この文書も直す)
 # このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
 #
-# 初めて動かす前にそろえるもの (docs/adr/2026-12-28-execution-platform.md の「結果」):
+# 初めて動かす前にそろえるもの (brain/adr/2026-12-28-execution-platform.md の「結果」):
 #   - 月あたりのコストの上限と、超えないようにする仕組み (サブスクリプションの usage credits などを使わない設定)
 #   - 環境 factory のシークレット CLAUDE_CODE_OAUTH_TOKEN (人が claude setup-token で作って置く)
 #   - リポジトリの Actions の設定 (使ってよい Action と、SHA の固定の必須。人が入れる)

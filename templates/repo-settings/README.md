@@ -18,7 +18,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 - マージの方式: 作業の PR は Squash、リリースの PR は Merge commit で入れる (理由は [templates/rulesets/](../rulesets/README.md) の「マージの方式を分ける理由と、ruleset の組み方」)。どちらでも使わない Rebase は外す。ブランチごとの方式は ruleset で守り、リポジトリの設定は、その両方を許す
 - Squash のコミットの題と本文: 題は PR の題 (`PR_TITLE`) にする。既定では、コミットが1つの PR はコミットの題を使うため、develop の履歴の題が PR の題とそろわないことがある。本文は PR のコミットのメッセージ (`COMMIT_MESSAGES`。今までと同じ)
 - マージ後のブランチの削除: マージした作業ブランチが残り続けないようにする。BrainCase では 2026-12-29 に人が画面で有効にしたものを、このファイルに記録した
-- 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../docs/adr/2026-12-29-tool-safety.md) の「更新の検出」)
+- 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) の「更新の検出」)
   - `github_owned_allowed`: GitHub の Action を許す。`actions` の組織 (`actions/checkout` など) だけでなく、`github` の組織の Action (`github/codeql-action` など) も入る
   - `verified_allowed`: Marketplace の認証された作者の Action を、まとめて許すことはしない。使う Action を1つずつ `patterns_allowed` に足す
   - `patterns_allowed`: BrainCase のワークフローが使う、GitHub 以外の Action。ほかのチームは、読み込む前に自分のワークフローが使う Action に差し替える。Action の中から呼ばれる Action (例: `anthropics/claude-code-action` が中で使う `oven-sh/setup-bun`) にも一覧が効くかは、GitHub の文書に書かれていないので、一覧に入れておく

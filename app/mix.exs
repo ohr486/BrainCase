@@ -63,7 +63,7 @@ defmodule BrainCase.MixProject do
         "compile --warnings-as-errors",
         "credo --strict",
         "dialyzer",
-        # 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 (docs/adr/2026-12-29-dependency-vulnerabilities.md)
+        # 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 (brain/adr/2026-12-29-dependency-vulnerabilities.md)
         # hex.audit は Hex (アーカイブ) のタスクで、エイリアスの中からは見つからないため、別のプロセスで動かす
         "cmd mix hex.audit",
         "test --cover --warnings-as-errors"

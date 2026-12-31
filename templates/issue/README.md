@@ -84,7 +84,7 @@
 - 工場が編集できない場所を変えない。BrainCase では、`.github/` (ワークフロー、工場への指示、Issue テンプレートの写し)、`.claude/`、工場の守りの場所 (`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`、`app/test/test_helper.exs`)、`docs/policy/` (人だけが変える)
 - 人が決めることが中心でない。選択肢を比べて人が選ぶ判断、聞き取り、計画の中身を変えることは、工場にしない (調べて下書きを出すだけなら、工場でもよい。そのときは、人が決める項目を終わりの条件に分けて書く)
 - 進捗を管理する Issue ではない (Issue #2 のように、ほかの Issue を束ねて長く開いておくもの)
-- 1回の実行の上限 (BrainCase では [実行の上限の ADR](../../docs/adr/2026-12-29-run-limits.md)) に収まる大きさである。収まらなければ、Issue を分ける
+- 1回の実行の上限 (BrainCase では [実行の上限の ADR](../../brain/adr/2026-12-29-run-limits.md)) に収まる大きさである。収まらなければ、Issue を分ける
 - 手元でしか確かめられないもの (外のサービスの画面での設定、人のアカウントでの操作など) がない
 
 ### 作業者のラベルの付き方

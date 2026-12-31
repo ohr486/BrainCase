@@ -2,10 +2,10 @@
 
 BrainCase の仕組みが、どのチームのプロダクトにも必ず課す最低限の線を書く。チームはこの線を外せない。作業を始める前、機能を提案する前、判断に迷ったときに照らし合わせる。
 
-- 判断の順位は、この文書 → [クオリティ](quality.md) → [non-goals.md](non-goals.md) → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。この文書の線は、バリューの順位とは関係なく守る。越えそうなときは、作業を止めて人に回す
+- 判断の順位は、この文書 → [クオリティ](quality.md) → [non-goals.md](../../brain/policy/non-goals.md) → [mvv.md](../../brain/policy/mvv.md) のバリュー → [positioning.md](../../brain/policy/positioning.md) の枠組み、の順。この文書の線は、バリューの順位とは関係なく守る。越えそうなときは、作業を止めて人に回す
 - この文書は、ケース (全チームに共通の仕組み) の一部である。プロダクトごとに足す線は、各チームの脳に書く。BrainCase 自身にだけ当てはまる線 (公開リポジトリの扱い、BrainCase 自身の予算など) も、BrainCase の脳の側 (今は [CLAUDE.md](../../CLAUDE.md)) に書く
 - 「今の段階の線」を外す段階は、[autonomy.md](autonomy.md) で決める (S-4 は L3、S-1〜S-3 は L4)
-- 決めた経緯は [draft/constraints-interview.md](draft/constraints-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#constraints) にある
+- 決めた経緯は [draft/constraints-interview.md](../../brain/policy/draft/constraints-interview.md)、解消した矛盾は [draft/conflicts.md](../../brain/policy/draft/conflicts.md#constraints) にある
 
 ## 線の種類
 
@@ -31,7 +31,7 @@ BrainCase の仕組みが、どのチームのプロダクトにも必ず課す�
 |---|---|
 | A-5 | 許可リストにない道具 (スキル、プラグイン、MCP サーバーなど) は使わない。許可リストに足すときは、AI が検査してから人が承認する |
 
-許可リストの仕組みには、少なくとも次の段を置く。どの部品を使うかは Step 0 の ADR で決める (候補は [調査メモの調査2](draft/positioning-research.md))。
+許可リストの仕組みには、少なくとも次の段を置く。どの部品を使うかは Step 0 の ADR で決める (候補は [調査メモの調査2](../../brain/policy/draft/positioning-research.md))。
 
 - 導入前の検査
 - 実行時の強制 (許可リストにないものを遮断する)

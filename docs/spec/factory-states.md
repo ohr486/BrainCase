@@ -4,7 +4,7 @@
 
 - ラベルの意味の一覧と、だれが付け外ししてよいかの決まりは [templates/issue/README.md](../../templates/issue/README.md) にある (全チームに共通)。この文書は、BrainCase 自身の工場の遷移を書く
 - ワークフローの変更は人がレビューする (constraints.md の A-2)。この文書の変更も、ワークフローの変更と同じく PR で人がレビューする
-- 工場の判断 (ラベルを付け外しするか、Issue を閉じるかなど) は、[工場の判断の ADR](../adr/2026-12-30-factory-decisions-in-elixir.md) のとおり、少しずつ `app/` の Elixir (`BrainCase.Factory.*`) に移す。移している間は、判断がワークフローのシェルと Elixir の両方にある。どちらにあるかは、各ワークフローのコメントに書く
+- 工場の判断 (ラベルを付け外しするか、Issue を閉じるかなど) は、[工場の判断の ADR](../../brain/adr/2026-12-30-factory-decisions-in-elixir.md) のとおり、少しずつ `app/` の Elixir (`BrainCase.Factory.*`) に移す。移している間は、判断がワークフローのシェルと Elixir の両方にある。どちらにあるかは、各ワークフローのコメントに書く
 - 図は Mermaid で書く。図の中の文には `#` を書かない (Mermaid が文字の番号の印として読み、そこで文が切れる)
 
 ## 全体の流れ
@@ -143,7 +143,7 @@ stateDiagram-v2
 | 直して push する | 人のレビュー中 | 人のレビュー中 (必須のチェックが動き直し、前の承認は外れる) | 人か、手元のエージェント | — |
 | `@braincase-factory` で始まるコメントを書く | 人のレビュー中 | 修正中 | リポジトリに書き込める人だけ (App やボットのコメントでは動かない) | `factory-fix.yml` の `fix` の条件 |
 | 修正のジョブが直して push した | 修正中 | AI のレビュー待ち (必須のチェックが動き直し、前の承認は外れる。レビューのジョブをもう一度呼ぶ) | ワークフロー (工場の App) | `factory-fix.yml` の `fix` と `review` |
-| 修正のジョブが止まったか、工場で直せない PR だった (docs/policy/ を変えている、など) | 修正中 | 人のレビュー中 (止まったことのコメント) | ワークフロー | `factory-fix.yml` の `Report a stopped fix` |
+| 修正のジョブが止まったか、工場で直せない PR だった (policy (docs/policy/ か brain/policy/) を変えている、など) | 修正中 | 人のレビュー中 (止まったことのコメント) | ワークフロー | `factory-fix.yml` の `Report a stopped fix` |
 | 承認してマージする | 人のレビュー中 | マージ済み | 人だけ (エージェントはマージも承認もしない) | ruleset (`templates/rulesets/`) |
 | マージせずに閉じる | 人のレビュー中 | 閉じた | 人 | — |
 

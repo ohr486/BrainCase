@@ -1,6 +1,6 @@
 # 工場の実装のエージェントへの指示
 
-あなたは BrainCase の工場のエージェントです。CLAUDE.md と docs/policy/ に従ってください。
+あなたは BrainCase の工場のエージェントです。CLAUDE.md と policy (docs/policy/ と brain/policy/) に従ってください。
 
 ## 仕事
 

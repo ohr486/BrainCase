@@ -164,7 +164,7 @@ mvv.md の範囲外だが、インタビューで「後で決める」とした�
 
 ## constraints
 
-[constraints.md](../constraints.md) を作るときに出た矛盾と論点。
+[constraints.md](../../../docs/policy/constraints.md) を作るときに出た矛盾と論点。
 
 ### 未解決の論点
 
@@ -195,7 +195,7 @@ mvv.md の範囲外だが、インタビューで「後で決める」とした�
 
 ## autonomy
 
-[autonomy.md](../autonomy.md) を作るときに出た矛盾と論点。
+[autonomy.md](../../../docs/policy/autonomy.md) を作るときに出た矛盾と論点。
 
 ### 未解決の論点
 
@@ -307,7 +307,7 @@ mvv.md の範囲外だが、インタビューで「後で決める」とした�
 
 ## quality
 
-[quality.md](../quality.md) を作るときに出た矛盾と論点。番号は Q- を付ける。
+[quality.md](../../../docs/policy/quality.md) を作るときに出た矛盾と論点。番号は Q- を付ける。
 
 ### 未解決の論点
 

@@ -9,7 +9,7 @@
 
 ## 背景
 
-[constraints.md](../policy/constraints.md) の A-12 は、1回の実行に必ず上限 (ターン数、時間、予算) を設け、値をチームの脳に置くことを求めている。[実行基盤の ADR](2026-12-28-execution-platform.md) は、工場を初めて動かす前にそろえる線の1つとして、この上限を挙げ、値を Step 3 の ADR で決めるとした ([Issue #2](https://github.com/ohr486/BrainCase/issues/2) の Step 3。Issue #30)。
+[constraints.md](../../docs/policy/constraints.md) の A-12 は、1回の実行に必ず上限 (ターン数、時間、予算) を設け、値をチームの脳に置くことを求めている。[実行基盤の ADR](2026-12-28-execution-platform.md) は、工場を初めて動かす前にそろえる線の1つとして、この上限を挙げ、値を Step 3 の ADR で決めるとした ([Issue #2](https://github.com/ohr486/BrainCase/issues/2) の Step 3。Issue #30)。
 
 工場は、GitHub Actions のジョブの中で、Claude Code の公式の Action (`anthropics/claude-code-action`) を動かす。この ADR では、次を決める。
 

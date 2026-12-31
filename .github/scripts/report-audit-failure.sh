@@ -26,7 +26,7 @@ body=$(cat <<EOF
 
 - [ ] 実行のログで、どの依存の、どの勧告か取り下げかを確かめた
 - [ ] 直す版に上げる PR を出した (直接の依存は Dependabot の PR があればそれを使う。間接の依存は \`mix deps.update <名前>\`)
-- [ ] 直す版がないときは、無視するかを人が決めた (無視は品質ゲートを緩める変更。理由を書き、PR で人が承認する。docs/adr/2026-12-29-dependency-vulnerabilities.md)
+- [ ] 直す版がないときは、無視するかを人が決めた (無視は品質ゲートを緩める変更。理由を書き、PR で人が承認する。brain/adr/2026-12-29-dependency-vulnerabilities.md)
 - [ ] \`elixir / audit\` が通った
 
 ### 完了の定義
@@ -49,7 +49,7 @@ body=$(cat <<EOF
 
 ### 関係する文書
 
-- docs/adr/2026-12-29-dependency-vulnerabilities.md
+- brain/adr/2026-12-29-dependency-vulnerabilities.md
 - docs/policy/quality.md (品質ゲート: 依存するライブラリの脆弱性)
 EOF
 )
