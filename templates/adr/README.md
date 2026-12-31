@@ -1,6 +1,6 @@
 # ADR (設計判断の記録) の書き方
 
-ADR (Architecture Decision Record) は、設計の判断を、そのときの背景と理由と一緒に残す文書である。この書き方は、どのチームにも共通の仕組み (ケース) である。ADR の中身は、各チームの脳に置く (BrainCase 自身の ADR は [docs/adr/](../../docs/adr/) にある)。
+ADR (Architecture Decision Record) は、設計の判断を、そのときの背景と理由と一緒に残す文書である。この書き方は、どのチームにも共通の仕組み (ケース) である。ADR の中身は、各チームの脳に置く (BrainCase 自身の ADR は [brain/adr/](../../brain/adr/) にある)。
 
 テンプレートは [template.md](template.md) にある。
 

@@ -2,7 +2,7 @@
 
 工場のエージェント (Claude Code の公式の Action) が、Claude のサブスクリプションで動くためのトークンの作り方 (runbook) を置く (全チームに共通)。トークンは人が作り、人がシークレットに置く。作ること、置くこと、作り直すことは、エージェントの作業にしない ([constraints.md](../../docs/policy/constraints.md) の A-4)。
 
-サブスクリプションを使ってよい範囲と注意は、BrainCase の [実行基盤の ADR](../../docs/adr/2026-12-28-execution-platform.md) (「結果」の 2026-12-29 の追記) にある。ほかの認証の経路 (Amazon Bedrock) を使うときは、この手順は要らない。
+サブスクリプションを使ってよい範囲と注意は、BrainCase の [実行基盤の ADR](../../brain/adr/2026-12-28-execution-platform.md) (「結果」の 2026-12-29 の追記) にある。ほかの認証の経路 (Amazon Bedrock) を使うときは、この手順は要らない。
 
 このディレクトリの変更は、人が承認する (constraints.md の S-3)。
 

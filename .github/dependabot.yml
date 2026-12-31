@@ -1,6 +1,6 @@
 # Dependabot の version updates (新しい版に上げる PR を自動で作る)
 # Hex (mix) は Dependabot の security updates に対応していないので、version updates で上げ続け、
-# 脆弱性は CI の `elixir / audit` (mix hex.audit) で止める (docs/adr/2026-12-29-dependency-vulnerabilities.md)
+# 脆弱性は CI の `elixir / audit` (mix hex.audit) で止める (brain/adr/2026-12-29-dependency-vulnerabilities.md)
 # mix の間接の依存は、Dependabot が上げない。audit で見つかったら、人かエージェントが mix deps.update で直す
 # Dependabot の PR も、ほかの PR と同じ品質ゲートを通し、人が確かめてからマージする
 version: 2

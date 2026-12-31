@@ -1,6 +1,6 @@
 # quality.md のインタビューの記録
 
-[quality.md](../quality.md) を作るためのインタビュー (2026-12-28) の質問と回答の要旨。
+[quality.md](../../../docs/policy/quality.md) を作るためのインタビュー (2026-12-28) の質問と回答の要旨。
 
 材料は、mvv.md の判断の順位 (クオリティはすべてのバリューの前提で、速度と品質は両方を取る)、constraints.md の A-3 (品質基準の変更は人が判断する)、autonomy.md (L0 → L1 の条件と、品質ゲートが壊れたときの扱い)、adr のインタビューの R-1、Issue テンプレートのインタビューの 1-4 (欠けた Issue を見つける仕組みは Step 2 で作る)、[技術スタックの ADR](../../adr/2026-12-28-tech-stack.md) (品質ゲートの道具と、必須にする基準は quality.md で決めること)、[Issue #2](https://github.com/ohr486/BrainCase/issues/2) の Step 2 である。
 

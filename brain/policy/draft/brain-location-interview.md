@@ -2,7 +2,7 @@
 
 [ADR 2026-12-31-brain-location](../../adr/2026-12-31-brain-location.md) を決めるためのインタビュー (2026-12-31。[Issue #122](https://github.com/ohr486/BrainCase/issues/122)) の質問と回答の要旨。
 
-材料は、[mvv.md](../mvv.md) の「ケースと脳」、[glossary.md](../../spec/glossary.md) の「ケース」と「脳」、[roadmap.md](../../plan/roadmap.md) の M2 (データを取る仕組みと、BrainCase 自身の利用状況の取り込み)、[constraints.md](../constraints.md) の A-6、A-7、A-9、S-3、constraints 1-3 (BrainCase 自身にだけ当てはまる線は、BrainCase の脳の側に書く)、[constraints-interview.md](constraints-interview.md) の「Step 0 (ADR)」(脳の置き場所 (ディレクトリの構成))、tech-stack 1-1 (脳の置き場所とインフラの書き方は別の ADR にする)、[実行の上限の ADR](../../adr/2026-12-29-run-limits.md) (値は脳の置き場所が決まるまでワークフローに置く)、[CLAUDE.md](../../../CLAUDE.md) の「BrainCase 自身に足す線」(公開リポジトリに組織の内部の情報を書かない、月のコストの上限は席の料金のほかは 0) である。
+材料は、[mvv.md](../mvv.md) の「ケースと脳」、[glossary.md](../../../docs/spec/glossary.md) の「ケース」と「脳」、[roadmap.md](../../plan/roadmap.md) の M2 (データを取る仕組みと、BrainCase 自身の利用状況の取り込み)、[constraints.md](../../../docs/policy/constraints.md) の A-6、A-7、A-9、S-3、constraints 1-3 (BrainCase 自身にだけ当てはまる線は、BrainCase の脳の側に書く)、[constraints-interview.md](constraints-interview.md) の「Step 0 (ADR)」(脳の置き場所 (ディレクトリの構成))、tech-stack 1-1 (脳の置き場所とインフラの書き方は別の ADR にする)、[実行の上限の ADR](../../adr/2026-12-29-run-limits.md) (値は脳の置き場所が決まるまでワークフローに置く)、[CLAUDE.md](../../../CLAUDE.md) の「BrainCase 自身に足す線」(公開リポジトリに組織の内部の情報を書かない、月のコストの上限は席の料金のほかは 0) である。
 
 このファイルは、会話の中だけで決まったことが埋もれないように残す記録である。
 

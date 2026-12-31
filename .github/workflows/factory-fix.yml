@@ -6,7 +6,7 @@
 # PR の本文の直しを頼まれたとき (と、中身の直しで本文の根拠が合わなくなったとき。#91)、エージェントは新しい本文を作業の場所の .factory/pr-body.md に書く (コミットしない)。
 # エージェントの後の step が、そのファイルをデータとして読み、確かめてから PR の本文だけを書き換える (#58)。
 # エージェントに gh pr edit を許さないのは、本文のほかにマージ先やラベルなども変えられ、許可のルールで本文だけに絞れないため
-# 決めたこと: 実行の上限は docs/adr/2026-12-29-run-limits.md、道具の安全は docs/adr/2026-12-29-tool-safety.md
+# 決めたこと: 実行の上限は brain/adr/2026-12-29-run-limits.md、道具の安全は brain/adr/2026-12-29-tool-safety.md
 # このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
 name: factory fix
@@ -70,7 +70,7 @@ jobs:
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
       # PR を確かめる: 開いている、このリポジトリのブランチ、develop へのもの、policy を変えていない
-      # policy (docs/policy/) は人だけが変える。変えている PR は、工場では直さない
+      # policy (docs/policy/ と brain/policy/) は人だけが変える。変えている PR は、工場では直さない
       - name: Check the pull request
         id: pr
         env:
@@ -93,8 +93,8 @@ jobs:
           # 一覧をいったん変数に入れてから探す。パイプでつなぐと、grep -q が見つけた時点で終わり、gh が書く途中で
           # 失敗して、pipefail でパイプ全体が失敗になる (if が「見つからなかった」と見なし、確かめをすり抜ける)
           files=$(gh pr diff "$PR" --name-only)
-          if grep -q '^docs/policy/' <<< "$files"; then
-            echo "::error::この PR は docs/policy/ を変えている。policy は人だけが変えるので、工場では直さない"
+          if grep -qE '^(docs|brain)/policy/' <<< "$files"; then
+            echo "::error::この PR は policy (docs/policy/ か brain/policy/) を変えている。policy は人だけが変えるので、工場では直さない"
             exit 1
           fi
           # つないだ Issue は、ブランチの名前 (claude/issue-<番号>-...) から読む (factory-merged.yml と同じ。工場の PR は Closes を使わない。#54)

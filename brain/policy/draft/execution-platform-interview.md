@@ -2,7 +2,7 @@
 
 [ADR 2026-12-28-execution-platform](../../adr/2026-12-28-execution-platform.md) を決めるためのインタビュー (2026-12-28) の質問と回答の要旨。
 
-材料は、[Issue #2](https://github.com/ohr486/BrainCase/issues/2) のコメントにある実行基盤の比較メモ、部品の候補 (multica、既存の仕組み) のメモ、mvv 1-44 (Anthropic が管理する実行環境は今は使えない、実行基盤は AWS に寄せる)、[constraints.md](../constraints.md) である。
+材料は、[Issue #2](https://github.com/ohr486/BrainCase/issues/2) のコメントにある実行基盤の比較メモ、部品の候補 (multica、既存の仕組み) のメモ、mvv 1-44 (Anthropic が管理する実行環境は今は使えない、実行基盤は AWS に寄せる)、[constraints.md](../../../docs/policy/constraints.md) である。
 
 このファイルは、会話の中だけで決まったことが埋もれないように残す記録である。
 

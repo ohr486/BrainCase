@@ -9,7 +9,7 @@
 
 ## 背景
 
-BrainCase では、Step 0 (実行基盤と技術スタック) と、部品の選定、自前で作るかどうか、脳の置き場所などを、この後に決める ([Issue #2](https://github.com/ohr486/BrainCase/issues/2)、各インタビューの記録の「Step 0 (ADR)」の節)。これらは ADR で決めることになっていて ([constraints.md](../policy/constraints.md) など)、自前で作るかどうかは ADR で人が承認すると定めている ([non-goals.md](../policy/non-goals.md)、[CLAUDE.md](../../CLAUDE.md))。しかし、ADR の置き場所と書き方は決まっていなかった。
+BrainCase では、Step 0 (実行基盤と技術スタック) と、部品の選定、自前で作るかどうか、脳の置き場所などを、この後に決める ([Issue #2](https://github.com/ohr486/BrainCase/issues/2)、各インタビューの記録の「Step 0 (ADR)」の節)。これらは ADR で決めることになっていて ([constraints.md](../../docs/policy/constraints.md) など)、自前で作るかどうかは ADR で人が承認すると定めている ([non-goals.md](../policy/non-goals.md)、[CLAUDE.md](../../CLAUDE.md))。しかし、ADR の置き場所と書き方は決まっていなかった。
 
 決めた経緯は [draft/adr-interview.md](../policy/draft/adr-interview.md) にある。
 
@@ -33,7 +33,7 @@ BrainCase では、Step 0 (実行基盤と技術スタック) と、部品の選
 
 ## 決定
 
-ADR を書く。書き方は [templates/adr/](../../templates/adr/) にケースとして置き、BrainCase 自身の ADR は `docs/adr/` に置く。
+ADR を書く。書き方は [templates/adr/](../../templates/adr/) にケースとして置き、BrainCase 自身の ADR は `brain/adr/` に置く。
 
 - ADR にする判断は、部品の選定と自前で作るかどうか、実行基盤と技術スタック、脳の置き場所、後から変えるのにコストがかかる構成、policy で「ADR で決める」とした値に限る。迷ったら ADR にする
 - ファイル名は `YYYY-MM-DD-<英語の短い名前>.md` (提案した日)。本文は日本語

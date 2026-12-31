@@ -9,7 +9,7 @@
 
 ## 背景
 
-[quality.md](../policy/quality.md) の品質ゲートは、依存するライブラリの脆弱性について「直す PR を自動で作る仕組みを有効にする」を既定にしている。BrainCase では、GitHub の Dependabot security updates を有効にした (2026-12-29、[Issue #2](https://github.com/ohr486/BrainCase/issues/2) の Step 2)。
+[quality.md](../../docs/policy/quality.md) の品質ゲートは、依存するライブラリの脆弱性について「直す PR を自動で作る仕組みを有効にする」を既定にしている。BrainCase では、GitHub の Dependabot security updates を有効にした (2026-12-29、[Issue #2](https://github.com/ohr486/BrainCase/issues/2) の Step 2)。
 
 ところが、GitHub の公式のドキュメントで確かめると (2026-12-29)、Elixir の依存には効いていなかった。
 
@@ -45,7 +45,7 @@
 - Dependabot の version updates (`.github/dependabot.yml`) で、mix の直接の依存と、ワークフローの Action を週に1回上げる。手元のコンテナのイメージ (`app/Dockerfile`) は、`app/.tool-versions` とそろえる必要があるので、対象にしない
 - Dependabot security updates は有効のままにする (GitHub Actions には効くため)
 - 取り下げも止める。取り下げは脆弱性ではないが、作者が使わないように勧めているものなので、気づけるようにする
-- 直す版がない勧告や、すぐには直せない取り下げは、`app/mix.exs` の `:hex` の設定で無視できる。無視は「品質ゲートを緩める変更」([quality.md](../policy/quality.md)) として扱う。理由と見直す時期をコメントに書き、PR で人が承認する
+- 直す版がない勧告や、すぐには直せない取り下げは、`app/mix.exs` の `:hex` の設定で無視できる。無視は「品質ゲートを緩める変更」([quality.md](../../docs/policy/quality.md)) として扱う。理由と見直す時期をコメントに書き、PR で人が承認する
 
 ## 結果
 

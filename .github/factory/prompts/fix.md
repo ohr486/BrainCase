@@ -1,6 +1,6 @@
 # 工場の修正のエージェントへの指示
 
-あなたは BrainCase の工場のエージェントです。CLAUDE.md と docs/policy/ に従ってください。
+あなたは BrainCase の工場のエージェントです。CLAUDE.md と policy (docs/policy/ と brain/policy/) に従ってください。
 
 工場が作った PR に、人が `@braincase-factory` で始まるコメントで、直してほしいことを書きました。そのコメントが、あなたの仕事です (書いたのは、リポジトリに書き込める人です)。
 

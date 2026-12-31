@@ -1,6 +1,6 @@
 # constraints.md インタビューの記録
 
-[constraints.md](../constraints.md) を作るためのインタビュー (2026-12-27) の質問と回答の要旨。ほかの文書の質問番号は「MVV 1-14」「persona 4-12」「positioning F9」のように書く。
+[constraints.md](../../../docs/policy/constraints.md) を作るためのインタビュー (2026-12-27) の質問と回答の要旨。ほかの文書の質問番号は「MVV 1-14」「persona 4-12」「positioning F9」のように書く。
 
 材料は、Issue #2 の「守り続けること」と、MVV、persona、positioning、non-goals のインタビュー記録の「他の文書に回す内容」である。
 

@@ -85,7 +85,7 @@ jobs:
       - uses: ./.github/actions/setup-elixir
         if: steps.issue.outputs.number != '' && github.event.pull_request.merged
       # gh で取る step、Elixir で判断する step、gh で操作する step を分け、Elixir の step にはトークンを置かない
-      # (工場の判断の ADR (docs/adr/2026-12-30-factory-decisions-in-elixir.md)。issue-check.yml と issue-checklist.yml と同じ形)
+      # (工場の判断の ADR (brain/adr/2026-12-30-factory-decisions-in-elixir.md)。issue-check.yml と issue-checklist.yml と同じ形)
       - name: Fetch the linked issue
         if: steps.issue.outputs.number != '' && github.event.pull_request.merged
         env:

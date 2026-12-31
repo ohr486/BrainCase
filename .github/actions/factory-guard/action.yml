@@ -1,5 +1,5 @@
 # 工場のエージェントを動かす前の守り (.github/workflows/factory.yml の実装とレビューのジョブで共通)
-# 道具の安全の ADR (docs/adr/2026-12-29-tool-safety.md) のとおり、次の3つを行う
+# 道具の安全の ADR (brain/adr/2026-12-29-tool-safety.md) のとおり、次の3つを行う
 #   1. エージェントが起こすプロセスを分ける (bubblewrap)
 #   2. 道具の許可リスト (managed settings) を書く
 #   3. sudo と Docker を外す (エージェントが書いたコードから、managed settings を書き換えさせない)
@@ -46,7 +46,7 @@ runs:
     # ruleset と人の承認が develop と main を守る
     # 工場の守りのコード (app/lib/brain_case/factory/、app/lib/mix/tasks/brain_case.factory.*、app/test/brain_case/factory/) も、
     # .github と同じく書き換えさせない。ワークフローが develop から取り出して動かす、工場の判断の Elixir とそのテストを置く場所
-    # (工場の判断の ADR (docs/adr/2026-12-30-factory-decisions-in-elixir.md) の守りの決まり2。#99)
+    # (工場の判断の ADR (brain/adr/2026-12-30-factory-decisions-in-elixir.md) の守りの決まり2。#99)
     # app/test/test_helper.exs も禁止する。ExUnit の設定 (exclude など) で、守りのテストを飛ばせるため (#104 のレビュー)
     # 禁止は補助で、抜け道が残る (git rm --cached で索引からだけ消す、mix.exs の test_paths を変える、など)。境界は ruleset と人の承認
     # .github、.claude、.git と守りのコードの禁止は、今いるディレクトリからの書き方と、作業の場所の絶対の場所の書き方の両方で書く

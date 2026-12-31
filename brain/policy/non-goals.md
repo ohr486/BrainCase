@@ -2,7 +2,7 @@
 
 BrainCase が扱わない領域と、自分では作らず部品に任せる領域を書く。機能を提案する前と、作業の範囲が広がりそうなときに照らし合わせる。
 
-- 判断の順位は、constraints.md → [クオリティ](quality.md) → この文書 → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。この文書の線は、バリューの判断より優先する。越えるときは人に回す
+- 判断の順位は、constraints.md → [クオリティ](../../docs/policy/quality.md) → この文書 → [mvv.md](mvv.md) のバリュー → [positioning.md](positioning.md) の枠組み、の順。この文書の線は、バリューの判断より優先する。越えるときは人に回す
 - 誰を対象にしないかは [persona.md](persona.md) の反ペルソナが、どの領域を扱わないかはこの文書が決める。範囲の中で、いつ、どこまで力を入れるかは positioning.md が決める
 - この文書の non-goal は「将来も扱わない」と決めたものだけである。今は力を入れないだけのものは、ここには書かない (末尾の参考にリンクを置く)
 - 決めた経緯は [draft/non-goals-interview.md](draft/non-goals-interview.md)、解消した矛盾は [draft/conflicts.md](draft/conflicts.md#non-goals) にある

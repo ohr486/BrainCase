@@ -12,11 +12,11 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 消灯した無人工場 (lights-out factory) のように、人間が工程に介在せず、エージェントが自律的に開発サイクルを回し続ける状態を指します。人間の役割は、目標・制約・品質基準の設定と、結果の監督に限定されます。
 
-BrainCase は、この 2 つを段階的に実現することを目指します。ミッション・ビジョン・バリューは [docs/policy/mvv.md](docs/policy/mvv.md) を参照してください。
+BrainCase は、この 2 つを段階的に実現することを目指します。ミッション・ビジョン・バリューは [brain/policy/mvv.md](brain/policy/mvv.md) を参照してください。
 
 ## 対象
 
-新しく開発を始める少人数のチーム (エンジニアを最低1人含む) が、調査からリリース、測定、学びまでのサイクルを回し続けるために使うことを想定しています。詳しくは [docs/policy/persona.md](docs/policy/persona.md) を参照してください。
+新しく開発を始める少人数のチーム (エンジニアを最低1人含む) が、調査からリリース、測定、学びまでのサイクルを回し続けるために使うことを想定しています。詳しくは [brain/policy/persona.md](brain/policy/persona.md) を参照してください。
 
 次のような使い方は対象外です。
 
@@ -27,7 +27,7 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 ## ステータス
 
-🚧 初期開発段階です。BrainCase 本体は Elixir で作ります ([技術スタックの ADR](docs/adr/2026-12-28-tech-stack.md))。
+🚧 初期開発段階です。BrainCase 本体は Elixir で作ります ([技術スタックの ADR](brain/adr/2026-12-28-tech-stack.md))。
 
 ## 開発
 
