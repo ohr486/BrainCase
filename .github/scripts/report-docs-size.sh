@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 正本の文書の大きさと、経緯の印の数を、Markdown で出す (.github/workflows/ci.yml の docs size から呼ぶ。#132)
+# 正本の文書の大きさと、経緯の印の数を、Markdown で出す (.github/workflows/ci.yml の docs size から呼ぶ)
 # 正本と記録の分け方は docs/policy/quality.md の「文書の正本と記録」
 # 知らせるだけで、止めない。上限を決めて必須のチェックにするときは、テストできる形 (app/ の Elixir) に移す
 # 引数: 比べる元のコミット (省略すると、増減を出さない)
