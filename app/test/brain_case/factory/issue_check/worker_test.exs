@@ -22,27 +22,30 @@ defmodule BrainCase.Factory.IssueCheck.WorkerTest do
 
   describe "label/2" do
     test "担い手の欄の選択肢から、担い手のラベルを読む" do
-      assert Worker.label(issue(body_with_worker("工場 (work:factory)")), @template) ==
-               "work:factory"
+      assert Worker.label(issue(body_with_worker("工場 (worker:factory)")), @template) ==
+               "worker:factory"
 
-      assert Worker.label(issue(body_with_worker("手元のエージェント (work:local)")), @template) ==
-               "work:local"
+      assert Worker.label(issue(body_with_worker("手元のエージェント (worker:local-agent)")), @template) ==
+               "worker:local-agent"
 
-      assert Worker.label(issue(body_with_worker("人 (work:human)")), @template) == "work:human"
+      assert Worker.label(issue(body_with_worker("人 (worker:human)")), @template) ==
+               "worker:human"
     end
 
     test "決まったラベルのほかは読まない (誰でも書ける本文から、ないラベルを付けない)" do
-      assert Worker.label(issue(body_with_worker("ほか (work:other)")), @template) == nil
+      assert Worker.label(issue(body_with_worker("ほか (worker:other)")), @template) == nil
       assert Worker.label(issue(body_with_worker("工場 (type:bug)")), @template) == nil
+      # 接頭辞が worker: でないラベルは読まない
+      assert Worker.label(issue(body_with_worker("工場 (work:factory)")), @template) == nil
     end
 
     test "ラベルが行の終わりの括弧にないときは読まない" do
-      assert Worker.label(issue(body_with_worker("work:factory")), @template) == nil
-      assert Worker.label(issue(body_with_worker("(work:factory) です")), @template) == nil
+      assert Worker.label(issue(body_with_worker("worker:factory")), @template) == nil
+      assert Worker.label(issue(body_with_worker("(worker:factory) です")), @template) == nil
     end
 
     test "ほかの欄に書いたラベルは読まない" do
-      body = "### 目的\n\n工場 (work:factory)\n\n### 担い手\n\n_No response_"
+      body = "### 目的\n\n工場 (worker:factory)\n\n### 担い手\n\n_No response_"
 
       assert Worker.label(issue(body), @template) == nil
     end
@@ -53,7 +56,7 @@ defmodule BrainCase.Factory.IssueCheck.WorkerTest do
     end
 
     test "テンプレートが分からない (nil) か、テンプレートに担い手の欄がないときは nil" do
-      body = body_with_worker("工場 (work:factory)")
+      body = body_with_worker("工場 (worker:factory)")
 
       assert Worker.label(issue(body), nil) == nil
       assert Worker.label(issue(body), %{@template | headings: ["目的", "高リスクに当たるか"]}) == nil

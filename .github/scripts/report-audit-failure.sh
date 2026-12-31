@@ -41,7 +41,7 @@ body=$(cat <<EOF
 
 ### 担い手
 
-手元のエージェント (work:local)
+手元のエージェント (worker:local-agent)
 
 ### 高リスクに当たるか
 
@@ -56,4 +56,4 @@ EOF
 
 # GITHUB_TOKEN で作った Issue では issue-check.yml が動かないので、担い手のラベルもここで付ける
 # (依存を上げる作業は、人か手元のエージェントがする。本文の「担い手」とそろえる)
-gh issue create --title "${title}" --label "type:task,work:local" --body "${body}"
+gh issue create --title "${title}" --label "type:task,worker:local-agent" --body "${body}"

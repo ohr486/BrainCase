@@ -50,17 +50,17 @@
     "description": "工場の実行が上限に当たったか、失敗した Issue。工場のワークフローが付ける"
   },
   {
-    "name": "work:factory",
+    "name": "worker:factory",
     "color": "1D76DB",
     "description": "担い手: 工場。factory:ready を付けてよいのは、この Issue だけ"
   },
   {
-    "name": "work:local",
+    "name": "worker:local-agent",
     "color": "BFD4F2",
     "description": "担い手: 手元のエージェント (工場が編集できない場所を変えるなど)"
   },
   {
-    "name": "work:human",
+    "name": "worker:human",
     "color": "F9D0C4",
     "description": "担い手: 人 (人の判断、聞き取り、進捗の管理など)"
   }

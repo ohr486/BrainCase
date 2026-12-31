@@ -1,6 +1,6 @@
 # ラベル
 
-工場と Issue の仕組みが使うラベル (`type:*`、`needs:*`、`factory:*`、`work:*`) の名前、色、説明を、JSON のファイルとして置く (全チームに共通)。人が gh で入れる。ラベルを画面か gh で1つずつ作ると、チームごとに名前や色がずれ、作り忘れると、ワークフローのラベルの付け外しが失敗する。そのため、[templates/repo-settings/](../repo-settings/README.md) と同じく、ファイルを正本にする。
+工場と Issue の仕組みが使うラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) の名前、色、説明を、JSON のファイルとして置く (全チームに共通)。人が gh で入れる。ラベルを画面か gh で1つずつ作ると、チームごとに名前や色がずれ、作り忘れると、ワークフローのラベルの付け外しが失敗する。そのため、[templates/repo-settings/](../repo-settings/README.md) と同じく、ファイルを正本にする。
 
 GitHub はこのファイルを自動では読まない。ファイルを変えたら、人がリポジトリのラベルも同じに直す (下の「入れ方」)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。GitHub が最初から用意しているラベル (bug、enhancement、question など) は、このファイルに入れず、入れるときに消す (下の「既定のラベルを消す」。`type:bug` と `bug` のように似た名前が並ぶと、どれを使うか迷うため。BrainCase では 2026-12-31 に人が決めた。#115)。
 
@@ -23,7 +23,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 | `factory:review` | 工場が PR を作り、レビューの途中 | `factory.yml` が付け、`factory-merged.yml` が外す |
 | `factory:done` | 工場の PR がマージされた | `factory-merged.yml` が付ける |
 | `factory:stopped` | 工場の実行が止まった | `factory.yml` が付ける。人が外してよい |
-| `work:factory`、`work:local`、`work:human` | Issue の担い手 (工場、手元のエージェント、人) | Issue の本文の「担い手」の欄から、`issue-check.yml` が付け替える。`factory.yml` は、`work:factory` のない Issue では動かない |
+| `worker:factory`、`worker:local-agent`、`worker:human` | Issue の担い手 (工場、手元のエージェント、人) | Issue の本文の「担い手」の欄から、`issue-check.yml` が付け替える。`factory.yml` は、`worker:factory` のない Issue では動かない |
 
 ## 入れ方
 
@@ -47,7 +47,7 @@ done
 ```sh
 diff <(jq -S 'sort_by(.name)' templates/labels/labels.json) \
   <(gh label list --repo OWNER/REPO --limit 200 --json name,color,description \
-    | jq -S '[.[] | select(.name | test("^(type|needs|factory|work):"))] | sort_by(.name)')
+    | jq -S '[.[] | select(.name | test("^(type|needs|factory|worker):"))] | sort_by(.name)')
 ```
 
 ### 既定のラベルを消す

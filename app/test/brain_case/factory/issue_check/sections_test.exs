@@ -5,11 +5,11 @@ defmodule BrainCase.Factory.IssueCheck.SectionsTest do
 
   describe "split/2" do
     test "見出しごとに、本文の順の行に分ける" do
-      body = "### 目的\n\n1行目\n2行目\n\n### 担い手\n\n人 (work:human)"
+      body = "### 目的\n\n1行目\n2行目\n\n### 担い手\n\n人 (worker:human)"
 
       assert Sections.split(body, ["目的", "担い手"]) == %{
                "目的" => ["", "1行目", "2行目", ""],
-               "担い手" => ["", "人 (work:human)"]
+               "担い手" => ["", "人 (worker:human)"]
              }
     end
 

@@ -26,7 +26,7 @@ defmodule BrainCase.Factory.IssueCheckTest do
           "目的" => "テンプレートの欠けを見つける",
           "終わりの条件" => "- [ ] 欠けた Issue にラベルが付く",
           "完了の定義" => "- [ ] 終わりの条件をすべて満たした",
-          "担い手" => "工場 (work:factory)",
+          "担い手" => "工場 (worker:factory)",
           "高リスクに当たるか" => "当たらない",
           "関係する文書" => "_No response_"
         },

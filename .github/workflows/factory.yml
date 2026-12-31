@@ -24,12 +24,12 @@ permissions:
   contents: read
 
 jobs:
-  # 担い手が工場 (work:factory) でない Issue に、人が factory:ready を付けたときは、動き始める前に止めて知らせる
+  # 担い手が工場 (worker:factory) でない Issue に、人が factory:ready を付けたときは、動き始める前に止めて知らせる
   # (2026-12-31 に人が決めた。#115。基準は templates/issue/README.md の「担い手」)
   # 見分けは、ラベルが付いているかだけなので、Elixir に移さずジョブの条件 (if) に書く。ラベルはイベントが起きた時点のもの
   not-for-factory:
     name: not for the factory
-    if: vars.FACTORY_ENABLED == 'true' && github.event.label.name == 'factory:ready' && github.event.sender.type == 'User' && !contains(github.event.issue.labels.*.name, 'work:factory')
+    if: vars.FACTORY_ENABLED == 'true' && github.event.label.name == 'factory:ready' && github.event.sender.type == 'User' && !contains(github.event.issue.labels.*.name, 'worker:factory')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -44,15 +44,15 @@ jobs:
         run: |
           set -euo pipefail
           gh issue edit "$ISSUE" --remove-label factory:ready
-          gh issue comment "$ISSUE" --body "担い手が工場 (\`work:factory\`) ではないので、工場は動きませんでした。\`factory:ready\` を外しました。工場に任せるときは、本文の「担い手」を「工場 (work:factory)」に直してから (担い手のラベルが付け替わります)、\`factory:ready\` を付け直してください。工場に任せられるかの基準は templates/issue/README.md の「担い手」にあります。"
+          gh issue comment "$ISSUE" --body "担い手が工場 (\`worker:factory\`) ではないので、工場は動きませんでした。\`factory:ready\` を外しました。工場に任せるときは、本文の「担い手」を「工場 (worker:factory)」に直してから (担い手のラベルが付け替わります)、\`factory:ready\` を付け直してください。工場に任せられるかの基準は templates/issue/README.md の「担い手」にあります。"
 
   implement:
     name: implement
     # factory:ready を付けたのが人 (App やボットではない) のときだけ動く。書き込み権限は Action が確かめる
     # リポジトリの変数 FACTORY_ENABLED が "true" のときだけ動く (人が工場を止めるスイッチ。月の上限に近づいたときなどに外す)
     # 環境の変数はジョブの if では読めないので、リポジトリの変数にする
-    # 担い手が工場 (work:factory) の Issue のときだけ動く (ほかは not-for-factory が止めて知らせる。#115)
-    if: vars.FACTORY_ENABLED == 'true' && github.event.label.name == 'factory:ready' && github.event.sender.type == 'User' && contains(github.event.issue.labels.*.name, 'work:factory')
+    # 担い手が工場 (worker:factory) の Issue のときだけ動く (ほかは not-for-factory が止めて知らせる。#115)
+    if: vars.FACTORY_ENABLED == 'true' && github.event.label.name == 'factory:ready' && github.event.sender.type == 'User' && contains(github.event.issue.labels.*.name, 'worker:factory')
     # 同じ Issue で同時に2つ実装しない (後から付け直したラベルは、前の実装が終わるのを待つ)
     # queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる (既定の single は、待ちを1つだけ残して古い待ちを取り消す)
     # 前の実行のレビューのジョブは待たないので、次の実装が、前のレビューと同時に動くことがある

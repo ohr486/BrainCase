@@ -52,7 +52,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
 
     assert result["status"] == "complete"
     assert result["comment"] =~ "そろいました"
-    assert result["worker_label"] == "work:local"
+    assert result["worker_label"] == "worker:local-agent"
   end
 
   test "#16 より前の Issue は、skipped と理由を書き、コメントは書かない", %{tmp_dir: dir} do
@@ -68,13 +68,13 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssueTest do
   test "欠けがあっても、担い手の欄が埋まっていれば、担い手のラベルを書く", %{tmp_dir: dir} do
     result =
       run_task(dir, %{
-        "body" => "### 目的\n\nx\n\n### 担い手\n\n人 (work:human)",
+        "body" => "### 目的\n\nx\n\n### 担い手\n\n人 (worker:human)",
         "labels" => [%{"name" => "type:task"}],
         "created_at" => "2026-12-29T00:00:00Z"
       })
 
     assert result["status"] == "incomplete"
-    assert result["worker_label"] == "work:human"
+    assert result["worker_label"] == "worker:human"
   end
 
   test "--event か --output がなければ、使い方を示して止まる" do
