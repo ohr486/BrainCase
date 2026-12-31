@@ -144,7 +144,7 @@ Action の [docs/security.md](https://github.com/anthropics/claude-code-action/b
 
 - [脳の置き場所の ADR](2026-12-31-brain-location.md) で、脳はリポジトリの直下の `brain/` に置くと決めた。この ADR は「脳の置き場所が決まったら、値をそこに移す ADR を書く」としていたので、見直した (#124)
 - 値は、これまでどおり工場のワークフローの中に置き、`brain/` には移さない。`brain/` は工場のエージェントが編集できる場所で、値を移すと、エージェントが自分で上限を緩められるようになるため (値をワークフローに置いた理由が、そのまま残る)。脳の置き場所の ADR も、工場が効かせる値は守りの場所に置くとした
-- BrainCase 自身の脳 ([brain/policy/lines.md](../policy/lines.md) の「1回の実行の上限」) には、値の置き場所と理由を書き、値そのものはこの ADR とワークフローを正本にする
+- BrainCase 自身の脳 ([brain/policy/constraints-and-settings.md](../policy/constraints-and-settings.md) の「1回の実行の上限」) には、値の置き場所と理由を書き、値そのものはこの ADR とワークフローを正本にする
 - そのため、値を移す ADR は書かない。「見直す条件」の「脳の置き場所が決まったとき」は、この追記で済んだ
 
 ## 見直す条件

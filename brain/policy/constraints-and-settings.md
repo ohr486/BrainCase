@@ -1,13 +1,13 @@
-# BrainCase 自身に足す線
+# BrainCase 自身に足す制約と設定
 
-[constraints.md](../../docs/policy/constraints.md) の線 (BrainCase を使うどのプロジェクトにも課すもの) に加えて、BrainCase 自身を作るときに守る線と、変えた既定の値と、決めた設定の値を書く。
+[constraints.md](../../docs/policy/constraints.md) の制約 (BrainCase を使うどのプロジェクトにも課すもの) に加えて、BrainCase 自身を作るときに守る制約と、変えた既定の値と、決めた設定の値を書く。
 
-- この文書は BrainCase 自身の脳である ([脳の置き場所の ADR](../adr/2026-12-31-brain-location.md))。前は CLAUDE.md の「BrainCase 自身に足す線」に置いていた (#124 で移した)
-- CLAUDE.md が `@brain/policy/lines.md` の行で取り込むので、Claude Code は起動のたびに、CLAUDE.md と一緒にこの文書を読む
+- この文書は BrainCase 自身の脳である ([脳の置き場所の ADR](../adr/2026-12-31-brain-location.md))。前は CLAUDE.md の節に置いていた (#124 で移し、#129 で名前を `lines.md` から変えた)
+- CLAUDE.md が `@brain/policy/constraints-and-settings.md` の行で取り込むので、Claude Code は起動のたびに、CLAUDE.md と一緒にこの文書を読む
 - policy なので、変えるのは人である。エージェントは変更を提案してよいが、反映には人の承認が要る
 - 工場が効かせる値 (1回の実行の上限など) の実体は、エージェントが緩められないよう、守りの場所 (ワークフロー) に置く。ここには、置き場所と理由を書く
 
-## 線と値
+## 制約と設定
 
 - 公開リポジトリには、組織の内部の情報を書かない (CLAUDE.md の「作業で守ること」)
 - 月あたりのコストの上限 (A-10、A-11): 人の席のサブスクリプションの月額 (工場が使う AI の席。席の料金は、まるごと工場の分として数える)。ほかは 0 (2026-12-29 に決めた)

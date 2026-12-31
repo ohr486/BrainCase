@@ -13,7 +13,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 言葉 | 意味 | 間違えやすい言葉との違い | 定義した文書 |
 |---|---|---|---|
 | Software Factory | 開発の工程 (要件定義からリリース、運用まで) を、AI エージェントとツールのパイプラインとして体系化し、再現性のある形でソフトウェアを作る仕組み | Dark Software Factory は、そのうち人が工程に介在しない状態 | [CLAUDE.md](../../CLAUDE.md) |
-| Dark Software Factory | 人が工程に介在せず、エージェントが自律的にサイクルを回し続ける状態。人は目標、制約、品質基準の設定と、結果の監督をする | 今は目指す状態であり、今の段階では人の承認が残る (自律度、今の段階の線) | [CLAUDE.md](../../CLAUDE.md) |
+| Dark Software Factory | 人が工程に介在せず、エージェントが自律的にサイクルを回し続ける状態。人は目標、制約、品質基準の設定と、結果の監督をする | 今は目指す状態であり、今の段階では人の承認が残る (自律度、今の段階の制約) | [CLAUDE.md](../../CLAUDE.md) |
 | 工場 | Software Factory の仕組みを指す短い言い方。BrainCase 自身を作るために、既存のツールを組み合わせた仮のものを「仮の工場」と呼ぶ | 工場の仕組みはケースに含まれる | [mvv.md](../../brain/policy/mvv.md)、#2 |
 | 工場の守りのコード | 工場のワークフローと Issue の仕組みが呼び、工場の判断 (ラベルを付け外しするか、Issue を閉じるか、PR の本文を書き換えてよいかなど) をする Elixir のコード。`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/` に置く。工場はいつも develop のものを、エージェントとは別のジョブで動かし、工場のエージェントには編集させず、人がレビューする。守りの場所の外の BrainCase のモジュールには頼らない | BrainCase 本体のコード (`app/` のほかの場所) は、工場のエージェントが編集してよい。ワークフローのファイル (`.github/workflows/`) は、工場の App のトークンの権限で変えられない (境界)。工場の守りのコードは、`.github/scripts/` と同じく、道具の禁止 (補助) と人の承認で守る | [工場の判断の ADR](../../brain/adr/2026-12-30-factory-decisions-in-elixir.md) |
 | 実行基盤 | 工場のエージェントが無人で動く場所と、起動のきっかけと、AI のサービスへの認証の組み合わせ | エージェントの実行環境は、そのうちエージェントが動く場所 (サンドボックスを含む)。技術スタックは、BrainCase 本体を作る言語やフレームワーク。どれも ADR で決める | [ADR 2026-12-28-execution-platform](../../brain/adr/2026-12-28-execution-platform.md) |
@@ -23,9 +23,9 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 外側の部品 | 外側 (Mix のタスク、プロセスなど) が共通で使う部品 (ファイルを読み書きする関数など)。`lib/brain_case/` に置いてよく、その `@moduledoc` に外側の部品であることを書く。判断を書かず、判断と同じモジュールに混ぜない | 判断のモジュールは、判断を純粋な関数に置き、ファイルなどの外部に触れない。外側の部品は外部とやりとりするが、判断はしない。「部品」(BrainCase が自分では作らず、組み込んで使う既存のサービスや道具) とも別の言葉 | [ソフトウェアアーキテクチャの ADR](../../brain/adr/2026-12-30-software-architecture.md) |
 | 席 | AI のサービスのサブスクリプションの、1人分の利用の枠。サブスクリプションのトークンは、作った人の席に結び付く | 工場の専用の席は、人ではなく工場のために用意する席。L1 の間は人の席を使う (期限付きの例外) | [ADR 2026-12-28-execution-platform](../../brain/adr/2026-12-28-execution-platform.md) |
 | サイクル | 課題 → 仮説 → 実装 → レビュー → リリース → 測定 → 学び → 次の課題、と回し続ける流れ。BrainCase の中心 | 実装からレビューまでの「コードの側のサイクル」だけではない。プロダクトの側 (調査、実験、判定) まで含む | [mvv.md](../../brain/policy/mvv.md)、[positioning.md](../../brain/policy/positioning.md) |
-| ケース | どのプロジェクトでも共通に使う仕組みと既定の値。開発のフロー、工場の仕組み、プロンプトのテンプレート、脳の構造 (どこに何を書くか)、全チームの線と既定の値の policy (constraints、autonomy、quality)。BrainCase のリポジトリでは `brain/` の外に置く | 脳はプロジェクトに固有のもの。policy のうち、そのプロダクト自身のもの (mvv、persona、positioning、non-goals) と、チームが変えた値や足した線は脳で、ケースではない | [mvv.md](../../brain/policy/mvv.md)、[脳の置き場所の ADR](../../brain/adr/2026-12-31-brain-location.md) |
-| ケースの型 | ケースと同じもの。ケースの中身 (フロー、テンプレート、脳の構造) を指すときの言い方。プロダクトの種類や技術スタックごとのテンプレートも含む。すべてのプロダクトに影響する変更は、今の段階では人が承認する (constraints.md の S-3) | ケースの型の変更と、policy などの基準の変更は別の線で扱う (基準の変更は常に人が判断する。A-3) | [mvv.md](../../brain/policy/mvv.md)、[persona.md](../../brain/policy/persona.md)、[constraints.md](../policy/constraints.md) |
-| 脳 | そのプロジェクトに固有の知識とデータ。要件、設計判断、そのプロダクト自身の policy とチームが変えた値や足した線、失敗の記録、KPI の定義、利用状況や市場のデータ、ユーザーの声。成果物の品質に影響する知識は、必ず脳 (リポジトリの `brain/`) に入れる。置き場所は、プロダクトと同じリポジトリの直下の `brain/` (データは記録だけのブランチ) | ケースは全チームに共通の仕組みと既定の値。個人の memory は脳ではない (品質に影響しない好みだけを置く) | [mvv.md](../../brain/policy/mvv.md)、[脳の置き場所の ADR](../../brain/adr/2026-12-31-brain-location.md) |
+| ケース | どのプロジェクトでも共通に使う仕組みと既定の値。開発のフロー、工場の仕組み、プロンプトのテンプレート、脳の構造 (どこに何を書くか)、全チームの制約と既定の値の policy (constraints、autonomy、quality)。BrainCase のリポジトリでは `brain/` の外に置く | 脳はプロジェクトに固有のもの。policy のうち、そのプロダクト自身のもの (mvv、persona、positioning、non-goals) と、チームが変えた値や足した制約は脳で、ケースではない | [mvv.md](../../brain/policy/mvv.md)、[脳の置き場所の ADR](../../brain/adr/2026-12-31-brain-location.md) |
+| ケースの型 | ケースと同じもの。ケースの中身 (フロー、テンプレート、脳の構造) を指すときの言い方。プロダクトの種類や技術スタックごとのテンプレートも含む。すべてのプロダクトに影響する変更は、今の段階では人が承認する (constraints.md の S-3) | ケースの型の変更と、policy などの基準の変更は別の制約で扱う (基準の変更は常に人が判断する。A-3) | [mvv.md](../../brain/policy/mvv.md)、[persona.md](../../brain/policy/persona.md)、[constraints.md](../policy/constraints.md) |
+| 脳 | そのプロジェクトに固有の知識とデータ。要件、設計判断、そのプロダクト自身の policy とチームが変えた値や足した制約、失敗の記録、KPI の定義、利用状況や市場のデータ、ユーザーの声。成果物の品質に影響する知識は、必ず脳 (リポジトリの `brain/`) に入れる。置き場所は、プロダクトと同じリポジトリの直下の `brain/` (データは記録だけのブランチ) | ケースは全チームに共通の仕組みと既定の値。個人の memory は脳ではない (品質に影響しない好みだけを置く) | [mvv.md](../../brain/policy/mvv.md)、[脳の置き場所の ADR](../../brain/adr/2026-12-31-brain-location.md) |
 | 部品 | BrainCase が自分では作らず、組み込んで使う既存のサービスや道具 (コーディングエージェント、ボード、CI/CD、測定の基盤など)。BrainCase が持つのは、部品をサイクルにつなぐ部分、ケースの型、脳のデータ | 競合は、BrainCase と同じ位置を取り合う製品。同じ製品が、一部は競合で一部は部品のこともある | [non-goals.md](../../brain/policy/non-goals.md)、[positioning.md](../../brain/policy/positioning.md) |
 
 ## 人と役割
@@ -38,26 +38,26 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 副次ペルソナ | 主要ペルソナの周辺で使う人や、影響を受ける人。要件がぶつかったら決めた順で優先する | 順位は BrainCase という仕組みの設計に使い、constraints にないグレーな場面で使う。チームが作るプロダクトの中でエンドユーザーの体験をどう優先するかは、チームがデータを見て決める | [persona.md](../../brain/policy/persona.md) |
 | 反ペルソナ | 設計の対象にしない利用者 (「誰」を対象にしないか) | non-goal は「どの領域」を扱わないか | [persona.md](../../brain/policy/persona.md) |
 | 役割 | チームの中の受け持ち。プロデューサー、エンジニア、企画、デザイン、QA、セキュリティ・インフラの6つ。1人が複数の役割を持つ | 職種ではない。優先は職種ではなく役割で決める | [persona.md](../../brain/policy/persona.md) |
-| 人に回す | エージェントが判断や作業を止め、人に判断を求めること。どれに当たるか (どの線か、なぜ迷ったか) を示す | 線を越えそうなときは、必ず人に回す。バリュー3位の「迷ったら人に回す」は、線にないグレーな場面での判断 | [mvv.md](../../brain/policy/mvv.md)、[constraints.md](../policy/constraints.md) |
+| 人に回す | エージェントが判断や作業を止め、人に判断を求めること。どれに当たるか (どの制約か、なぜ迷ったか) を示す | 制約を破りそうなときは、必ず人に回す。バリュー3位の「迷ったら人に回す」は、制約にないグレーな場面での判断 | [mvv.md](../../brain/policy/mvv.md)、[constraints.md](../policy/constraints.md) |
 
 ## 判断の基準
 
 | 言葉 | 意味 | 間違えやすい言葉との違い | 定義した文書 |
 |---|---|---|---|
-| policy | 判断の基準の文書。`docs/policy/` (全チームに共通の線と既定の値。ケース) と、`brain/policy/` (そのプロダクト自身の policy と、チームが変えた値や足した線。脳) にある。変えるのは人だけ | 全チームに共通のものはケース、そのプロダクトのものは脳。計画 (`brain/plan/`) は頻繁に更新し、進み具合の更新 (終わった印と、終わった日) はエージェントが出してよい。仕様 (`docs/spec/`) は要件、ユーザーストーリー、用語集で、エージェントも PR で足したり直したりしてよい | [CLAUDE.md](../../CLAUDE.md)、[mvv.md](../../brain/policy/mvv.md) |
+| policy | 判断の基準の文書。`docs/policy/` (全チームに共通の制約と既定の値。ケース) と、`brain/policy/` (そのプロダクト自身の policy と、チームが変えた値や足した制約。脳) にある。変えるのは人だけ | 全チームに共通のものはケース、そのプロダクトのものは脳。計画 (`brain/plan/`) は頻繁に更新し、進み具合の更新 (終わった印と、終わった日) はエージェントが出してよい。仕様 (`docs/spec/`) は要件、ユーザーストーリー、用語集で、エージェントも PR で足したり直したりしてよい | [CLAUDE.md](../../CLAUDE.md)、[mvv.md](../../brain/policy/mvv.md) |
 | 判断の順位 | 判断が割れたときに照らし合わせる順。constraints → クオリティ → non-goals → バリュー → positioning の枠組み | 副次ペルソナの順位は、この中の「誰の要件を優先するか」を決めるときに使う | [mvv.md](../../brain/policy/mvv.md) |
-| 線 | 「越えてはいけない線」の略。判断に迷っても、急いでいても、バリューで割れても守る決まり。越えそうなときは作業を止めて人に回す | バリューは割れたときの優先を決めるもので、線は守るもの | [constraints.md](../policy/constraints.md) |
-| 常に守る線 | どの自律度でも外さない線 (例: 本番へのリリースは人が承認する) | 今の段階の線は、自律度が上がれば外す | [constraints.md](../policy/constraints.md) |
-| 今の段階の線 | 今は守るが、決めた自律度に上がったら外す線 (例: 高リスクの変更は人がレビューする) | 常に守る線は外さない | [constraints.md](../policy/constraints.md) |
-| 高リスク | どのチームでも必ず高リスクとして扱う変更の種類。今の段階では人がレビューする (認証・認可・権限、個人情報やユーザーのデータ、課金や決済、本番のインフラや設定・シークレット、データベースのマイグレーション、セキュリティ)。人が基準を書き、AI が判定し、迷ったら人に回す | 高リスクのレビューは今の段階の線。チームは項目を足せるが、外せない | [constraints.md](../policy/constraints.md) |
-| 自律度 | エージェントに任せる範囲の段階 (L0〜L4)。チームごとに1つ決める。BrainCase 自身は今 L0 | 今の段階の線を外す時期を決める物差し (S-4 は L3、S-1〜S-3 は L4) | [autonomy.md](../policy/autonomy.md) |
+| 制約 | 判断に迷っても、急いでいても、バリューで割れても守る決まり。破りそうなときは作業を止めて人に回す | バリューは割れたときの優先を決めるもので、制約は守るもの。技術の上の制限 (道具ができないことなど) とは別。前は「線」(越えてはいけない線) と呼んでいた (承認した ADR と経緯の記録には、その言い方が残る。#129) | [constraints.md](../policy/constraints.md) |
+| 常に守る制約 | どの自律度でも外さない制約 (例: 本番へのリリースは人が承認する) | 今の段階の制約は、自律度が上がれば外す | [constraints.md](../policy/constraints.md) |
+| 今の段階の制約 | 今は守るが、決めた自律度に上がったら外す制約 (例: 高リスクの変更は人がレビューする) | 常に守る制約は外さない | [constraints.md](../policy/constraints.md) |
+| 高リスク | どのチームでも必ず高リスクとして扱う変更の種類。今の段階では人がレビューする (認証・認可・権限、個人情報やユーザーのデータ、課金や決済、本番のインフラや設定・シークレット、データベースのマイグレーション、セキュリティ)。人が基準を書き、AI が判定し、迷ったら人に回す | 高リスクのレビューは今の段階の制約。チームは項目を足せるが、外せない | [constraints.md](../policy/constraints.md) |
+| 自律度 | エージェントに任せる範囲の段階 (L0〜L4)。チームごとに1つ決める。BrainCase 自身は今 L0 | 今の段階の制約を外す時期を決める物差し (S-4 は L3、S-1〜S-3 は L4) | [autonomy.md](../policy/autonomy.md) |
 | 昇格 | 自律度を1段上げること。決めた期間の中で、本番へのリリース、事故、人の介入、自動でデプロイ・更新された回数の条件を満たしたら、AI が提案し、人が承認する | 降格は、事故、数値の低下、人の判断 (L1 では品質ゲートが壊れたときも) で、AI が提案し、人が判断する | [autonomy.md](../policy/autonomy.md) |
-| 降格 | 自律度を下げること。AI が提案し、人が判断する。判断するまでの間、事故なら関わる範囲の作業を止め、品質ゲートが壊れたなら通らない変更をマージしない | 線を越えたことは降格の理由にしない (昇格の条件の事故には数える) | [autonomy.md](../policy/autonomy.md) |
-| 人の介入 | エージェントの作業に人が手を入れたこと (直す、差し戻す、止める、代わりにやる)。昇格の条件に使う | 常に守る線で決まっている承認やレビューと、そのまま通したレビューは数えない | [autonomy.md](../policy/autonomy.md) |
-| 事故 | 本番での障害と、線を越えたこと。昇格の条件で「0件」を求める | 降格の理由になるのは、エージェントの変更が原因の本番での事故だけ | [autonomy.md](../policy/autonomy.md) |
+| 降格 | 自律度を下げること。AI が提案し、人が判断する。判断するまでの間、事故なら関わる範囲の作業を止め、品質ゲートが壊れたなら通らない変更をマージしない | 制約を破ったことは降格の理由にしない (昇格の条件の事故には数える) | [autonomy.md](../policy/autonomy.md) |
+| 人の介入 | エージェントの作業に人が手を入れたこと (直す、差し戻す、止める、代わりにやる)。昇格の条件に使う | 常に守る制約で決まっている承認やレビューと、そのまま通したレビューは数えない | [autonomy.md](../policy/autonomy.md) |
+| 事故 | 本番での障害と、制約を破ったこと。昇格の条件で「0件」を求める | 降格の理由になるのは、エージェントの変更が原因の本番での事故だけ | [autonomy.md](../policy/autonomy.md) |
 | クオリティ | すべてのバリューの前提。バリューの順位の外に置く。速度と品質は両方を取る。中身は、品質の5つの面 (正しい、読める・変えやすい、安全、理由が残っている、入力がそろっている) と品質ゲート | バリュー6位 (コストより成果の質) は、コストとの比較 | [mvv.md](../../brain/policy/mvv.md)、[quality.md](../policy/quality.md) |
 | 品質ゲート | CI の必須のチェックで、品質に届かない変更のマージを止める仕組み。品質ゲートを緩める変更 (チェックを外す、基準の値を下げるなど) は、人が承認する | 人のレビューは、機械で確かめられないもの (課題に合っているか、設計の筋、policy に照らした判断) を見る。AI のレビューは、最初は助言だけで、品質ゲートに入れない | [quality.md](../policy/quality.md) |
-| 必須のチェック | develop と main へのマージの前に、通っていなければならない CI のチェック。ruleset で、誰も飛ばせない形で課す (管理者が人の承認を飛ばしてマージするときも、飛ばせない)。BrainCase では9つ (`markdownlint`、`links (internal)`、`gitleaks` と、`elixir / ...` の6つ)。Elixir に関係するファイルが変わらない PR では、`elixir / changes` のジョブが見て、`elixir / ...` の6つを飛ばす。飛ばしたジョブ (チェックの一覧で skipped と出る) は成功の扱いになり、必須のチェックを満たす。`elixir / changes` が失敗したときは飛ばさずに動かす (#47)。工場の PR では、マージできたことを、必須のチェックが通った印とみなす | 必須にしないチェック (BrainCase では `links (external)`) は、落ちてもマージを止めないので、人がマージの前に結果を見る。品質ゲートは、必須のチェックでマージを止める仕組みのこと。人の承認も ruleset で課すが、チェックではなく、管理者が PR のときだけ飛ばせる | [quality.md](../policy/quality.md)、[brain/policy/lines.md](../../brain/policy/lines.md)、[.github/workflows/elixir.yml](../../.github/workflows/elixir.yml)、[templates/rulesets/README.md](../../templates/rulesets/README.md)、[templates/issue/README.md](../../templates/issue/README.md) |
+| 必須のチェック | develop と main へのマージの前に、通っていなければならない CI のチェック。ruleset で、誰も飛ばせない形で課す (管理者が人の承認を飛ばしてマージするときも、飛ばせない)。BrainCase では9つ (`markdownlint`、`links (internal)`、`gitleaks` と、`elixir / ...` の6つ)。Elixir に関係するファイルが変わらない PR では、`elixir / changes` のジョブが見て、`elixir / ...` の6つを飛ばす。飛ばしたジョブ (チェックの一覧で skipped と出る) は成功の扱いになり、必須のチェックを満たす。`elixir / changes` が失敗したときは飛ばさずに動かす (#47)。工場の PR では、マージできたことを、必須のチェックが通った印とみなす | 必須にしないチェック (BrainCase では `links (external)`) は、落ちてもマージを止めないので、人がマージの前に結果を見る。品質ゲートは、必須のチェックでマージを止める仕組みのこと。人の承認も ruleset で課すが、チェックではなく、管理者が PR のときだけ飛ばせる | [quality.md](../policy/quality.md)、[brain/policy/constraints-and-settings.md](../../brain/policy/constraints-and-settings.md)、[.github/workflows/elixir.yml](../../.github/workflows/elixir.yml)、[templates/rulesets/README.md](../../templates/rulesets/README.md)、[templates/issue/README.md](../../templates/issue/README.md) |
 | 手元の確かめ | PR を出す前 (工場のエージェントは push する前) に、作業した場所で、品質ゲートの確かめを動かすこと。どこまで動かすかは、人と工場のエージェントで違う (工場のほうが狭い)。人と、手元で動くエージェントは、docker compose のコンテナで `make check` (mix の品質ゲート) と `make docs-check` (文書のチェック) を通す。工場のエージェント (GitHub Actions のランナー) は、変更の種類で分ける。`app/` の下を変えたときだけ、`app/` で mix の品質ゲート (`format --check-formatted`、`compile --warnings-as-errors`、`credo --strict`、`test --cover`) を mix で直接動かして通す。文書のチェックは、どの変更でもランナーに道具がないので動かさず、必須のチェックに任せる。PR の本文の根拠には、実際にした確かめだけを書く (#87) | 必須のチェックは、CI で動き、マージを止めるもの。手元の確かめは、その前に作業した場所で動かすもので、マージを止めない。工場の手元の確かめは、人の `make check` より狭い (Dialyzer と依存の脆弱性を含まない) ので、足りない分も必須のチェックで止める | [CLAUDE.md](../../CLAUDE.md)、[.github/factory/prompts/implement.md](../../.github/factory/prompts/implement.md)、[.github/factory/prompts/fix.md](../../.github/factory/prompts/fix.md) |
 
 ## 範囲
@@ -68,7 +68,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | 今はやらない | 今は力を入れないが、見直す前提のもの。機能は positioning.md、領域は各チームの計画 (BrainCase 自身は roadmap.md) に置く | non-goal は将来も扱わない | [positioning.md](../../brain/policy/positioning.md)、[non-goals.md](../../brain/policy/non-goals.md)、[roadmap.md](../../brain/plan/roadmap.md) |
 | マイルストーン | 計画の区切り。何がそろったら次に進むかで決める。BrainCase 自身は M1〜M5 | Issue #2 の Step は、マイルストーンの中の作業のまとまり | [roadmap.md](../../brain/plan/roadmap.md) |
 | 部品に任せるもの | 原則として部品に任せ、自分では作らない領域。部品で要件や需要を満たせないか、コストが上限に合わないときだけ、ADR で人の承認を得て自前で作る | non-goal は、部品で足りなくても作らない | [non-goals.md](../../brain/policy/non-goals.md) |
-| 広げたくなりやすい領域 | 範囲内か部品に任せるものだが、作るうちに範囲が広がりやすい領域 (ダッシュボード、カスタマイズしたエージェント、観測の基盤) | non-goal ではない。線を越える作業だけを止める | [non-goals.md](../../brain/policy/non-goals.md) |
+| 広げたくなりやすい領域 | 範囲内か部品に任せるものだが、作るうちに範囲が広がりやすい領域 (ダッシュボード、カスタマイズしたエージェント、観測の基盤) | non-goal ではない。範囲を越える作業だけを止める | [non-goals.md](../../brain/policy/non-goals.md) |
 
 ## ポジショニング
 
@@ -95,7 +95,7 @@ BrainCase の文書、Issue、PR、エージェントとの対話で使う言葉
 | factory:ready | Issue に付けるラベル。エージェントが実装を始めてよい印。人だけが、中身を確かめてから付ける (S-4)。付けてよいのは、作業者が工場 (`worker:factory`) の Issue だけ | `type:*` のラベルは課題の種類を表すだけで、実装してよいかは表さない | [templates/issue/README.md](../../templates/issue/README.md) |
 | 作業者 | その Issue の作業を実際にする者。工場、手元のエージェント、人の3つで、Issue テンプレートの必須の欄に選び、ラベル (`worker:factory`、`worker:local-agent`、`worker:human`) で一覧に出す。工場に任せられるかの基準は、定義した文書にある | 手元のエージェントと人は、エージェントを使うかどうかではなく、作業の中身を誰が決めて作るかで分ける。人がエージェントを道具として使い、判断しながら進める Issue は、作業者は人のまま (見分け方は、定義した文書の「手元のエージェントと人の分け方」)。作業をするだけで、結果の承認やマージの責任は含まない (責任は、作業者が誰でも人が持つ)。「担い手」は責任まで負うように読めるので使わない (2026-12-31 に人が決めた)。種類 (`type:*`) は Issue の中身の種類で、誰がやるかは表さない。作業者が工場でも、`factory:ready` を付けるまでは工場は動かない (付けるのは人) | [templates/issue/README.md](../../templates/issue/README.md) の「作業者」、#115 |
 | ADR | 設計の判断を、背景と理由と一緒に残す文書。部品の選定、自前で作るかどうか、実行基盤と技術スタック、脳の置き場所などを書く。どの ADR も人が承認し、承認した本文は変えずに新しい ADR で置き換える。書き方はケース、中身は脳 | policy は長く変わらない判断の基準で、ADR にしない (policy を変える PR で変える) | [templates/adr/README.md](../../templates/adr/README.md) |
-| 推奨 | BrainCase が対応を保証する範囲 (例: Claude Code、Codex、AWS)。線ではない | 線は守るもの。推奨の外を使うのはチームの判断で、保証の外になる | [constraints.md](../policy/constraints.md) |
+| 推奨 | BrainCase が対応を保証する範囲 (例: Claude Code、Codex、AWS)。制約ではない | 制約は守るもの。推奨の外を使うのはチームの判断で、保証の外になる | [constraints.md](../policy/constraints.md) |
 
 ## 確かめていない仮説
 

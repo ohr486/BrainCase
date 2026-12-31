@@ -11,14 +11,14 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ## 開発ガイド: 判断の基準 (policy)
 
-`docs/policy/` (全チームに共通の線と既定の値。ケース) と `brain/policy/` (BrainCase というプロダクト自身の policy。脳) の文書は、このプロジェクトの開発ガイドである。作業を始める前に、まずこれらを読む。
+`docs/policy/` (全チームに共通の制約と既定の値。ケース) と `brain/policy/` (BrainCase というプロダクト自身の policy。脳) の文書は、このプロジェクトの開発ガイドである。作業を始める前に、まずこれらを読む。
 
 - [brain/policy/mvv.md](brain/policy/mvv.md): ミッション・ビジョン・バリュー
 - [brain/policy/persona.md](brain/policy/persona.md): 誰のために作るか (主要・副次・反ペルソナと、要件がぶつかったときの優先順位)
 - [brain/policy/positioning.md](brain/policy/positioning.md): 競合と何をそろえ、何を独自にするか (機能を判定する枠組みと、その判定)
 - [brain/policy/non-goals.md](brain/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
-- [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す、越えてはいけない線 (常に守る線と今の段階の線、高リスクの定義)
-- [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の線を外す段階
+- [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す制約 (常に守る制約と今の段階の制約、高リスクの定義)
+- [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の制約を外す段階
 - [docs/policy/quality.md](docs/policy/quality.md): 品質基準 (何を品質とするか、品質ゲートで止めるもの、人のレビューで見ること、品質の測り方)
 
 ### policy を読み直すとき
@@ -32,14 +32,14 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ### 機能を足すか削るかを判断するとき
 
-1. [docs/policy/constraints.md](docs/policy/constraints.md) (越えてはいけない線) に反しないかを確かめる
-2. [brain/policy/non-goals.md](brain/policy/non-goals.md) の non-goal と、広げたくなりやすい領域の線に当たらないかを確かめる。当たるなら作業せず、どれに当たるかを示して人に返す
+1. [docs/policy/constraints.md](docs/policy/constraints.md) (制約) に反しないかを確かめる
+2. [brain/policy/non-goals.md](brain/policy/non-goals.md) の non-goal と、広げたくなりやすい領域の範囲を越えないかを確かめる。当たるなら作業せず、どれに当たるかを示して人に返す
 3. [brain/policy/mvv.md](brain/policy/mvv.md) のバリューを、**1位から順に**照らし合わせる
 4. 照らし合わせた結果 (どのバリューに照らして、どう判断したか) を提案に添えてから提案する
 
 ### 判断が割れたときの優先順位
 
-1. **[constraints.md](docs/policy/constraints.md)** (越えてはいけない線): バリューの順位と関係なく守る
+1. **[constraints.md](docs/policy/constraints.md)** (制約): バリューの順位と関係なく守る
 2. **[クオリティ](docs/policy/quality.md)**: すべてのバリューの前提
 3. **non-goals.md** (扱わない領域): バリューより優先する。越えるときは人に回す
 4. **バリュー**: mvv.md に書いた順で優先する
@@ -67,11 +67,11 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 - 成果物の品質に影響する知識は、リポジトリに置く。個人の memory には、品質に影響しない好みだけを置く
 - 本リポジトリは public である。Issue・PR・コメント・文書には、組織の内部の情報を一般化して書く
 
-### BrainCase 自身に足す線
+### BrainCase 自身に足す制約と設定
 
-BrainCase 自身を作るときに守る線と、変えた既定の値と、決めた設定の値 (コストの上限、1回の実行の上限、工場の道具の安全、工場の GitHub App と認証、自律度、品質ゲートなど) は、[brain/policy/lines.md](brain/policy/lines.md) にある (BrainCase 自身の脳)。次の行で取り込むので、Claude Code は起動のたびに読む。
+BrainCase 自身を作るときに守る制約と、変えた既定の値と、決めた設定の値 (コストの上限、1回の実行の上限、工場の道具の安全、工場の GitHub App と認証、自律度、品質ゲートなど) は、[brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) にある (BrainCase 自身の脳)。次の行で取り込むので、Claude Code は起動のたびに読む。
 
-@brain/policy/lines.md
+@brain/policy/constraints-and-settings.md
 
 ## 現状
 
@@ -81,9 +81,9 @@ BrainCase 自身を作るときに守る線と、変えた既定の値と、決�
 | ディレクトリ | 内容 |
 |---|---|
 | `app/` | BrainCase 本体の Elixir のプロジェクト (`lib/` にコード、`test/` にテスト) |
-| `docs/policy/` | 長く変わらない判断の基準 (policy) のうち、全チームに共通の線と既定の値 (constraints、autonomy、quality。ケース) |
+| `docs/policy/` | 長く変わらない判断の基準 (policy) のうち、全チームに共通の制約と既定の値 (constraints、autonomy、quality。ケース) |
 | `brain/` | BrainCase 自身の脳 ([脳の置き場所の ADR](brain/adr/2026-12-31-brain-location.md)) |
-| `brain/policy/` | BrainCase というプロダクト自身の policy (mvv、persona、positioning、non-goals) と、BrainCase 自身に足す線 (`lines.md`) |
+| `brain/policy/` | BrainCase というプロダクト自身の policy (mvv、persona、positioning、non-goals) と、BrainCase 自身に足す制約と設定 (`constraints-and-settings.md`) |
 | `brain/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
 | `docs/spec/` | 仕様のうち、どのプロジェクトにも共通のもの (用語集、工場の Issue と PR の状態。ケース) |
 | `brain/spec/` | BrainCase 自身の要件とユーザーストーリー (まだない) |
@@ -128,7 +128,7 @@ BrainCase 自身を作るときに守る線と、変えた既定の値と、決�
 
 - デフォルトブランチ: `develop`
 - リリースブランチ: `main`
-- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック9つ ([brain/policy/lines.md](brain/policy/lines.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
+- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック9つ ([brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
 - マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは自動で消える
 - コミットメッセージは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)
