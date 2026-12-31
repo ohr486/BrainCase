@@ -33,7 +33,7 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 ### 機能を足すか削るかを判断するとき
 
 1. [docs/policy/constraints.md](docs/policy/constraints.md) (制約) に反しないかを確かめる
-2. [brain/policy/non-goals.md](brain/policy/non-goals.md) の non-goal と、広げたくなりやすい領域の範囲を越えないかを確かめる。当たるなら作業せず、どれに当たるかを示して人に返す
+2. [brain/policy/non-goals.md](brain/policy/non-goals.md) の non-goal に当たらないかと、広げたくなりやすい領域の範囲を越えないかを確かめる。どちらかに当たるなら作業せず、どれに当たるかを示して人に返す
 3. [brain/policy/mvv.md](brain/policy/mvv.md) のバリューを、**1位から順に**照らし合わせる
 4. 照らし合わせた結果 (どのバリューに照らして、どう判断したか) を提案に添えてから提案する
 
