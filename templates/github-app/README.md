@@ -1,6 +1,6 @@
 # 工場の GitHub App
 
-工場のエージェントが GitHub で名乗る、専用の GitHub App の作り方 (runbook) と設定の値を置く (全チームに共通)。App は人が作る。秘密鍵を作ること、シークレットに置くこと、作り直すことは、エージェントの作業にしない ([constraints.md](../../docs/policy/constraints.md) の A-4)。
+工場のエージェントが GitHub で名乗る、専用の GitHub App の作り方 (runbook) と設定の値を置く (どのプロジェクトにも共通)。App は人が作る。秘密鍵を作ること、シークレットに置くこと、作り直すことは、エージェントの作業にしない ([constraints.md](../../docs/policy/constraints.md) の A-4)。
 
 専用の App にする理由と、持たせる権限は、BrainCase の [実行基盤の ADR](../../brain/adr/2026-12-28-execution-platform.md) と [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) で決めた。
 
@@ -90,7 +90,7 @@ App を作る人は、工場を動かすリポジトリの管理者にする。
 
 ### 4. 記録する
 
-App の名前、App ID、Client ID (どれも秘密ではない)、作った日、入れたリポジトリを、チームの脳に書く (BrainCase は [brain/policy/constraints-and-settings.md](../../brain/policy/constraints-and-settings.md))。秘密鍵とその中身は書かない。
+App の名前、App ID、Client ID (どれも秘密ではない)、作った日、入れたリポジトリを、プロジェクトの脳に書く (BrainCase は [brain/policy/constraints-and-settings.md](../../brain/policy/constraints-and-settings.md))。秘密鍵とその中身は書かない。
 
 ## ワークフローでの使い方
 

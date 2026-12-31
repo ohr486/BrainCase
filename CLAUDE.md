@@ -11,13 +11,13 @@ BrainCase は、**Software Factory** および **Dark Software Factory** を実�
 
 ## 開発ガイド: 判断の基準 (policy)
 
-`docs/policy/` (全チームに共通の制約と既定の値。ケース) と `brain/policy/` (BrainCase というプロダクト自身の policy。脳) の文書は、このプロジェクトの開発ガイドである。作業を始める前に、まずこれらを読む。
+`docs/policy/` (どのプロジェクトにも共通の制約と既定の値。ケース) と `brain/policy/` (BrainCase というプロダクト自身の policy。脳) の文書は、このプロジェクトの開発ガイドである。作業を始める前に、まずこれらを読む。
 
 - [brain/policy/mvv.md](brain/policy/mvv.md): ミッション・ビジョン・バリュー
 - [brain/policy/persona.md](brain/policy/persona.md): 誰のために作るか (主要・副次・反ペルソナと、要件がぶつかったときの優先順位)
 - [brain/policy/positioning.md](brain/policy/positioning.md): 競合と何をそろえ、何を独自にするか (機能を判定する枠組みと、その判定)
 - [brain/policy/non-goals.md](brain/policy/non-goals.md): 将来も扱わない領域と、自分では作らず部品に任せる領域 (自前で作ることを考える条件)
-- [docs/policy/constraints.md](docs/policy/constraints.md): どのチームのプロダクトにも課す制約 (常に守る制約と今の段階の制約、高リスクの定義)
+- [docs/policy/constraints.md](docs/policy/constraints.md): BrainCase を使うどのプロジェクトにも課す制約 (常に守る制約と今の段階の制約、高リスクの定義)
 - [docs/policy/autonomy.md](docs/policy/autonomy.md): 自律度の段階 (L0〜L4)、昇格と降格の条件、今の段階の制約を外す段階
 - [docs/policy/quality.md](docs/policy/quality.md): 品質基準 (何を品質とするか、品質ゲートで止めるもの、人のレビューで見ること、品質の測り方)
 
@@ -81,7 +81,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | ディレクトリ | 内容 |
 |---|---|
 | `app/` | BrainCase 本体の Elixir のプロジェクト (`lib/` にコード、`test/` にテスト) |
-| `docs/policy/` | 長く変わらない判断の基準 (policy) のうち、全チームに共通の制約と既定の値 (constraints、autonomy、quality。ケース) |
+| `docs/policy/` | 長く変わらない判断の基準 (policy) のうち、どのプロジェクトにも共通の制約と既定の値 (constraints、autonomy、quality。ケース) |
 | `brain/` | BrainCase 自身の脳 ([脳の置き場所の ADR](brain/adr/2026-12-31-brain-location.md)) |
 | `brain/policy/` | BrainCase というプロダクト自身の policy (mvv、persona、positioning、non-goals) と、BrainCase 自身に足す制約と設定 (`constraints-and-settings.md`) |
 | `brain/policy/draft/` | policy と計画を決めた経緯の記録 (インタビュー、解消した矛盾) |
@@ -90,14 +90,14 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | `brain/plan/` | 頻繁に更新する計画 (ロードマップ) |
 | `brain/adr/` | BrainCase 自身の設計判断の記録 (ADR) と、その一覧。ADR を決める前の調査のメモは `brain/adr/research/` |
 | `templates/prompts/` | 共通で使えるプロンプトのテンプレート |
-| `templates/adr/` | ADR の書き方とテンプレート (全チームに共通) |
-| `templates/issue/` | Issue テンプレートの正本 (全チームに共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
-| `templates/rulesets/` | develop と main を守る GitHub の ruleset (JSON。全チームに共通)。人が gh (REST API) か GitHub の画面で入れる |
-| `templates/github-app/` | 工場のエージェントが GitHub で名乗る App の作り方 (runbook) と設定の値 (全チームに共通)。App と秘密鍵は人が作る |
-| `templates/repo-settings/` | リポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) の JSON (全チームに共通)。人が gh (REST API) で入れる |
-| `templates/labels/` | 工場と Issue の仕組みが使うラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) の名前、色、説明の JSON (全チームに共通)。人が gh で入れる |
+| `templates/adr/` | ADR の書き方とテンプレート (どのプロジェクトにも共通) |
+| `templates/issue/` | Issue テンプレートの正本 (どのプロジェクトにも共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
+| `templates/rulesets/` | develop と main を守る GitHub の ruleset (JSON。どのプロジェクトにも共通)。人が gh (REST API) か GitHub の画面で入れる |
+| `templates/github-app/` | 工場のエージェントが GitHub で名乗る App の作り方 (runbook) と設定の値 (どのプロジェクトにも共通)。App と秘密鍵は人が作る |
+| `templates/repo-settings/` | リポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) の JSON (どのプロジェクトにも共通)。人が gh (REST API) で入れる |
+| `templates/labels/` | 工場と Issue の仕組みが使うラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) の名前、色、説明の JSON (どのプロジェクトにも共通)。人が gh で入れる |
 | `templates/brain/` | 脳 (`brain/`) の構造 (どこに何を置くか) の説明 (どのプロジェクトにも共通) |
-| `templates/claude-token/` | 工場のエージェントが Claude のサブスクリプションで動くためのトークンの作り方 (runbook。全チームに共通)。トークンは人が作り、人がシークレットに置く |
+| `templates/claude-token/` | 工場のエージェントが Claude のサブスクリプションで動くためのトークンの作り方 (runbook。どのプロジェクトにも共通)。トークンは人が作り、人がシークレットに置く |
 
 ### 手元での作業 (docker compose と make)
 
