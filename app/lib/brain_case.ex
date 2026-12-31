@@ -3,6 +3,19 @@ defmodule BrainCase do
   BrainCase は、Software Factory と Dark Software Factory を実現するためのツール群である。
 
   判断の基準は docs/policy/、設計の判断は docs/adr/ にある。
+
+  ## コードの組み立て方
+
+  コードは、機能ごとの名前空間 (`BrainCase.<機能>`) に分けてある。機能の外から
+  呼んでよいのは、その機能の最上位のモジュールか、`@moduledoc` に「公開の API」と
+  書いたモジュールだけである。決まりは
+  docs/adr/2026-12-30-software-architecture.md (ソフトウェアアーキテクチャの ADR) にある。
+
+  ## 今ある機能
+
+  - `BrainCase.Factory` (工場の判断。`app/lib/brain_case/factory/`): 工場の守りに
+    当たるコードなので、工場のエージェントは編集しない。決まりは
+    docs/adr/2026-12-30-factory-decisions-in-elixir.md (工場の判断の ADR) にある。
   """
 
   @doc """
