@@ -26,6 +26,7 @@
 
 - `CLAUDE.md` は、Claude Code が読む場所 (リポジトリの直下) に置き、作業の決まりと、ケースと `brain/` への道しるべを書く
 - `brain/policy/lines.md` は、`CLAUDE.md` の中の `@brain/policy/lines.md` の行で取り込む。取り込んだファイルは、`CLAUDE.md` と一緒に起動のたびに読まれる (Claude Code の文書の「Import additional files」)。行をバッククォートで囲むと取り込まれないので、囲まない
+- 取り込むファイルは、工場が PR の上で動くときに、PR のブランチのものが読まれる。claude-code-action は、PR のブランチの `CLAUDE.md` や `.claude/` を develop のものに戻すが、取り込まれるファイルは戻さない。そのため、取り込むファイルは `brain/policy/` (policy は人だけが変える) に置き、工場の修正のジョブは、`brain/policy/` を変えた PR を直さない (BrainCase の `.github/workflows/factory-fix.yml`)。工場が直す場所のファイルを、`CLAUDE.md` から取り込まない
 - そのほかの脳の文書 (mvv、ADR など) は、`CLAUDE.md` から道しるべ (リンク) を張り、要るときに読ませる
 
 ## 守ること
