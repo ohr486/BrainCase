@@ -88,6 +88,9 @@ A を選ぶ。機械の確かめは、今は入れない (B は「見直す条�
   - 外から来るデータを、構造体ではなく map で扱っている (`BrainCase.IssueCheck` の Issue、`BrainCase.ChecklistFill` の PR のイベントと Issue) (決まりの7)
   - 機能の公開の API が、モジュールに書かれていない (決まりの3)。#99 で `BrainCase.Factory.*` にまとめるときに、合わせて書く
 - `BrainCase.IssueEventTask` (Mix のタスクが共通で使う、ファイルの読み書きとエラーの出し方) は、外側の部品として決まりの5に合う。`@moduledoc` に外側の部品であることを書くのは、上の3つめと一緒に #99 で行う
+- 上の3つの合わないところは、直した (2026-12-31)。3つめと `IssueEventTask` の `@moduledoc` は [Issue #99](https://github.com/ohr486/BrainCase/issues/99) で、1つめと2つめは [Issue #103](https://github.com/ohr486/BrainCase/issues/103) で直した
+  - テンプレートのファイルを読む処理は、外側の部品 `BrainCase.Factory.IssueCheck.TemplateDir` に出した。`Template.from_map/2` は、ファイルなしでテストできる
+  - 外から来るデータは、境界で構造体にした (`BrainCase.Factory.IssueCheck.Issue`、`BrainCase.Factory.IssueChecklist.Event`、`BrainCase.Factory.ChecklistFill.PullRequest`、`BrainCase.Factory.ChecklistFill.Issue`)。JSON を読んで構造体にするのは、各機能の入口の `parse/1` で、判断の関数は構造体を受け取る。照らしたときの一覧になかった `IssueChecklist` (イベントの JSON を判断のモジュールの中で読んでいた) も、同じ形に直した
 
 ## 見直す条件
 

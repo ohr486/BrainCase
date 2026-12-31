@@ -25,7 +25,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
   alias BrainCase.Factory.IssueCheck
   alias BrainCase.Factory.IssueCheck.Comment
   alias BrainCase.Factory.IssueCheck.Event
-  alias BrainCase.Factory.IssueCheck.Template
+  alias BrainCase.Factory.IssueCheck.TemplateDir
   alias BrainCase.Factory.IssueEventTask
 
   # yaml_elixir (yamerl) のアプリケーションを動かしてから読む
@@ -45,7 +45,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
     templates =
       opts
       |> Keyword.get(:templates, @default_templates)
-      |> Template.load_dir()
+      |> TemplateDir.load()
       |> IssueEventTask.ok!()
 
     result = issue |> IssueCheck.check(templates) |> to_output()

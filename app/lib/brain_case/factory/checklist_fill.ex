@@ -25,6 +25,8 @@ defmodule BrainCase.Factory.ChecklistFill do
   工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
+  alias BrainCase.Factory.ChecklistFill.Issue
+  alias BrainCase.Factory.ChecklistFill.PullRequest
   alias BrainCase.Factory.CodeFence
   alias BrainCase.Factory.IssueChecklist
 
@@ -62,23 +64,17 @@ defmodule BrainCase.Factory.ChecklistFill do
   def marker, do: @marker
 
   @doc """
-  PR のイベント (pull_request の closed) と Issue (REST API の形) の JSON を読み、
   PR がマージされていれば、Issue のチェックボックスを埋める。
+
+  PR のイベントと Issue は、境界 (`BrainCase.Factory.ChecklistFill.PullRequest.parse/1` と
+  `BrainCase.Factory.ChecklistFill.Issue.parse/1`) で構造体にしてから渡す
+  (ソフトウェアアーキテクチャの ADR の決まり7。#103)。
   """
-  @spec run(String.t(), String.t()) ::
-          {:ok, {:filled, result()} | {:skipped, String.t()}} | {:error, String.t()}
-  def run(event_json, issue_json) do
-    with {:ok, event} <- decode(event_json, "PR のイベント"),
-         {:ok, pull} <- fetch_pull_request(event),
-         {:ok, number} <- fetch_number(pull),
-         {:ok, pr_body} <- fetch_body(pull, "pull_request.body"),
-         {:ok, issue} <- decode(issue_json, "Issue"),
-         {:ok, issue_body} <- fetch_body(issue, "issue.body") do
-      if pull["merged"] == true,
-        do: {:ok, {:filled, fill(issue_body, pr_body, number)}},
-        else: {:ok, {:skipped, "マージされていない PR"}}
-    end
-  end
+  @spec run(PullRequest.t(), Issue.t()) :: {:filled, result()} | {:skipped, String.t()}
+  def run(%PullRequest{merged: true, number: number, body: pr_body}, %Issue{body: issue_body}),
+    do: {:filled, fill(issue_body, pr_body, number)}
+
+  def run(%PullRequest{merged: false}, %Issue{}), do: {:skipped, "マージされていない PR"}
 
   @doc "PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める"
   @spec fill(String.t() | nil, String.t() | nil, pos_integer()) :: result()
@@ -247,25 +243,4 @@ defmodule BrainCase.Factory.ChecklistFill do
   defp remaining(body) do
     body |> IssueChecklist.unchecked() |> Enum.map(&elem(&1, 1)) |> Enum.sum()
   end
-
-  defp decode(json, name) do
-    case JSON.decode(json) do
-      {:ok, value} when is_map(value) -> {:ok, value}
-      {:ok, _other} -> {:error, "#{name}が JSON のオブジェクトではない"}
-      {:error, reason} -> {:error, "#{name}が JSON として読めない (#{inspect(reason)})"}
-    end
-  end
-
-  defp fetch_pull_request(%{"pull_request" => pull}) when is_map(pull), do: {:ok, pull}
-
-  defp fetch_pull_request(_event),
-    do: {:error, "イベントに pull_request がない (pull_request のイベントではない)"}
-
-  defp fetch_number(%{"number" => number}) when is_integer(number) and number > 0,
-    do: {:ok, number}
-
-  defp fetch_number(_pull), do: {:error, "pull_request.number が正の整数ではない"}
-
-  defp fetch_body(%{"body" => body}, _name) when is_binary(body) or is_nil(body), do: {:ok, body}
-  defp fetch_body(_map, name), do: {:error, "#{name} が文字列でも null でもない"}
 end

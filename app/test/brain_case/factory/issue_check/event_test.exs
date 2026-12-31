@@ -2,6 +2,7 @@ defmodule BrainCase.Factory.IssueCheck.EventTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.IssueCheck.Event
+  alias BrainCase.Factory.IssueCheck.Issue
 
   defp event_json(issue), do: JSON.encode!(%{"action" => "opened", "issue" => issue})
 
@@ -14,7 +15,7 @@ defmodule BrainCase.Factory.IssueCheck.EventTest do
         "created_at" => "2026-12-29T01:02:03Z"
       })
 
-    assert {:ok, issue} = Event.parse(json)
+    assert {:ok, %Issue{} = issue} = Event.parse(json)
     assert issue.body == "### 目的\n\nx"
     assert issue.labels == ["type:task", "factory:ready"]
     assert issue.created_at == ~U[2026-12-29 01:02:03Z]
@@ -23,7 +24,7 @@ defmodule BrainCase.Factory.IssueCheck.EventTest do
   test "本文が null の Issue も読める" do
     json = event_json(%{"body" => nil, "labels" => [], "created_at" => "2026-12-29T01:02:03Z"})
 
-    assert {:ok, %{body: nil, labels: []}} = Event.parse(json)
+    assert {:ok, %Issue{body: nil, labels: []}} = Event.parse(json)
   end
 
   test "JSON として読めなければ、エラーにする" do

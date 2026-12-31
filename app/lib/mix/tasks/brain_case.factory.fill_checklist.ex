@@ -21,6 +21,8 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
   use Mix.Task
 
   alias BrainCase.Factory.ChecklistFill
+  alias BrainCase.Factory.ChecklistFill.Issue
+  alias BrainCase.Factory.ChecklistFill.PullRequest
   alias BrainCase.Factory.IssueEventTask
 
   @switches [event: :string, issue: :string, output: :string, output_body: :string]
@@ -32,13 +34,12 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
   def run(args) do
     opts = IssueEventTask.parse_args!(args, @switches, @usage, @required)
 
-    result =
-      ChecklistFill.run(
-        IssueEventTask.read_event!(opts[:event]),
-        IssueEventTask.read_event!(opts[:issue])
-      )
-      |> IssueEventTask.ok!()
-      |> to_output(opts[:output_body])
+    pull_request =
+      opts[:event] |> IssueEventTask.read_event!() |> PullRequest.parse() |> IssueEventTask.ok!()
+
+    issue = opts[:issue] |> IssueEventTask.read_event!() |> Issue.parse() |> IssueEventTask.ok!()
+
+    result = pull_request |> ChecklistFill.run(issue) |> to_output(opts[:output_body])
 
     IssueEventTask.write_result!(opts[:output], result, "fill checklist")
   end

@@ -2,6 +2,8 @@ defmodule BrainCase.Factory.ChecklistFillTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.ChecklistFill
+  alias BrainCase.Factory.ChecklistFill.Issue
+  alias BrainCase.Factory.ChecklistFill.PullRequest
 
   @issue """
   ### 終わりの条件
@@ -212,52 +214,22 @@ defmodule BrainCase.Factory.ChecklistFillTest do
   end
 
   describe "run/2" do
-    defp event(pull_request),
-      do: JSON.encode!(%{"action" => "closed", "pull_request" => pull_request})
-
-    defp issue(body), do: JSON.encode!(%{"number" => 54, "body" => body})
+    defp pull_request(merged),
+      do: %PullRequest{number: 70, merged: merged, body: "- [x] 一つ目の条件"}
 
     test "マージされた PR の本文で、Issue のチェックボックスを埋める" do
-      json = event(%{"number" => 70, "merged" => true, "body" => "- [x] 一つ目の条件"})
+      assert {:filled, result} =
+               ChecklistFill.run(pull_request(true), %Issue{body: "- [ ] 一つ目の条件"})
 
-      assert {:ok, {:filled, result}} = ChecklistFill.run(json, issue("- [ ] 一つ目の条件"))
       assert result.body == "- [x] 一つ目の条件"
       assert result.pr == 70
     end
 
     test "マージされずに閉じた PR では埋めない" do
-      json = event(%{"number" => 70, "merged" => false, "body" => "- [x] 一つ目の条件"})
+      assert {:skipped, reason} =
+               ChecklistFill.run(pull_request(false), %Issue{body: "- [ ] 一つ目の条件"})
 
-      assert {:ok, {:skipped, reason}} = ChecklistFill.run(json, issue("- [ ] 一つ目の条件"))
       assert reason =~ "マージされていない"
-    end
-
-    test "PR のイベントが読めなければ、エラーにする" do
-      assert {:error, message} = ChecklistFill.run("{", issue(""))
-      assert message =~ "JSON"
-      assert {:error, message} = ChecklistFill.run("[]", issue(""))
-      assert message =~ "オブジェクト"
-      assert {:error, message} = ChecklistFill.run(JSON.encode!(%{}), issue(""))
-      assert message =~ "pull_request"
-    end
-
-    test "PR の番号か本文の形が違えば、エラーにする" do
-      bad_number = event(%{"number" => "70", "merged" => true, "body" => ""})
-      bad_body = event(%{"number" => 70, "merged" => true, "body" => 1})
-
-      assert {:error, message} = ChecklistFill.run(bad_number, issue(""))
-      assert message =~ "number"
-      assert {:error, message} = ChecklistFill.run(bad_body, issue(""))
-      assert message =~ "body"
-    end
-
-    test "Issue が読めないか、本文の形が違えば、エラーにする" do
-      json = event(%{"number" => 70, "merged" => true, "body" => nil})
-
-      assert {:error, message} = ChecklistFill.run(json, "{")
-      assert message =~ "JSON"
-      assert {:error, message} = ChecklistFill.run(json, JSON.encode!(%{"body" => 1}))
-      assert message =~ "body"
     end
   end
 

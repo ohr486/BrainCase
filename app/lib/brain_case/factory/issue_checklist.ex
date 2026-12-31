@@ -14,6 +14,7 @@ defmodule BrainCase.Factory.IssueChecklist do
   """
 
   alias BrainCase.Factory.CodeFence
+  alias BrainCase.Factory.IssueChecklist.Event
 
   @marker "<!-- braincase:issue-checklist-check -->"
   @label "needs:checklist"
@@ -33,15 +34,15 @@ defmodule BrainCase.Factory.IssueChecklist do
   @spec marker() :: String.t()
   def marker, do: @marker
 
-  @doc "issues のイベントの JSON を読み、完了で閉じた Issue のチェックボックスを確かめる"
-  @spec check(String.t()) :: {:ok, result()} | {:error, String.t()}
-  def check(json) do
-    with {:ok, event} <- decode(json),
-         {:ok, issue} <- fetch_issue(event),
-         {:ok, body} <- fetch_body(issue) do
-      {:ok, judge(event["action"], issue["state_reason"], body)}
-    end
-  end
+  @doc """
+  完了で閉じた Issue のチェックボックスを確かめる。
+
+  イベントは、境界 (`BrainCase.Factory.IssueChecklist.Event.parse/1`) で構造体にしてから渡す
+  (ソフトウェアアーキテクチャの ADR の決まり7。#103)。
+  """
+  @spec check(Event.t()) :: result()
+  def check(%Event{action: action, state_reason: state_reason, body: body}),
+    do: judge(action, state_reason, body)
 
   @doc "見出しごとに、埋めていないチェックボックスの数を返す (本文の順)。コードブロックの中は数えない"
   @spec unchecked(String.t() | nil) :: [section()]
@@ -125,18 +126,4 @@ defmodule BrainCase.Factory.IssueChecklist do
       true -> state
     end
   end
-
-  defp decode(json) do
-    case JSON.decode(json) do
-      {:ok, event} when is_map(event) -> {:ok, event}
-      {:ok, _other} -> {:error, "イベントが JSON のオブジェクトではない"}
-      {:error, reason} -> {:error, "イベントが JSON として読めない (#{inspect(reason)})"}
-    end
-  end
-
-  defp fetch_issue(%{"issue" => issue}) when is_map(issue), do: {:ok, issue}
-  defp fetch_issue(_event), do: {:error, "イベントに issue がない (issues のイベントではない)"}
-
-  defp fetch_body(%{"body" => body}) when is_binary(body) or is_nil(body), do: {:ok, body}
-  defp fetch_body(_issue), do: {:error, "issue.body が文字列でも null でもない"}
 end
