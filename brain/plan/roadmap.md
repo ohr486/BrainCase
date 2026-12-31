@@ -40,7 +40,7 @@ BrainCase 自身の計画を、マイルストーンの粒度で書く。何が�
 
 ## 今はやらない領域
 
-将来も扱わないもの (non-goal) は [non-goals.md](../policy/non-goals.md) にある。ここに書くのは、見直す前提で今はやらない領域である。
+将来も扱わないもの (non-goal) は [non-goals.md](../policy/non-goals.md) にある。ここに書くのは、見直す前提で今はやらない領域である。番号 (N1b など) は、[non-goals の聞き取りの記録](../policy/draft/non-goals-interview.md) で候補に振ったもので、non-goals.md の番号 (N1a、N2、N4) と同じ並びである。
 
 | 領域 | 見直す条件 |
 |---|---|

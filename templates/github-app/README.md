@@ -4,7 +4,7 @@
 
 専用の App にする理由と、持たせる権限は、BrainCase の [実行基盤の ADR](../../brain/adr/2026-12-28-execution-platform.md) と [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) で決めた。
 
-- 権限を自分で絞れる。ワークフローの書き込み (`workflows`) を持たせないので、エージェントは `.github/workflows` を変えられない (A-2)
+- 権限を自分で絞れる。ワークフローの書き込み (`workflows`) を持たせないので、エージェントは `.github/workflows` を変えられない (constraints.md の A-2: CI/CD の設定の変更は人がレビューする)
 - App のトークンで作ったコミットや PR では、CI (品質ゲート) が動く (既定の `GITHUB_TOKEN` では動かない)
 - ワークフローは、ジョブごとに App のトークン (インストールのトークン。1時間で切れ、そのリポジトリだけに効く) を作って、エージェントに渡す
 
@@ -35,7 +35,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 | Repository permissions: Issues | Read and write | Issue を読み、コメントする |
 | Repository permissions: Pull requests | Read and write | PR を作り、コメントする |
 | Repository permissions: Metadata | Read-only | 必須 (自動で付く) |
-| ほかの Repository permissions (Workflows、Actions、Administration など) | No access | Workflows を持たせると `.github/workflows` を変えられる (A-2)。Administration を持たせると ruleset を変えられる |
+| ほかの Repository permissions (Workflows、Actions、Administration など) | No access | Workflows を持たせると `.github/workflows` を変えられる (constraints.md の A-2)。Administration を持たせると ruleset を変えられる |
 | Organization permissions、Account permissions | No access | — |
 | Subscribe to events | なし | Webhook を使わない |
 | Where can this GitHub App be installed? | Only on this account | ほかのアカウントに入れさせない |
