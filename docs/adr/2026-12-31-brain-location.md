@@ -111,13 +111,15 @@ Step 4 の実行の記録と、BrainCase 自身の利用状況は、公開リポ
 
 ## 結果
 
-- BrainCase の今の文書を `brain/` に移す作業を、別の Issue にする。移すのは、ADR (`docs/adr/` → `brain/adr/`)、計画 (`docs/plan/` → `brain/plan/`)、BrainCase 自身の policy (mvv、persona、positioning、non-goals → `brain/policy/`)、その経緯 (`docs/policy/draft/` → `brain/policy/draft/`)、CLAUDE.md の「BrainCase 自身に足す線」の中身 (→ `brain/policy/`) である。policy の文書を動かすので、人が承認する (A-3)。リンクと、工場への指示 (`.github/factory/prompts/`)、守りの Action、ワークフローの中の道しるべも一緒に直す
+- BrainCase の今の文書を `brain/` に移す作業を、別の Issue にする。移すのは、ADR (`docs/adr/` → `brain/adr/`)、計画 (`docs/plan/` → `brain/plan/`)、BrainCase 自身の policy (mvv、persona、positioning、non-goals → `brain/policy/`)、その経緯 (`docs/policy/draft/` → `brain/policy/draft/`)、CLAUDE.md の「BrainCase 自身に足す線」の中身 (→ `brain/policy/`) である。CLAUDE.md の「仕様 (spec)」の節 (要件とユーザーストーリーを `docs/spec/` に置くとしている) も、`brain/spec/` に置くと書き換える。policy の文書を動かすので、人が承認する (A-3)。リンクと、工場への指示 (`.github/factory/prompts/`)、守りの Action、ワークフローの中の道しるべも一緒に直す
 - 移すまでは、今の場所のままにする。この ADR も、移す作業で `brain/adr/` に移す
+- `brain/` の構成 (どこに何を置くか) は脳の構造で、ケースである。この ADR は BrainCase の脳の側 (`brain/adr/`) に移るので、構成の説明の正本は、移す作業でケースの側 (例: `templates/brain/README.md`) に置く。この ADR は、決めた理由を残す
 - 用語集の「ケース」と「脳」を、この分け方に直した (この ADR の PR)。mvv.md の「ケースと脳」の言い方は、移す作業の Issue で人に確かめて直す (policy の変更は人だけ)
 - 記録のブランチと、それを守る ruleset は、Step 4 の記録を作るときに作る。ruleset は `templates/rulesets/` に JSON で置き、人が入れる
-- ruleset の飛ばせる人に、`GITHUB_TOKEN` が使う GitHub Actions の App を入れられるかは、GitHub の文書に書かれていない。作るときに試して確かめる。入れられなければ、記録だけを書く別の GitHub App を作るか、記録を公開の GitHub の出来事から作り直して食い違いを見つける仕組みにする (L-4)
+- ruleset の飛ばせる人に、`GITHUB_TOKEN` が使う GitHub Actions の App を入れられるかは、GitHub の文書に書かれていない。作るときに試して確かめる。入れられなければ、記録だけを書く別の GitHub App を作るか、記録を公開の GitHub の出来事から作り直して食い違いを見つける仕組みにする (L-4)。作り直すときの照らし合わせは、Actions のログが消える前 (90 日以内) にする。コストなど、ログにしかない値があるため
 - 記録のブランチは develop と main の ruleset の外にあるので、必須のチェックと人の承認は効かない。記録のブランチには、記録のワークフローが作るデータのほかを置かない
 - 各チームに `brain/` の形を配るケースの型 (テンプレートのリポジトリなど) は、M3 で作る
+- roadmap.md の M2 の「BrainCase 自身の利用状況の取り込み」は、起票、実装、レビュー、介入、コストなどを挙げているが、この決定では GitHub の出来事の分だけになり、手元のエージェントの回数やコストは入らない。この範囲で足りるかは、M2 を終えるかを判断するときに人が確かめる (roadmap の中身を変えるのは人)
 
 ## 見直す条件
 
