@@ -41,7 +41,7 @@
   },
   {
     "name": "factory:done",
-    "color": "BFDADC",
+    "color": "C2E0C6",
     "description": "工場の PR がマージされた Issue。工場のワークフローが付ける"
   },
   {
@@ -56,12 +56,12 @@
   },
   {
     "name": "worker:local-agent",
-    "color": "6E7781",
+    "color": "57606A",
     "description": "作業者: 手元のエージェント (工場が編集できない場所を変えるなど)"
   },
   {
     "name": "worker:human",
-    "color": "D0D7DE",
+    "color": "8C959F",
     "description": "作業者: 人 (人の判断、聞き取り、進捗の管理など)"
   }
 ]
