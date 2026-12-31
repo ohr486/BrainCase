@@ -19,6 +19,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckChecklist do
   use Mix.Task
 
   alias BrainCase.Factory.IssueChecklist
+  alias BrainCase.Factory.IssueChecklist.Event
   alias BrainCase.Factory.IssueEventTask
 
   @switches [event: :string, output: :string]
@@ -31,8 +32,9 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckChecklist do
     result =
       opts[:event]
       |> IssueEventTask.read_event!()
-      |> IssueChecklist.check()
+      |> Event.parse()
       |> IssueEventTask.ok!()
+      |> IssueChecklist.check()
       |> to_output()
 
     IssueEventTask.write_result!(opts[:output], result, "issue checklist")

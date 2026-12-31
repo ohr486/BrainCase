@@ -2,18 +2,20 @@ defmodule BrainCase.Factory.IssueCheckTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.IssueCheck
+  alias BrainCase.Factory.IssueCheck.Issue
   alias BrainCase.Factory.IssueCheck.Template
+  alias BrainCase.Factory.IssueCheck.TemplateDir
   alias BrainCase.Factory.Test.IssueTemplates
 
   @after_cutoff ~U[2026-12-29 00:00:00Z]
 
   setup_all do
-    {:ok, templates} = Template.load_dir(IssueTemplates.dir())
+    {:ok, templates} = TemplateDir.load(IssueTemplates.dir())
     %{templates: templates}
   end
 
   defp issue(body, labels \\ ["type:task"], created_at \\ @after_cutoff) do
-    %{body: body, labels: labels, created_at: created_at}
+    %Issue{body: body, labels: labels, created_at: created_at}
   end
 
   # 作業のテンプレートの本文を作る。overrides で欄の中身を変え、nil にするとその欄 (見出しごと) を消す

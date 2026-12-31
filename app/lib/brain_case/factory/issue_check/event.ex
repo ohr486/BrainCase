@@ -9,17 +9,17 @@ defmodule BrainCase.Factory.IssueCheck.Event do
   工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
-  alias BrainCase.Factory.IssueCheck
+  alias BrainCase.Factory.IssueCheck.Issue
 
-  @doc "イベントの JSON を読み、Issue を返す"
-  @spec parse(String.t()) :: {:ok, IssueCheck.issue()} | {:error, String.t()}
+  @doc "イベントの JSON を読み、Issue (構造体) を返す。ここが外のデータを構造体にする境界 (ADR の決まり7)"
+  @spec parse(String.t()) :: {:ok, Issue.t()} | {:error, String.t()}
   def parse(json) do
     with {:ok, event} <- decode(json),
          {:ok, issue} <- fetch_issue(event),
          {:ok, body} <- fetch_body(issue),
          {:ok, labels} <- fetch_labels(issue),
          {:ok, created_at} <- fetch_created_at(issue) do
-      {:ok, %{body: body, labels: labels, created_at: created_at}}
+      {:ok, %Issue{body: body, labels: labels, created_at: created_at}}
     end
   end
 

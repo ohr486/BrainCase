@@ -2,7 +2,6 @@ defmodule BrainCase.Factory.IssueCheck.TemplateTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.IssueCheck.Template
-  alias BrainCase.Factory.Test.IssueTemplates
 
   describe "from_map/2" do
     test "必須の欄の見出しだけを、フォームの順に取り出す" do
@@ -37,6 +36,18 @@ defmodule BrainCase.Factory.IssueCheck.TemplateTest do
       assert template.headings == ["目的", "関係する文書", "高リスクに当たるか", "版"]
     end
 
+    test "種類 (type) のない欄は、見出しとして扱わない" do
+      yaml = %{
+        "labels" => ["type:task"],
+        "body" => [
+          %{"attributes" => %{"label" => "種類のない欄"}},
+          %{"type" => "textarea", "attributes" => %{"label" => "目的"}}
+        ]
+      }
+
+      assert {:ok, %Template{headings: ["目的"], required: []}} = Template.from_map(yaml, "x.yml")
+    end
+
     test "labels か body がないテンプレートは、エラーにする" do
       assert {:error, message} = Template.from_map(%{"name" => "x"}, "x.yml")
       assert message =~ "x.yml"
@@ -55,40 +66,6 @@ defmodule BrainCase.Factory.IssueCheck.TemplateTest do
 
       assert {:error, message} = Template.from_map(yaml, "x.yml")
       assert message =~ "x.yml"
-    end
-  end
-
-  describe "load_dir/1" do
-    test "リポジトリの Issue テンプレート (.github/ISSUE_TEMPLATE) を、config.yml を除いてすべて読む" do
-      assert {:ok, templates} = Template.load_dir(IssueTemplates.dir())
-
-      assert templates |> Enum.map(& &1.file) |> Enum.sort() ==
-               ["bug.yml", "feature.yml", "hypothesis.yml", "task.yml"]
-
-      task = Enum.find(templates, &(&1.file == "task.yml"))
-      assert task.labels == ["type:task"]
-      assert task.required == ["目的", "終わりの条件", "完了の定義", "高リスクに当たるか"]
-    end
-
-    test "ないディレクトリは、エラーにする" do
-      assert {:error, message} = Template.load_dir("/nonexistent/issue-templates")
-      assert message =~ "/nonexistent/issue-templates"
-    end
-
-    @tag :tmp_dir
-    test "YAML として読めないファイルは、エラーにする", %{tmp_dir: dir} do
-      File.write!(Path.join(dir, "broken.yml"), "labels: [type:task\n")
-
-      assert {:error, message} = Template.load_dir(dir)
-      assert message =~ "broken.yml"
-    end
-
-    @tag :tmp_dir
-    test "テンプレートが1つもないディレクトリは、エラーにする", %{tmp_dir: dir} do
-      File.write!(Path.join(dir, "config.yml"), "blank_issues_enabled: false\n")
-
-      assert {:error, message} = Template.load_dir(dir)
-      assert message =~ dir
     end
   end
 end

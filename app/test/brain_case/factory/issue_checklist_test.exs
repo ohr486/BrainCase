@@ -2,11 +2,10 @@ defmodule BrainCase.Factory.IssueChecklistTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.IssueChecklist
-
-  defp event_json(action, issue), do: JSON.encode!(%{"action" => action, "issue" => issue})
+  alias BrainCase.Factory.IssueChecklist.Event
 
   defp closed(body, state_reason \\ "completed"),
-    do: event_json("closed", %{"number" => 39, "body" => body, "state_reason" => state_reason})
+    do: %Event{action: "closed", state_reason: state_reason, body: body}
 
   describe "unchecked/1" do
     test "見出しごとに、埋めていないチェックボックスの数を返す" do
@@ -55,46 +54,24 @@ defmodule BrainCase.Factory.IssueChecklistTest do
   describe "check/1" do
     test "完了で閉じた Issue に、埋めていないチェックボックスがあれば incomplete を返す" do
       assert IssueChecklist.check(closed("- [x] a\n- [ ] b\n- [ ] c")) ==
-               {:ok, {:incomplete, [{nil, 2}]}}
+               {:incomplete, [{nil, 2}]}
     end
 
     test "完了で閉じた Issue のチェックボックスがすべて埋まっていれば complete を返す" do
-      assert IssueChecklist.check(closed("- [x] a\n- [x] b")) == {:ok, :complete}
+      assert IssueChecklist.check(closed("- [x] a\n- [x] b")) == :complete
     end
 
     test "完了ではない理由 (見送り、重複) で閉じた Issue は見ない" do
-      assert {:ok, {:skipped, reason}} = IssueChecklist.check(closed("- [ ] a", "not_planned"))
+      assert {:skipped, reason} = IssueChecklist.check(closed("- [ ] a", "not_planned"))
       assert reason =~ "not_planned"
-      assert {:ok, {:skipped, _}} = IssueChecklist.check(closed("- [ ] a", "duplicate"))
+      assert {:skipped, _} = IssueChecklist.check(closed("- [ ] a", "duplicate"))
     end
 
     test "閉じたとき以外のイベントは見ない" do
-      json = event_json("edited", %{"body" => "- [ ] a", "state_reason" => nil})
+      event = %Event{action: "edited", state_reason: nil, body: "- [ ] a"}
 
-      assert {:ok, {:skipped, reason}} = IssueChecklist.check(json)
+      assert {:skipped, reason} = IssueChecklist.check(event)
       assert reason =~ "edited"
-    end
-
-    test "JSON として読めなければ、エラーにする" do
-      assert {:error, message} = IssueChecklist.check("{")
-      assert message =~ "JSON"
-    end
-
-    test "JSON のオブジェクトでなければ、エラーにする" do
-      assert {:error, message} = IssueChecklist.check("[]")
-      assert message =~ "オブジェクト"
-    end
-
-    test "issue がないイベントは、エラーにする" do
-      assert {:error, message} = IssueChecklist.check(JSON.encode!(%{"action" => "closed"}))
-      assert message =~ "issue"
-    end
-
-    test "本文が文字列でも null でもなければ、エラーにする" do
-      json = event_json("closed", %{"body" => 1, "state_reason" => "completed"})
-
-      assert {:error, message} = IssueChecklist.check(json)
-      assert message =~ "body"
     end
   end
 

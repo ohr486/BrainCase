@@ -13,17 +13,12 @@ defmodule BrainCase.Factory.IssueCheck do
   工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
+  alias BrainCase.Factory.IssueCheck.Issue
   alias BrainCase.Factory.IssueCheck.Template
 
   # Issue テンプレートを入れた #16 がマージされた時刻。これより前に作った Issue (#2、#7) は、
   # テンプレートがなかったので見ない (人が決めた)
   @checked_since ~U[2026-12-27 17:14:37Z]
-
-  @type issue :: %{
-          body: String.t() | nil,
-          labels: [String.t()],
-          created_at: DateTime.t()
-        }
 
   @type problem ::
           {:no_template_label, [String.t()]}
@@ -43,8 +38,8 @@ defmodule BrainCase.Factory.IssueCheck do
   - `{:complete, テンプレート}`: 必須の欄がすべて埋まっている
   - `{:incomplete, テンプレート, 欠け}`: 欠けがある。どのテンプレートか分からないときは nil
   """
-  @spec check(issue(), [Template.t()]) :: result()
-  def check(%{created_at: created_at} = issue, templates) do
+  @spec check(Issue.t(), [Template.t()]) :: result()
+  def check(%Issue{created_at: created_at} = issue, templates) do
     if DateTime.before?(created_at, @checked_since) do
       {:skipped,
        "Issue テンプレートを入れた #16 (#{DateTime.to_iso8601(@checked_since)}) より前に作られた Issue は見ない"}
