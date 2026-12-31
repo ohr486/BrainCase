@@ -52,6 +52,8 @@ stateDiagram-v2
     [*] --> 待ち: Issue を作る
     待ち --> 実装中: 人が factory:ready を付ける (担い手が工場の Issue)
     待ち --> 待ち: 担い手が工場でない Issue に、人が factory:ready を付けた (外してコメントする)
+    止まった --> 止まった: 担い手が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
+    終わった --> 終わった: 担い手が工場でない Issue に、人が factory:ready を付け直した (外してコメントする)
     実装中 --> レビュー中: PR ができた (factory:review)
     実装中 --> 止まった: 上限、失敗、PR ができない (factory:stopped)
     止まった --> 実装中: 人が factory:ready を付け直す

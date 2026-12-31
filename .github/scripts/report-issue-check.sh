@@ -63,8 +63,6 @@ apply_worker_label() {
   echo "担い手: ${worker}"
 }
 
-apply_worker_label
-
 case "${status}" in
   incomplete)
     write_comment
@@ -88,3 +86,7 @@ case "${status}" in
     exit 1
     ;;
 esac
+
+# 担い手のラベルは、欠けの知らせの後に付け替える (担い手のラベルがリポジトリになくて付け替えに失敗しても、
+# 欠けの知らせは先に出ているようにする。失敗は実行の失敗として残る)
+apply_worker_label
