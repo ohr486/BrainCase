@@ -115,11 +115,61 @@ defmodule BrainCase.Factory.RecordTest do
     assert {:error, _message} = Record.new_lines(:agent_runs, [run_record()], "[1]")
   end
 
+  defp activity_record(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "schema" => 1,
+        "event_id" => "comment_created:1",
+        "event" => "comment_created",
+        "kind" => "issue",
+        "number" => 12,
+        "actor_role" => "human",
+        "work_issue" => 12,
+        "worker" => "local-agent",
+        "label" => nil,
+        "review_state" => nil,
+        "occurred_at" => "2027-01-31T23:59:59Z"
+      },
+      overrides
+    )
+  end
+
+  test "利用状況は、occurred_at の UTC の月の activity/events のファイルに分け、event_id が同じ行は書かない" do
+    january = activity_record()
+
+    february =
+      activity_record(%{
+        "event_id" => "comment_created:2",
+        "occurred_at" => "2027-02-01T00:00:00Z"
+      })
+
+    assert Record.group(:activity_events, [february, january]) ==
+             {:ok,
+              [
+                {"activity/events/2027-01.jsonl", [january]},
+                {"activity/events/2027-02.jsonl", [february]}
+              ]}
+
+    existing = Record.encode(:activity_events, january) <> "\n"
+
+    # 同じ event_id は、ほかの項目 (取り込むときに読む worker など) が違っても書かない
+    again = activity_record(%{"worker" => "human"})
+
+    assert Record.new_lines(:activity_events, [again, february, february], existing) ==
+             {:ok, [Record.encode(:activity_events, february)]}
+
+    assert String.starts_with?(
+             Record.encode(:activity_events, january),
+             ~s({"schema":1,"event_id":"comment_created:1","event":"comment_created",)
+           )
+  end
+
   test "記録の種類の名前を読む" do
     assert Record.parse_kind("agent_runs") == {:ok, :agent_runs}
     assert Record.parse_kind("pull_requests") == {:ok, :pull_requests}
+    assert Record.parse_kind("activity_events") == {:ok, :activity_events}
     assert {:error, message} = Record.parse_kind("other")
-    assert message =~ "agent_runs でも pull_requests でもない"
+    assert message =~ "agent_runs、pull_requests、activity_events のどれでもない"
   end
 
   test "工場の App のログイン名と、記録の形の版" do

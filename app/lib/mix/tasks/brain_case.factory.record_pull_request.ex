@@ -52,7 +52,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequest do
 
     pull = read!(opts[:pull], &GitHub.PullRequest.parse/1)
 
-    activity = %{
+    related = %{
       label_events: read!(opts[:issue_events], &GitHub.LabelEvent.parse_list/1),
       comments: read!(opts[:comments], &GitHub.Comment.parse_list/1),
       commits: read!(opts[:commits], &GitHub.Commit.parse_list/1),
@@ -61,7 +61,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequest do
     }
 
     result =
-      case PullRequest.build(pull, activity) do
+      case PullRequest.build(pull, related) do
         {:ok, record} -> %{"status" => "ok", "records" => [record]}
         {:skipped, reason} -> %{"status" => "skipped", "reason" => reason, "records" => []}
       end

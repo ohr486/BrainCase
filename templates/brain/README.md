@@ -106,24 +106,26 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 
 - 取り込むのは、GitHub の出来事のうち、Issue (作った、閉じた、開き直した)、PR (作った、マージした、閉じた、開き直した)、レビューとコメント、ラベルの付け外しだけにする。工場の実行は、工場の実行の記録を使う
 - 自由記述 (タイトル、本文、コメントの本文) とアカウント名は取り込まない。番号、種類、ラベル、時刻、役目だけにする。取り込む時点で個人情報が入らないので、マスクの部品が要らない (constraints.md の A-6)
-- 1日に1回、前の日 (UTC) の出来事をまとめて取り込む。過去の分は、期間を決めて手で取り込む。どちらも、同じ出来事 (`event_id`) がもう書いてあれば書かない (動かし直しても重ならない)
+- 1日に1回、前の数日分 (UTC の日) の出来事をまとめて取り込む (BrainCase では3日分。取り込みが落ちた日を、次の実行で埋めるため)。それより長く落ちたときと、過去の分は、期間を決めて手で取り込む。どちらも、同じ出来事 (`event_id`) がもう書いてあれば書かない (重ねて取り込んでも、動かし直しても重ならない)
 - 出来事ごとに1行書く。形式、書き足すだけにすること、時刻、記録の形の版 (`schema`) は、工場の実行の記録と同じにする
-- 月ごとのファイルに置く (`brain/data/usage/events/2027-01.jsonl`)。月は、出来事が起きた時刻 (`occurred_at`) の UTC の月にする
+- 月ごとのファイルに置く (`brain/data/activity/events/2027-01.jsonl`)。月は、出来事が起きた時刻 (`occurred_at`) の UTC の月にする
 - 後から消された出来事 (消したコメントなど) は、取り込む前に消えていれば入らない
 
 | 項目 | 中身 |
 |---|---|
 | `schema` | 記録の形の版 (今は `1`) |
 | `event_id` | 出来事を見分ける値。作った出来事 (`issue_opened`、`pr_opened`) は `<event>:<番号>`、ほかは `<event>:<GitHub の API の id>` (例: `comment_created:123456`)。同じ値を2回書かない |
-| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、最初の行が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) のもの。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
+| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、本文が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) で始まるもの (工場のワークフローがレビューを数えるときと同じ見分け方)。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
 | `kind` | 出来事が起きた場所。`issue` か `pull_request` |
 | `number` | Issue か PR の番号 (GitHub の API の `number`) |
-| `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など) |
-| `work_issue` | 出来事が属する作業の Issue の番号。Issue の出来事はその Issue。PR の出来事は、PR がつながる Issue (工場の PR はブランチの名前、ほかの PR は本文の `Issue: #<番号>` の行から読む。本文は番号を読むだけで、書かない)。分からなければ `null` |
-| `worker` | 作業の Issue の作業者 (`factory`、`local-agent`、`human`)。取り込むときに、作業の Issue の作業者のラベル (`worker:*`) から読む。ラベルがないか、作業の Issue が分からなければ `null`。人と手元のエージェントは、この項目で作業ごとに分ける |
+| `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など)。GitHub の API が動かしたものを返さないときは `null` (消えたアカウントは、GitHub が多くの場合 `ghost` という人のアカウントで返すので `human` になる) |
+| `work_issue` | 出来事が属する作業の Issue の番号。Issue の出来事はその Issue。PR の出来事は、PR がつながる Issue (工場の PR はブランチの名前、ほかの PR は本文の `Issue: #<番号>` の行から読み、その行がなければブランチの名前 (`<type>/<番号>-...`。`<type>` はコミットの種類 (BrainCase では CLAUDE.md の `feat`、`fix` など) だけ) から読む。本文は番号を読むだけで、書かない)。分からなければ `null` |
+| `worker` | 作業の Issue の作業者 (`factory`、`local-agent`、`human`)。取り込むときに、作業の Issue の作業者のラベル (`worker:*`) から読む。ラベルがないか、2つ以上あるか、作業の Issue が分からなければ `null`。人と手元のエージェントは、この項目で作業ごとに分ける |
 | `label` | ラベルの出来事 (`label_added`、`label_removed`) のときだけ、ラベルの名前。工場と Issue の仕組みのラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) のときだけ名前を書き、ほかは `other`。ほかの出来事では `null` |
-| `review_state` | `review_submitted` のときだけ、レビューの種類 (`approved`、`changes_requested`、`commented`、`dismissed`)。ほかの出来事では `null` |
+| `review_state` | `review_submitted` のときだけ、レビューの種類 (`approved`、`changes_requested`、`commented`、`dismissed`)。取り込むときの状態で、後で取り下げた (`dismissed`) レビューは、元の種類が分からない。下書きのレビューは取り込まない。ほかの出来事では `null` |
 | `occurred_at` | 出来事が起きた時刻 |
+
+公開のリポジトリでは、外の人の fork の PR も、ブランチの名前と本文の行から作業の Issue を読むので、別の Issue の作業を名乗れる。外の人の操作は、もともと `human` として入るので、数の誤差として受け入れる (外からの PR が増えたら見直す)。
 
 `worker` は、出来事が起きたときではなく、取り込むときのラベルである。1日に1回取り込むので、ほとんどの出来事では同じになる。作業者を後から直した Issue では、直す前の出来事も直した後の作業者で書く。
 

@@ -1,0 +1,235 @@
+# 利用状況 (templates/brain/README.md の「利用状況」) を、記録だけのブランチ (brain-data) に書き足す (#176)
+# - 1日に1回 (JST 5:00)、前の3日分 (UTC の日) の GitHub の出来事を取り込む。同じ出来事 (event_id) はもう書いてあれば
+#   書かないので、重ねても増えない。2日続けて落ちても、次の実行で埋まる
+# - それより長く落ちたときと、過去の分は、人が期間を決めて手で動かす (workflow_dispatch。develop から)
+# 何を書くかは Elixir (app/lib/brain_case/factory/activity*。BrainCase.Factory.Activity) が決める。Elixir は GitHub に
+# 通信しないので、この step が GitHub の JSON を集めてファイルで渡す (工場の判断の ADR)
+# 集めるジョブは読むだけの GITHUB_TOKEN で動き、書くジョブだけが記録の App のトークンを使う (環境 brain-data)。
+# 工場の実行の記録 (factory-record.yml) と同じ分け方にする
+# このファイルの変更は人がレビューする (constraints.md の A-2)
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: activity record
+
+on:
+  schedule:
+    # 毎日 JST 5:00 (20:00 UTC)
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 取り込む期間の始めの日 (UTC。例 2026-12-26)。空なら、終わりの日の3日前
+        required: false
+        type: string
+      to:
+        description: 取り込む期間の終わりの日 (UTC。この日は含まない。例 2027-01-02)。空なら、今日 (UTC)
+        required: false
+        type: string
+
+permissions: {}
+
+# キャッシュは読むだけにする (#153。道具の安全の ADR の 2027-01-01 の追記)。schedule と workflow_dispatch は、既定では
+# develop のキャッシュに書けるので、明示して止める (保存は elixir.yml の develop のジョブに任せる)。write と write-only は書かない
+cache-mode: read
+
+jobs:
+  collect:
+    name: collect
+    # 記録のブランチに書く環境 (brain-data) は develop からだけ使えるので、ほかのブランチでは動かさない
+    if: github.ref == 'refs/heads/develop'
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Issue と PR の一覧、Issue の出来事、コメント
+      issues: read
+      # PR の一覧、行へのコメント、レビュー
+      pull-requests: read
+    outputs:
+      count: ${{ steps.records.outputs.count }}
+    env:
+      # 依存のキャッシュを、elixir.yml のジョブと共有する
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      # キャッシュは読むだけにする
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # 期間を決める (始めの日の 0 時から、終わりの日の 0 時の前まで。UTC)。人が入れた値は、式 (${{ }}) で run に
+      # 埋め込まず、環境変数で渡し、形を確かめる
+      - name: Decide the period
+        id: period
+        env:
+          FROM_DATE: ${{ inputs.from }}
+          TO_DATE: ${{ inputs.to }}
+        run: |
+          set -euo pipefail
+          check() {
+            if ! [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! date -u -d "$1" > /dev/null 2>&1; then
+              echo "::error::日付の形が違う (${1})。2027-01-02 の形で入れる"
+              exit 1
+            fi
+          }
+          to_date=${TO_DATE:-$(date -u +%Y-%m-%d)}
+          check "$to_date"
+          from_date=${FROM_DATE:-$(date -u -d "${to_date} -3 days" +%Y-%m-%d)}
+          check "$from_date"
+          echo "from=${from_date}T00:00:00Z" >> "$GITHUB_OUTPUT"
+          echo "to=${to_date}T00:00:00Z" >> "$GITHUB_OUTPUT"
+          echo "取り込む期間: ${from_date}T00:00:00Z から ${to_date}T00:00:00Z の前まで (UTC)"
+
+      # GitHub の出来事を集める。一覧は全部のページを1つの配列にまとめる
+      # - Issue と PR の一覧、PR の一覧、Issue の出来事は全部取る (作業者のラベルと作業の Issue を読むため。Issue の出来事は、
+      #   マージと組の closed を見分けるため。BrainCase.Factory.Activity の「決まり」)
+      # - コメントと行へのコメントは、期間の始めより後に変わったものを取る (since)
+      # - レビューは、期間の始めより後に変わった PR の分を取る (レビューを出すと PR の updated_at が変わる)
+      # 期間の外のものは、Elixir が捨てる
+      - name: Fetch the events
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FROM: ${{ steps.period.outputs.from }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/activity-input"
+          mkdir -p "$input"
+          fetch() {
+            gh api --paginate "repos/${GH_REPO}/$1" --jq '.[]' | jq -s . > "$input/$2"
+          }
+          fetch "issues?state=all&per_page=100" issues.json
+          fetch "pulls?state=all&per_page=100" pull-requests.json
+          fetch "issues/events?per_page=100" issue-events.json
+          fetch "issues/comments?since=${FROM}&per_page=100" comments.json
+          fetch "pulls/comments?since=${FROM}&per_page=100" review-comments.json
+          jq -r --arg from "$FROM" '.[] | select(.updated_at >= $from) | .number' "$input/pull-requests.json" \
+            | while read -r number; do
+                # ループの標準入力 (PR の番号) を読ませない
+                gh api --paginate "repos/${GH_REPO}/pulls/${number}/reviews?per_page=100" --jq '.[]' < /dev/null
+              done | jq -s . > "$input/reviews.json"
+          for f in "$input"/*.json; do
+            echo "$(basename "$f"): $(jq length "$f") 件"
+          done
+
+      # 行を作る (トークンを置かない)。書けなかった出来事は、理由をログに出す
+      # 理由には GitHub の値が入ることがあるので、改行を消し、長さを切ってから出す
+      - name: Build the records
+        id: records
+        working-directory: app
+        env:
+          FROM: ${{ steps.period.outputs.from }}
+          TO: ${{ steps.period.outputs.to }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/activity-input"
+          mix brain_case.factory.record_activity --issues "$input/issues.json" --pull-requests "$input/pull-requests.json" \
+            --issue-events "$input/issue-events.json" --comments "$input/comments.json" \
+            --review-comments "$input/review-comments.json" --reviews "$input/reviews.json" \
+            --from "$FROM" --to "$TO" --output "$RUNNER_TEMP/records.json"
+          jq -r 'def line: gsub("[\\r\\n]"; " ") | .[0:300];
+            .skipped[] | "::notice::" + ("書かなかった出来事: \(.reason)" | line)' "$RUNNER_TEMP/records.json"
+          count=$(jq '.records | length' "$RUNNER_TEMP/records.json")
+          echo "期間の中の出来事: ${count} 件"
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          # 書くジョブに渡すのは、行だけにする
+          mkdir -p "$RUNNER_TEMP/activity-records"
+          jq '{records: .records}' "$RUNNER_TEMP/records.json" > "$RUNNER_TEMP/activity-records/records.json"
+
+      # 行は、過去の分を取り込むときに多くなり、ジョブの outputs の上限 (1 MB) を超えうるので、artifact で渡す
+      - name: Upload the records
+        if: steps.records.outputs.count != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: activity-records
+          path: ${{ runner.temp }}/activity-records/records.json
+          retention-days: 7
+          if-no-files-found: error
+
+  # 記録だけのブランチに書き足す。記録の App のトークンは、このジョブだけが使う (環境 brain-data。develop からだけ使える)
+  write:
+    name: write
+    needs: collect
+    if: needs.collect.outputs.count != '0'
+    # 記録のブランチへの書き込みは、工場の実行の記録 (factory-record.yml) と同じ組で、1つずつ順に動かす (同時に書くと、
+    # 後の push が早送りにならず拒まれる)。queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる
+    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    concurrency:
+      group: factory-record-write
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    environment: brain-data
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # 集めるジョブが上げた行を取る (同じ実行の artifact なので、GITHUB_TOKEN の actions の権限は要らない)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: activity-records
+          path: ${{ runner.temp }}/activity-records
+
+      - name: 記録の App のトークンを作る
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BRAIN_DATA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRAIN_DATA_APP_PRIVATE_KEY }}
+
+      # 記録のブランチを、作業の場所の外に取り出す。トークンは、git の設定に残さず、コマンドごとに渡す
+      - name: Fetch the record branch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git init -q "$RUNNER_TEMP/brain-data"
+          cd "$RUNNER_TEMP/brain-data"
+          git fetch -q --depth=1 "$remote" brain-data
+          git checkout -q FETCH_HEAD
+
+      # 記録のファイルに、まだない行 (event_id が同じ行がないもの) だけを書き足す (トークンを置かない)
+      - name: Append the records
+        id: append
+        working-directory: app
+        run: |
+          set -euo pipefail
+          mix brain_case.factory.append_records --kind activity_events \
+            --records "$RUNNER_TEMP/activity-records/records.json" \
+            --data-dir "$RUNNER_TEMP/brain-data/brain/data" --output "$RUNNER_TEMP/append.json"
+          echo "status=$(jq -r '.status' "$RUNNER_TEMP/append.json")" >> "$GITHUB_OUTPUT"
+
+      # 書き足した行があれば、記録の App の名前で commit して push する (重ねた期間で同じ行しかないときは、何もしない)
+      - name: Push the records
+        if: steps.append.outputs.status == 'appended'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          user_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          cd "$RUNNER_TEMP/brain-data"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git add brain/data
+          git commit -q -m "data: 利用状況を書き足す" -m "元の実行: ${SOURCE}"
+          git push -q "$remote" HEAD:refs/heads/brain-data
+          jq -r '"書き足した行: \(.appended)、ファイル: \(.files | join("、"))"' "$RUNNER_TEMP/append.json"
