@@ -75,25 +75,27 @@ count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の�
 # git だけでは、Squash でマージしたブランチと、マージせずにリモートで消したブランチを見分けられないので、
 # この操作だけは手元の gh で PR を確かめる (#172)。gh は、ループの標準入力を読まないよう /dev/null をつなぐ。
 # 別の作業ツリーで取り出しているブランチは git branch -D が失敗するので、消さなかったものとして出す。
+# gh か git branch -D が失敗したら、最後まで見てから 1 で終わる (確かめられずに残ったものがあると分かるように)。
+# マージ済みの PR がないなど、決まりどおりに消さなかったものは失敗にしない。
 prune-branches: ## マージ済みの手元の作業ブランチを消す (gh が要る。develop への PR がマージ済みで、その最後のコミットが手元の先頭と同じものだけ)
 	@command -v gh >/dev/null || { echo "gh が要る (PR がマージ済みかを確かめるため)"; exit 1; }
 	git fetch --prune --quiet origin
 	@current=$$(git branch --show-current); \
 	git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | \
-	while read -r branch track; do \
+	{ failed=0; while read -r branch track; do \
 		[ "$$track" = "[gone]" ] || continue; \
 		case "$$branch" in develop|main) continue ;; esac; \
 		if [ "$$branch" = "$$current" ]; then echo "消さない: $$branch (今いるブランチ)"; continue; fi; \
 		if ! heads=$$(gh pr list --head "$$branch" --base develop --state merged --json headRefOid --jq '.[].headRefOid' </dev/null); then \
-			echo "消さない: $$branch (gh で PR を確かめられなかった)"; continue; \
+			echo "消さない: $$branch (gh で PR を確かめられなかった)"; failed=1; continue; \
 		fi; \
 		if [ -z "$$heads" ]; then echo "消さない: $$branch (マージ済みの PR がない)"; continue; fi; \
 		if ! printf '%s\n' "$$heads" | grep -qx "$$(git rev-parse "$$branch")"; then \
 			echo "消さない: $$branch (手元の先頭が、マージした PR の最後のコミットと違う。push していないコミットがあるかもしれない)"; \
 			continue; \
 		fi; \
-		git branch -D "$$branch" || echo "消さない: $$branch (git branch -D が失敗した。別の作業ツリーで取り出しているかもしれない)"; \
-	done
+		git branch -D "$$branch" || { echo "消さない: $$branch (git branch -D が失敗した。別の作業ツリーで取り出しているかもしれない)"; failed=1; }; \
+	done; exit $$failed; }
 
 # 文書と秘密の情報 (ci.yml と同じもの)
 
