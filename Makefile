@@ -12,7 +12,7 @@ GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test version audit check count-records docs-check docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test version audit check count-records prune-branches docs-check docs-lint links links-external secrets clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -66,6 +66,33 @@ count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の�
 	$(RUN) mix brain_case.factory.count_records --data-dir $(BRAIN_DATA_IN_APP) --from $(FROM) --to $(TO) \
 		--output tmp/count-records.json
 	@cat app/tmp/count-records.json; echo
+
+# 手元のブランチ
+
+# マージ済みの作業ブランチを消す。作業の PR は Squash でマージするので、git は手元のブランチをマージ済みと見なさず、
+# git branch -d では消えない。リモートで消えた (upstream が gone の) ブランチのうち、そのブランチから出た PR が
+# マージ済みで、その PR の最後のコミットが手元のブランチの先頭と同じものだけを、git branch -D で消す。
+# git だけでは、Squash でマージしたブランチと、マージせずにリモートで消したブランチを見分けられないので、
+# この操作だけは手元の gh で PR を確かめる (#172)。gh は、ループの標準入力を読まないよう /dev/null をつなぐ。
+prune-branches: ## マージ済みの手元の作業ブランチを消す (gh が要る。PR がマージ済みで、その最後のコミットが手元の先頭と同じものだけ)
+	@command -v gh >/dev/null || { echo "gh が要る (PR がマージ済みかを確かめるため)"; exit 1; }
+	git fetch --prune --quiet origin
+	@current=$$(git branch --show-current); \
+	git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | \
+	while read -r branch track; do \
+		[ "$$track" = "[gone]" ] || continue; \
+		case "$$branch" in develop|main) continue ;; esac; \
+		if [ "$$branch" = "$$current" ]; then echo "消さない: $$branch (今いるブランチ)"; continue; fi; \
+		if ! heads=$$(gh pr list --head "$$branch" --state merged --json headRefOid --jq '.[].headRefOid' </dev/null); then \
+			echo "消さない: $$branch (gh で PR を確かめられなかった)"; continue; \
+		fi; \
+		if [ -z "$$heads" ]; then echo "消さない: $$branch (マージ済みの PR がない)"; continue; fi; \
+		if ! printf '%s\n' "$$heads" | grep -qx "$$(git rev-parse "$$branch")"; then \
+			echo "消さない: $$branch (手元の先頭が、マージした PR の最後のコミットと違う。push していないコミットがあるかもしれない)"; \
+			continue; \
+		fi; \
+		git branch -D "$$branch"; \
+	done
 
 # 文書と秘密の情報 (ci.yml と同じもの)
 
