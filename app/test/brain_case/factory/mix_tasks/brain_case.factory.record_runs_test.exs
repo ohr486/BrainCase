@@ -11,7 +11,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordRunsTest do
     on_exit(fn -> Mix.shell(Mix.Shell.IO) end)
   end
 
-  @run %{"id" => 100, "run_attempt" => 1}
+  @run %{"id" => 100, "run_attempt" => 1, "run_started_at" => "2026-12-31T23:59:00Z"}
   @jobs %{
     "jobs" => [
       %{
@@ -104,7 +104,23 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordRunsTest do
 
     assert [%{"job_type" => "review", "reason" => reason}] = result["skipped"]
     assert reason =~ "Review the pull request"
+    assert result["ignored"] == []
     assert_received {:mix_shell, :info, ["record runs: ok"]}
+  end
+
+  test "エージェントの申告の値の形が違えば、申告はなかったことにして、ほかの記録を残す", %{tmp_dir: dir} do
+    write_meta!(dir)
+    write_json!(Path.join(dir, "meta/implement.agent.json"), %{@agent | "num_turns" => -1})
+
+    RecordRuns.run(args(dir))
+
+    result = dir |> Path.join("records.json") |> File.read!() |> JSON.decode!()
+
+    assert [%{"job_type" => "implement", "result" => "success", "turns" => nil, "model" => nil}] =
+             result["records"]
+
+    assert [%{"file" => "implement.agent.json", "reason" => reason}] = result["ignored"]
+    assert reason =~ "agent.num_turns"
   end
 
   test "ジョブの情報がなければ、記録の行を作らない", %{tmp_dir: dir} do
@@ -113,7 +129,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordRunsTest do
     RecordRuns.run(args(dir))
 
     result = dir |> Path.join("records.json") |> File.read!() |> JSON.decode!()
-    assert result == %{"status" => "ok", "records" => [], "skipped" => []}
+    assert result == %{"status" => "ok", "records" => [], "skipped" => [], "ignored" => []}
   end
 
   test "ジョブの情報のディレクトリがなければ、止める", %{tmp_dir: dir} do

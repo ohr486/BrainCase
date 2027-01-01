@@ -5,7 +5,9 @@ defmodule BrainCase.Factory.RunRecord do
 
   1回の実行には、実装とレビューのように、エージェントのジョブが複数ある。ジョブの情報
   (`BrainCase.Factory.RunRecord.Meta`。工場のワークフローがエージェントを動かす前に書く) があるジョブごとに1行作る。
-  エージェントの step が動かなかったジョブ (飛ばされた、始まる前に取り消された) は、行を作らず、理由を返す。
+  エージェントの step が動かなかったジョブ (飛ばされた、始まる前に取り消された) と、前の試行から引き継いだジョブ
+  (失敗したジョブだけを動かし直したときの、動かし直していないジョブ。エージェントの step が、試行が始まる前に
+  始まっている) は、行を作らず、理由を返す。引き継いだジョブは、前の試行の行にもうあるので、同じ作業を2回数えない。
 
   値の出どころ:
 
@@ -63,7 +65,8 @@ defmodule BrainCase.Factory.RunRecord do
   defp build_one(%Meta{} = meta, run, jobs, agents, pulls) do
     with {:ok, job} <- find_job(jobs, meta),
          {:ok, step} <- find_agent_step(job, meta),
-         {:ok, started_at, finished_at} <- times(step, job) do
+         {:ok, started_at, finished_at} <- times(step, job),
+         :ok <- this_attempt(started_at, run) do
       agent = Enum.find(agents, &(&1.job_type == meta.job_type))
       pr_number = pr_number(meta, pulls, started_at, job.completed_at || finished_at)
       timing = %{started_at: started_at, finished_at: finished_at}
@@ -112,6 +115,12 @@ defmodule BrainCase.Factory.RunRecord do
       nil -> {:skipped, "エージェントの step の終わった時刻がない"}
       finished_at -> {:ok, step.started_at, finished_at}
     end
+  end
+
+  defp this_attempt(started_at, %Run{started_at: attempt_started_at}) do
+    if DateTime.compare(started_at, attempt_started_at) == :lt,
+      do: {:skipped, "前の試行から引き継いだジョブ"},
+      else: :ok
   end
 
   defp pr_number(%Meta{pr_number: pr_number}, _pulls, _from, _to) when is_integer(pr_number),

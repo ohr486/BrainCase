@@ -14,10 +14,16 @@ defmodule BrainCase.Factory.RunRecord.Agent do
   エージェントは裏でプロセスを残せるので、わざと書き換えればごまかせる (工場の判断の ADR の守りの決まり1と同じ理由)。
   昇格の判断に使う値 (人の介入、マージ) には使わない (templates/brain/README.md の「工場の実行の記録」)。
 
+  記録は公開のブランチに書き足すだけで消せないので、エージェントが好きな文を書けないようにする。記録に書く文字列は
+  `model` だけで、モデルの名前の形 (英小文字、数字、`.`、`-`、`[`、`]` で 64 字まで。`claude-opus-5-5` など) の
+  ときだけ使い、ほかは null にする。`subtype` は決まった値と照らすだけで、記録に書かない。
+
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
   alias BrainCase.Factory.RecordInput
+
+  @model ~r/\A[a-z0-9][a-z0-9.\-\[\]]{0,63}\z/
 
   @enforce_keys [:job_type, :subtype, :turns, :cost_usd, :model]
   defstruct [:job_type, :subtype, :turns, :cost_usd, :model]
@@ -47,8 +53,13 @@ defmodule BrainCase.Factory.RunRecord.Agent do
          subtype: subtype,
          turns: turns,
          cost_usd: cost_usd,
-         model: model
+         model: model(model)
        }}
     end
   end
+
+  defp model(model) when is_binary(model),
+    do: if(Regex.match?(@model, model), do: model, else: nil)
+
+  defp model(nil), do: nil
 end

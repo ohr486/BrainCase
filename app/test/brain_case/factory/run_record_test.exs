@@ -8,7 +8,7 @@ defmodule BrainCase.Factory.RunRecordTest do
   alias BrainCase.Factory.RunRecord.Pull
   alias BrainCase.Factory.RunRecord.Run
 
-  @run %Run{id: 100, attempt: 1}
+  @run %Run{id: 100, attempt: 1, started_at: ~U[2026-12-31 23:59:00Z]}
   @started ~U[2027-01-01 00:00:00Z]
   @finished ~U[2027-01-01 00:20:00Z]
 
@@ -200,7 +200,8 @@ defmodule BrainCase.Factory.RunRecordTest do
       {[job("implement", step_conclusion: "skipped")], "動いていない"},
       {[job("implement", step_conclusion: nil)], "動いていない"},
       {[job("implement", started_at: nil)], "始まった時刻がない"},
-      {[job("implement", completed_at: nil, job_completed_at: nil)], "終わった時刻がない"}
+      {[job("implement", completed_at: nil, job_completed_at: nil)], "終わった時刻がない"},
+      {[job("implement", started_at: ~U[2026-12-31 23:58:59Z])], "前の試行から引き継いだジョブ"}
     ]
 
     for {jobs, reason} <- cases do
@@ -209,6 +210,28 @@ defmodule BrainCase.Factory.RunRecordTest do
       assert [%{"job_type" => "implement", "reason" => message}] = result.skipped
       assert message =~ reason
     end
+  end
+
+  test "失敗したジョブだけを動かし直した試行では、動かし直したジョブだけを記録する" do
+    # レビューだけを動かし直した2回目の試行。実装のジョブは、前の試行の時刻のまま一覧に入る
+    rerun = %Run{id: 100, attempt: 2, started_at: ~U[2027-01-01 01:00:00Z]}
+    review = meta("review", pr_number: 34, agent_step: "Review the pull request")
+
+    jobs = [
+      job("implement"),
+      job("review / review",
+        step_name: "Review the pull request",
+        started_at: ~U[2027-01-01 01:01:00Z],
+        completed_at: ~U[2027-01-01 01:05:00Z]
+      )
+    ]
+
+    result = RunRecord.build(rerun, jobs, [meta("implement"), review], [], [pull(34)])
+
+    assert [%{"job_type" => "review", "run_attempt" => 2, "started_at" => "2027-01-01T01:01:00Z"}] =
+             result.records
+
+    assert result.skipped == [%{"job_type" => "implement", "reason" => "前の試行から引き継いだジョブ"}]
   end
 
   test "ジョブの情報があるジョブだけを記録する (実装とレビューの2つ)" do

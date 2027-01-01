@@ -30,9 +30,7 @@ defmodule BrainCase.Factory.RunRecord.Pull do
     end
   end
 
-  @doc "PR の JSON のオブジェクトを1つ読む"
-  @spec parse_pull(map(), String.t()) :: {:ok, t()} | {:error, String.t()}
-  def parse_pull(pull, what) do
+  defp parse_pull(pull, what) do
     with {:ok, number} <- RecordInput.pos_integer(pull, "number", what),
          {:ok, head} <- RecordInput.object_field(pull, "head", what),
          {:ok, head_ref} <- RecordInput.string(head, "ref", "#{what}.head"),

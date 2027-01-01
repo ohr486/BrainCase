@@ -16,9 +16,17 @@ defmodule BrainCase.Factory.RecordParseTest do
   defp encode(value), do: JSON.encode!(value)
 
   describe "ワークフローの実行" do
-    test "実行の ID と試行の番号を読む" do
-      assert Run.parse(encode(%{"id" => 100, "run_attempt" => 2, "name" => "Factory"})) ==
-               {:ok, %Run{id: 100, attempt: 2}}
+    test "実行の ID と試行の番号と、試行が始まった時刻を読む" do
+      json =
+        encode(%{
+          "id" => 100,
+          "run_attempt" => 2,
+          "run_started_at" => "2027-01-01T00:00:00Z",
+          "name" => "Factory"
+        })
+
+      assert Run.parse(json) ==
+               {:ok, %Run{id: 100, attempt: 2, started_at: ~U[2027-01-01 00:00:00Z]}}
     end
 
     test "JSON でない、オブジェクトでない、ID がないときは、エラーにする" do
@@ -28,6 +36,8 @@ defmodule BrainCase.Factory.RecordParseTest do
       assert {:error, message} = Run.parse(encode(%{"run_attempt" => 1}))
       assert message =~ "run.id"
       assert {:error, _message} = Run.parse(encode(%{"id" => 0, "run_attempt" => 1}))
+      assert {:error, message} = Run.parse(encode(%{"id" => 1, "run_attempt" => 1}))
+      assert message =~ "run.run_started_at"
     end
   end
 
@@ -154,6 +164,18 @@ defmodule BrainCase.Factory.RecordParseTest do
                Agent.parse(encode(%{"job_type" => "fix", "total_cost_usd" => "1"}))
 
       assert {:error, _message} = Agent.parse(encode(%{"job_type" => "fix", "model" => 1}))
+    end
+
+    test "モデルの名前の形でない model は、記録に書かないよう nil にする" do
+      for model <- ["claude-opus-5-5[1m]", "claude-haiku-5-5"] do
+        assert {:ok, %Agent{model: ^model}} =
+                 Agent.parse(encode(%{"job_type" => "fix", "model" => model}))
+      end
+
+      for model <- ["", "Claude Opus", "a b", "claude/opus", String.duplicate("a", 65), "-opus"] do
+        assert {:ok, %Agent{model: nil, turns: 3}} =
+                 Agent.parse(encode(%{"job_type" => "fix", "model" => model, "num_turns" => 3}))
+      end
     end
   end
 
