@@ -22,7 +22,7 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
     )
   end
 
-  defp activity(overrides \\ %{}) do
+  defp related(overrides \\ %{}) do
     Map.merge(
       %{
         label_events: [],
@@ -63,7 +63,7 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
       )
 
   test "閉じた工場の PR から、PR の記録の行を作る" do
-    assert PullRequest.build(pull(), activity()) ==
+    assert PullRequest.build(pull(), related()) ==
              {:ok,
               %{
                 "schema" => 1,
@@ -80,9 +80,9 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
   end
 
   test "工場の PR ではない、閉じていない、ブランチから Issue が分からない PR は、記録しない" do
-    assert {:skipped, "工場の PR ではない"} = PullRequest.build(pull(author: "ohr486"), activity())
-    assert {:skipped, "PR が閉じていない"} = PullRequest.build(pull(closed_at: nil), activity())
-    assert {:skipped, message} = PullRequest.build(pull(head_ref: "feat/12-x"), activity())
+    assert {:skipped, "工場の PR ではない"} = PullRequest.build(pull(author: "ohr486"), related())
+    assert {:skipped, "PR が閉じていない"} = PullRequest.build(pull(closed_at: nil), related())
+    assert {:skipped, message} = PullRequest.build(pull(head_ref: "feat/12-x"), related())
     assert message =~ "feat/12-x"
   end
 
@@ -96,7 +96,7 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
       comment("@braincase-factory 閉じた後", at: ~U[2027-01-02 00:00:01Z])
     ]
 
-    {:ok, record} = PullRequest.build(pull(), activity(%{comments: comments}))
+    {:ok, record} = PullRequest.build(pull(), related(%{comments: comments}))
     assert record["fix_requests"] == 2
   end
 
@@ -104,7 +104,7 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
     {:ok, record} =
       PullRequest.build(
         pull(),
-        activity(%{commits: Enum.map([@factory, "ohr486", nil, @factory], &commit/1)})
+        related(%{commits: Enum.map([@factory, "ohr486", nil, @factory], &commit/1)})
       )
 
     assert record["human_pushes"] == 2
@@ -118,7 +118,7 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
       label("factory:ready", ~U[2027-01-01 01:00:01Z])
     ]
 
-    {:ok, record} = PullRequest.build(pull(), activity(%{label_events: events}))
+    {:ok, record} = PullRequest.build(pull(), related(%{label_events: events}))
     assert record["ready_at"] == "2027-01-01T00:30:00Z"
   end
 
@@ -136,7 +136,7 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
     ]
 
     {:ok, record} =
-      PullRequest.build(pull(), activity(%{required_checks: required, check_runs: runs}))
+      PullRequest.build(pull(), related(%{required_checks: required, check_runs: runs}))
 
     assert record["checks_passed_at"] == "2027-01-01T01:20:00Z"
   end
@@ -153,23 +153,23 @@ defmodule BrainCase.Factory.Record.PullRequestTest do
     ]
 
     for runs <- cases do
-      {:ok, record} = PullRequest.build(pull(), activity(%{check_runs: runs}))
+      {:ok, record} = PullRequest.build(pull(), related(%{check_runs: runs}))
       assert record["checks_passed_at"] == nil
     end
 
-    {:ok, record} = PullRequest.build(pull(), activity(%{required_checks: []}))
+    {:ok, record} = PullRequest.build(pull(), related(%{required_checks: []}))
     assert record["checks_passed_at"] == nil
   end
 
   test "まだ終わっていないチェックは、終わったチェックより新しいとみなさない" do
     runs = [check("gitleaks", "success", ~U[2027-01-01 01:10:00Z]), check("gitleaks", nil, nil)]
 
-    {:ok, record} = PullRequest.build(pull(), activity(%{check_runs: runs}))
+    {:ok, record} = PullRequest.build(pull(), related(%{check_runs: runs}))
     assert record["checks_passed_at"] == "2027-01-01T01:10:00Z"
   end
 
   test "マージせずに閉じた PR も記録する" do
-    {:ok, record} = PullRequest.build(pull(merged: false), activity())
+    {:ok, record} = PullRequest.build(pull(merged: false), related())
     assert record["merged"] == false
   end
 end

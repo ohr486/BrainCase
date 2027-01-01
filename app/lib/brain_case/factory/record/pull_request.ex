@@ -35,8 +35,11 @@ defmodule BrainCase.Factory.Record.PullRequest do
   @passed ~w(success skipped neutral)
   @branch ~r/^claude\/issue-([0-9]+)-/
 
-  @typedoc "PR の記録に使う、PR と Issue の出来事"
-  @type activity :: %{
+  @typedoc """
+  PR の記録に使う、PR に関係するもの (PR とつないだ Issue のラベルの出来事、コメント、コミット、チェック)。
+  利用状況 (`BrainCase.Factory.Activity`) と読み違えないよう、`activity` とは呼ばない
+  """
+  @type related :: %{
           label_events: [GitHub.LabelEvent.t()],
           comments: [GitHub.Comment.t()],
           commits: [GitHub.Commit.t()],
@@ -45,8 +48,8 @@ defmodule BrainCase.Factory.Record.PullRequest do
         }
 
   @doc "PR の記録の1行を作る。記録しない PR なら、理由を返す"
-  @spec build(GitHub.PullRequest.t(), activity()) :: {:ok, Record.t()} | {:skipped, String.t()}
-  def build(%GitHub.PullRequest{} = pull, activity) do
+  @spec build(GitHub.PullRequest.t(), related()) :: {:ok, Record.t()} | {:skipped, String.t()}
+  def build(%GitHub.PullRequest{} = pull, related) do
     with :ok <- factory_pr(pull),
          {:ok, closed_at} <- closed_at(pull),
          {:ok, issue_number} <- issue_number(pull) do
@@ -56,12 +59,12 @@ defmodule BrainCase.Factory.Record.PullRequest do
          "issue_number" => issue_number,
          "pr_number" => pull.number,
          "merged" => pull.merged,
-         "fix_requests" => Enum.count(activity.comments, &fix_request?(&1, closed_at)),
-         "human_pushes" => Enum.count(activity.commits, &(&1.author != Record.factory_login())),
-         "ready_at" => Input.format_time(ready_at(activity.label_events, pull.created_at)),
+         "fix_requests" => Enum.count(related.comments, &fix_request?(&1, closed_at)),
+         "human_pushes" => Enum.count(related.commits, &(&1.author != Record.factory_login())),
+         "ready_at" => Input.format_time(ready_at(related.label_events, pull.created_at)),
          "opened_at" => Input.format_time(pull.created_at),
          "checks_passed_at" =>
-           Input.format_time(checks_passed_at(activity.required_checks, activity.check_runs)),
+           Input.format_time(checks_passed_at(related.required_checks, related.check_runs)),
          "closed_at" => Input.format_time(closed_at)
        }}
     end

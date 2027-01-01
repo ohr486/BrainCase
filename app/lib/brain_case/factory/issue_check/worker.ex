@@ -13,7 +13,8 @@ defmodule BrainCase.Factory.IssueCheck.Worker do
   ラベルの付け外しは .github/scripts/report-issue-check.sh が行う。
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
-  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。作業者のラベルの一覧 (`labels/0`) は、利用状況
+  (`BrainCase.Factory.Activity`) も使う
   """
 
   alias BrainCase.Factory.IssueCheck.Issue

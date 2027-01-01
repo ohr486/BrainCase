@@ -29,6 +29,11 @@ defmodule BrainCase.Factory.Activity do
     Issue の出来事は期間で絞らずに全部渡す
   - レビューは、取り込むときの状態を書く。下書き (状態が `PENDING` か、出した時刻がないもの) は書かない
 
+  ## 置き場所
+
+  工場の守りの場所 (`BrainCase.Factory`。工場のエージェントが編集できない所) に置くのは、工場が自分の指標を書き換えられない
+  ようにするためである (脳の置き場所の ADR の「結果」、L-4)。中身は工場の作業に限らず、人と手元のエージェントの作業も含む。
+
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
@@ -40,6 +45,7 @@ defmodule BrainCase.Factory.Activity do
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
   alias BrainCase.Factory.Activity.Snapshot
+  alias BrainCase.Factory.IssueCheck.Worker
   alias BrainCase.Factory.Record
   alias BrainCase.Factory.Record.Input
 
@@ -49,12 +55,8 @@ defmodule BrainCase.Factory.Activity do
   # 名前を書くラベル (工場と Issue の仕組みのラベル。templates/labels/)。ほかは other にする
   @label_prefixes ~w(type: needs: factory: worker:)
 
-  # 作業者のラベルと、記録に書く値
-  @workers %{
-    "worker:factory" => "factory",
-    "worker:local-agent" => "local-agent",
-    "worker:human" => "human"
-  }
+  # 作業者のラベルと、記録に書く値 (ラベルから `worker:` を外したもの)。ラベルの一覧は、Issue の確かめと同じものを使う
+  @workers Map.new(Worker.labels(), &{&1, String.replace_prefix(&1, "worker:", "")})
 
   # レビューの状態 (GitHub の API の値) と、記録に書く値。PENDING (下書き) は書かない
   @review_states %{
