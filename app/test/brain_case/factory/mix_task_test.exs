@@ -5,6 +5,7 @@ defmodule BrainCase.Factory.MixTaskTest do
 
   @switches [event: :string, output: :string, extra: :string]
   @usage "mix example --event <e> --output <o>"
+  @required [:event, :output]
 
   describe "parse_args!/4" do
     test "--event と --output があれば、読んだ引数を返す" do
@@ -12,7 +13,8 @@ defmodule BrainCase.Factory.MixTaskTest do
         MixTask.parse_args!(
           ["--event", "e.json", "--output", "o.json", "--extra", "x"],
           @switches,
-          @usage
+          @usage,
+          @required
         )
 
       assert opts[:event] == "e.json"
@@ -22,11 +24,11 @@ defmodule BrainCase.Factory.MixTaskTest do
 
     test "--event か --output がなければ、使い方を示して止める" do
       assert_raise Mix.Error, ~r/--event と --output が要る。使い方: mix example/, fn ->
-        MixTask.parse_args!(["--event", "e.json"], @switches, @usage)
+        MixTask.parse_args!(["--event", "e.json"], @switches, @usage, @required)
       end
 
       assert_raise Mix.Error, ~r/--event と --output が要る/, fn ->
-        MixTask.parse_args!(["--output", "o.json"], @switches, @usage)
+        MixTask.parse_args!(["--output", "o.json"], @switches, @usage, @required)
       end
     end
 
@@ -47,7 +49,7 @@ defmodule BrainCase.Factory.MixTaskTest do
 
     test "知らない引数があれば、使い方を示して止める" do
       assert_raise Mix.Error, ~r/知らない引数がある.*--nope.*使い方: mix example/, fn ->
-        MixTask.parse_args!(["--nope", "x"], @switches, @usage)
+        MixTask.parse_args!(["--nope", "x"], @switches, @usage, @required)
       end
     end
 
@@ -56,27 +58,28 @@ defmodule BrainCase.Factory.MixTaskTest do
         MixTask.parse_args!(
           ["--event", "e", "--output", "o", "rest"],
           @switches,
-          @usage
+          @usage,
+          @required
         )
       end
     end
   end
 
-  describe "read_event!/1" do
+  describe "read_file!/1" do
     @describetag :tmp_dir
 
     test "ファイルの中身を返す", %{tmp_dir: dir} do
-      path = Path.join(dir, "event.json")
+      path = Path.join(dir, "input.json")
       File.write!(path, ~s({"a": 1}))
 
-      assert MixTask.read_event!(path) == ~s({"a": 1})
+      assert MixTask.read_file!(path) == ~s({"a": 1})
     end
 
     test "読めなければ、場所と理由を示して止める", %{tmp_dir: dir} do
       path = Path.join(dir, "missing.json")
 
-      assert_raise Mix.Error, ~r/missing\.json: イベントのファイルを読めない \(no such file/, fn ->
-        MixTask.read_event!(path)
+      assert_raise Mix.Error, ~r/missing\.json: ファイルを読めない \(no such file/, fn ->
+        MixTask.read_file!(path)
       end
     end
   end

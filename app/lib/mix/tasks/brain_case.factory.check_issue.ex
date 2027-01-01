@@ -36,15 +36,16 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
   @requirements ["app.start"]
 
   @switches [event: :string, output: :string, templates: :string]
+  @required [:event, :output]
   @default_templates "../.github/ISSUE_TEMPLATE"
   @usage "mix brain_case.factory.check_issue --event <イベントの JSON> --output <結果の JSON> [--templates <ディレクトリ>]"
 
   @impl Mix.Task
   def run(args) do
-    opts = MixTask.parse_args!(args, @switches, @usage)
+    opts = MixTask.parse_args!(args, @switches, @usage, @required)
 
     issue =
-      opts[:event] |> MixTask.read_event!() |> Event.parse() |> MixTask.ok!()
+      opts[:event] |> MixTask.read_file!() |> Event.parse() |> MixTask.ok!()
 
     templates =
       opts

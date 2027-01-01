@@ -74,7 +74,7 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklistTest do
     File.write!(event, JSON.encode!(%{"pull_request" => merged("")}))
     args = ["--event", event, "--issue", Path.join(dir, "missing.json")]
 
-    assert_raise Mix.Error, ~r/読めない/, fn ->
+    assert_raise Mix.Error, ~r/missing\.json: ファイルを読めない/, fn ->
       FillChecklist.run(args ++ ["--output", Path.join(dir, "r.json"), "--output-body", "b.txt"])
     end
   end
