@@ -1,8 +1,9 @@
 defmodule BrainCase.Factory.IssueEventTask do
   @moduledoc """
-  GitHub のイベント (issues と、工場の pull_request) を読む mix のタスクに共通の処理。
+  GitHub のイベント (issues と、工場の pull_request) と、工場の実行の記録の入力を読む mix のタスクに共通の処理。
 
-  `mix brain_case.factory.check_issue`、`mix brain_case.factory.check_checklist`、`mix brain_case.factory.fill_checklist` が使う。
+  `mix brain_case.factory.check_issue`、`mix brain_case.factory.check_checklist`、`mix brain_case.factory.fill_checklist` と、
+  記録のタスク (`mix brain_case.factory.record_runs`、`record_pr`、`append_records`) が使う。
   引数の読み取り、イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
   1つだけを直してずれないようにする。
 
@@ -42,6 +43,15 @@ defmodule BrainCase.Factory.IssueEventTask do
     case File.read(path) do
       {:ok, json} -> json
       {:error, reason} -> Mix.raise("#{path}: イベントのファイルを読めない (#{:file.format_error(reason)})")
+    end
+  end
+
+  @doc "入力のファイルを読む。読めないときは止める。"
+  @spec read_file!(Path.t()) :: String.t()
+  def read_file!(path) do
+    case File.read(path) do
+      {:ok, content} -> content
+      {:error, reason} -> Mix.raise("#{path}: ファイルを読めない (#{:file.format_error(reason)})")
     end
   end
 
