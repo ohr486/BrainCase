@@ -288,7 +288,7 @@ defmodule BrainCase.Factory.ActivityTest do
       pull_request(16, "docs/99-x"),
       # 種類でない名前の数字は、作業の Issue と読まない
       pull_request(18, "release/2027-01-02"),
-      pull_request(19, "dependabot/github_actions/x-1")
+      pull_request(19, "hotfix/5-x")
     ]
 
     review_comments =

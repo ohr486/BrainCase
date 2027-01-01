@@ -29,7 +29,7 @@ defmodule BrainCase.Factory.Record do
   - `BrainCase.Factory.Record.GitHub.*`: GitHub の API の JSON から作る構造体 (工場は書き換えられない)
   - `BrainCase.Factory.Record.Workflow.*`: 工場のワークフローが書く JSON から作る構造体 (ジョブの情報と、
     エージェントの申告)
-  - `BrainCase.Factory.Record.Input`: JSON の値の取り出し方 (上の2つが使う)
+  - `BrainCase.Factory.Record.Input`: JSON の値の取り出し方 (上の2つと、利用状況の `BrainCase.Factory.Activity.GitHub.*` が使う)
 
   ## 記録のファイル
 

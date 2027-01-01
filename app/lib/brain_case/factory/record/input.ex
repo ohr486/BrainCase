@@ -1,8 +1,8 @@
 defmodule BrainCase.Factory.Record.Input do
   @moduledoc """
-  工場の実行の記録 (`BrainCase.Factory.Record`) の入力を読むときに共通の、JSON の値の取り出し方。
-  入力は、GitHub の REST API の JSON (`BrainCase.Factory.Record.GitHub.*`) と、工場のワークフローが書いた JSON
-  (`BrainCase.Factory.Record.Workflow.*`) である。
+  工場の実行の記録 (`BrainCase.Factory.Record`) と利用状況 (`BrainCase.Factory.Activity`) の入力を読むときに共通の、
+  JSON の値の取り出し方。入力は、GitHub の REST API の JSON (`BrainCase.Factory.Record.GitHub.*` と
+  `BrainCase.Factory.Activity.GitHub.*`) と、工場のワークフローが書いた JSON (`BrainCase.Factory.Record.Workflow.*`) である。
 
   外のデータを境界で一度だけ読み、判断の関数には構造体を渡す (ソフトウェアアーキテクチャの ADR の決まり7)。
   ここには読み方だけを置き、判断は置かない。
