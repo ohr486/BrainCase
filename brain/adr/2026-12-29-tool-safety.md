@@ -206,6 +206,13 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
   - 通信してよいホストの一覧 (`sandbox.network.allowedDomains`) と、サンドボックスの外での試し直しを禁じる設定 (`sandbox.allowUnsandboxedCommands`) は、サンドボックスの設定なので、サンドボックスが切れている今は効かない。入れるなら、上の決定を変えることになる。2026-12-30 に人が、決定は変えないと決めた。決定の中身は変えない
   - 試し直しで書き込みの禁止を抜けられないことは、`.github` などの下の編集が止まることと一緒に、わざと試して確かめる (#2 の Step 3 の残り)
 - 2026-12-30 の追記 (#54): 工場の PR は、Issue を閉じる言葉 (`Closes #番号` など) を使わなくした。マージの後に、ワークフロー (`factory-merged.yml`。エージェントではない) が、PR の本文で満たしたとした項目に当たる Issue のチェックボックスを埋めてから、Issue を閉じるため (人の承認とマージを、確かめた印とみなす。決まりは templates/issue/README.md)。そのため、上の #58 の追記の確かめのうち「`Closes` が残っていること」は、「Issue を閉じる言葉がないこと」に変えた。PR とつないだ Issue は、本文ではなく、工場のワークフローが Issue から作るブランチの名前 (`claude/issue-<番号>-...`) から読む。エージェントに Issue の本文を書き換えさせないことは変えない。ワークフローが Issue の本文に足すのは、チェックボックスの印と決まった言葉だけで、エージェントが書いた文は写さない
+- 2027-01-01 の追記 (#153、キャッシュの認証の情報): エージェントが後の step からキャッシュの認証の情報を取り、develop のキャッシュを汚せないかを調べた。取れるものとして扱うが、汚せない。決定の中身は変えない
+  - キャッシュと artifact の認証の情報 (`ACTIONS_RUNTIME_TOKEN`) は、JavaScript の Action (後片付けの step と、composite の中の JavaScript の step を含む) とコンテナの Action にだけ渡り、`run` の step には渡らない ([runner](https://github.com/actions/runner) v2.339.1 の `NodeScriptActionHandler.cs`、`ContainerActionHandler.cs`、`ScriptHandler.cs`)。同じトークンは、ジョブに `id-token: write` の権限があるときだけ、`ACTIONS_ID_TOKEN_REQUEST_TOKEN` として `run` の step にも渡る。工場のジョブには、この権限を付けない
+  - エージェントは、後の step が動かすものを変えられる。Action は、セッションの後に `GITHUB_ENV`、`GITHUB_PATH`、git の設定を元に戻し、runner は `GITHUB_ENV` での `NODE_OPTIONS` を拒む。しかし、Action の [docs/security.md](https://github.com/anthropics/claude-code-action/blob/bbf0250c9672175517039bce8e01e0ec1dfc7b23/docs/security.md) の「What a session can leave behind」が書くとおり、許したコマンド (工場では `mix test` など) で動くコードは、後の step が動かすファイル (ほかの Action のコードを含む) を書き換えられる。プロセスの分離 (認証の情報の消去と PID の名前空間) は、ファイルの書き込みを止めない。そのため、後の JavaScript の step (artifact を上げる step、`actions/checkout` の後片付けなど) を通して、このトークンを取れるものとして扱う
+  - それでも、develop のキャッシュは汚せない。GitHub は、既定のブランチの範囲のキャッシュに書ける起きかたを `push`、`workflow_dispatch`、`schedule` などに限り、ほかの起きかた (工場の `issues` と `issue_comment`、記録の `workflow_run`) で既定のブランチに解決される実行には、読むだけを許す。この制限は、ジョブのキャッシュのトークンの範囲で効かせる ([キャッシュの文書](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)、[ワークフローの書き方の文書の `cache-mode`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#cache-mode))。2027-01-01 の実行のログの「Set up job」でも、工場の実装とレビューのジョブと記録のジョブは `Cache mode: read` で、develop への push と PR の CI は `write` だった。ほかに、既にある鍵のキャッシュは上書きできない
+  - ワークフローに `cache-mode: write` か `write-only` を明示すると、低い信頼の起きかたでもこの制限を外せる (ワークフローの書き方の文書)。そのため、工場のワークフロー (`factory.yml`、`factory-fix.yml`。呼び出すレビューのワークフローにも効く) と記録のワークフロー (`factory-record.yml`) の先頭に `cache-mode: read` を明示した (人が決めた)。起きかたを後から変えても、書けるようにならない
+  - 試しのジョブは作らず、文書と実行のログで確かめた (人が決めた。`issues` などの起きかたのワークフローは develop にないと動かないので、試すには試しのワークフローを develop に入れる必要がある)
+  - 取れたトークンで、同じ実行の artifact を上げ直すことはできる。記録の偽物は、記録のワークフローが artifact ができた時刻で見分ける (#144)
 
 ## 見直す条件
 
@@ -215,3 +222,4 @@ L1 の工場では、A-5 の3つの段を次の部品で置く。
 - 機密度の高いコードを扱うとき (通信先の制限や、CodeBuild のランナーへの移行を考える)
 - L2 に上がる前 (長いループや並列での実行で、許可リストの育て方が変わる)
 - Action か Claude Code が、managed settings、消去の仕組み、許可のモードを変えたとき
+- GitHub がキャッシュの `cache-mode` の扱い (低い信頼の起きかたを読むだけにすること) を変えたとき。工場のジョブに `id-token: write` を足すとき
