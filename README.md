@@ -38,12 +38,12 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 判断の基準、仕様、計画は、リポジトリの中の文書が正本です。何を読むかは [CLAUDE.md](CLAUDE.md) (人とエージェントのための開発ガイド) にまとめてあります。ディレクトリの一覧も CLAUDE.md の「[現状](CLAUDE.md#現状)」にあります。
 
-大きくは、`brain/` が BrainCase というプロダクト自身の知識 (脳) で、その外の文書と仕組みが、BrainCase を使うどのプロジェクトにも共通のもの (ケース) です。
+大きくは、`brain/` が BrainCase というプロダクト自身の知識 (脳) です。BrainCase を使うどのプロジェクトにも共通のもの (ケース) は、`brain/` の外の `docs/`、`templates/` と、工場の仕組みに置きます。
 
 - `brain/`: 脳。プロダクトの policy は [brain/policy/](brain/policy/)、計画は [brain/plan/](brain/plan/)、設計の判断の記録 (ADR) は [brain/adr/](brain/adr/)
 - `docs/`: ケースのうち、どのプロジェクトにも共通の判断の基準 ([docs/policy/](docs/policy/)) と仕様 ([docs/spec/](docs/spec/))
 - `templates/`: ケースのうち、どのプロジェクトにも共通のテンプレートと設定 (Issue テンプレート、ruleset、ADR の書き方など)
-- `.github/`: 工場のワークフローと、工場のエージェントへの指示 ([.github/factory/prompts/](.github/factory/prompts/README.md))、CI、Issue テンプレートの写し。工場の仕組みもケースで、ここにあるのは BrainCase での実体です
+- `.github/`: 工場のワークフローと、工場のエージェントへの指示 ([.github/factory/prompts/](.github/factory/prompts/README.md))、CI、Issue テンプレートの写し。工場のワークフローは、ケースの仕組みの、BrainCase での実体です
 - `app/`: BrainCase 本体の Elixir のプロジェクト
 
 「ケース」「脳」「工場」など、このリポジトリで使う言葉の意味は、[用語集](docs/spec/glossary.md) にあります。
