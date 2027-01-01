@@ -66,7 +66,7 @@ defmodule BrainCase.Factory.Record do
                  started_at finished_at)
   @pull_request_fields ~w(schema issue_number pr_number merged fix_requests human_pushes ready_at opened_at
                 checks_passed_at closed_at)
-  @usage_event_fields ~w(schema event_id event kind number actor_role work_issue worker label review_state
+  @activity_event_fields ~w(schema event_id event kind number actor_role work_issue worker label review_state
                 occurred_at)
 
   # 月を読む時刻の形 (`2027-01-01T00:00:00Z`)
@@ -92,7 +92,7 @@ defmodule BrainCase.Factory.Record do
   @spec fields(kind()) :: [String.t()]
   def fields(:agent_runs), do: @agent_run_fields
   def fields(:pull_requests), do: @pull_request_fields
-  def fields(:activity_events), do: @usage_event_fields
+  def fields(:activity_events), do: @activity_event_fields
 
   @doc "記録の種類の名前 (`agent_runs`、`pull_requests`、`activity_events`) を読む"
   @spec parse_kind(String.t()) :: {:ok, kind()} | {:error, String.t()}
