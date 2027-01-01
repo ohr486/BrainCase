@@ -106,7 +106,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 - Elixir、iex、mix を手元で直接動かさない。docker compose (`compose.yaml`) のコンテナの中で動かす。コンテナのイメージは `app/Dockerfile` で、Erlang/OTP と Elixir の版は `app/.tool-versions` とそろえる (ずれていたら CI の `elixir / ...` のジョブが落ちる)
 - 操作は、リポジトリの直下の `Makefile` から `make` で行う。`docker compose` を直接叩かない。足りない操作があれば、`Makefile` に足す
 - 文書のチェック (Markdown の書式、リンク、秘密の情報) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
-- 手元で必要なのは、Docker (compose を含む) と make だけである
+- 手元で必要なのは、Docker (compose を含む) と make だけである。ただし、マージ済みの手元のブランチを消す操作 (`make prune-branches`) だけは、PR がマージ済みかを確かめるのに gh も要る (git だけでは、Squash でマージしたブランチと、マージせずにリモートで消したブランチを見分けられない)
 - 工場のエージェント (GitHub Actions のランナーで動く) は、この方針の例外である。ランナーでは docker compose を使わず、mix を直接動かす。文書のチェックの道具は入れておらず、必須のチェックに任せる。手元の確かめは変更の種類で分け、`app/` の下を変えたときだけ mix の品質ゲートを通す (やり方は [.github/factory/prompts/](.github/factory/prompts/README.md) の指示)
 
 | 操作 | コマンド |
@@ -119,6 +119,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、依存の脆弱性、テストとカバレッジ) | `make check` |
 | 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 | `make audit` |
 | 工場の実行の記録を数える (記録だけのブランチを取り出し、`mix brain_case.factory.count_records` で数える。期間は UTC) | `make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z` |
+| マージ済みの手元の作業ブランチを消す (リモートで消えたブランチのうち、develop への PR がマージ済みで、その最後のコミットが手元のブランチの先頭と同じものだけ。gh が要る) | `make prune-branches` |
 | コードの書式を直す | `make format` |
 | 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |
@@ -141,7 +142,8 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 - `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック9つ ([brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
 - 記録だけのブランチ: `brain-data`。工場の実行の記録などを置く。書くのは記録のワークフロー (記録の App) だけで、人もエージェントも PR を出さず、push もしない。ruleset で守る ([templates/rulesets/](templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
-- マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは自動で消える
+- マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは、リモートでは自動で消える
+  - 手元のブランチは自動では消えない。Squash でマージするので、git はマージ済みと見なさず、`git branch -d` でも消えない。手元で動くエージェントは、人が PR をマージしたと伝えたら、develop に移って `make prune-branches` で消す。この操作は、develop への PR がマージ済みであることと、その PR の最後のコミットが手元のブランチの先頭と同じこと (push していないコミットがないこと) を gh で確かめてから消す
 - コミットメッセージと PR のタイトルは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)。description は日本語で書く
   - 作業の PR: 作業ブランチのコミットメッセージと PR のタイトルを、この形式で書く。Squash でマージするので、develop に残るコミットの件名は PR のタイトルに、本文は作業ブランチのコミットメッセージになる
   - リリースの PR: タイトルは `chore: <マージする日 (JST)> のリリース` (例: `chore: 2027-01-02 のリリース`) にする。PR を作った日とマージする日がずれたら、マージの前にタイトルの日付を直す (main に残る件名の日付を、main に入った日とそろえる)。Merge commit でマージするので、main に残るコミットの件名は PR のタイトルに、本文は PR の本文になる (リポジトリの設定。[templates/repo-settings/](templates/repo-settings/README.md))。版の付け方を決めたら、タイトルに版を入れる形に直す

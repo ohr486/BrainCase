@@ -52,7 +52,7 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 BrainCase 本体の Elixir のプロジェクトは `app/` にあります。
 
-手元では、Elixir や iex を直接動かさず、docker compose のコンテナの中で動かします。操作はリポジトリの直下の `Makefile` にまとめてあり、`make` で行います。必要なのは Docker (compose を含む) と make だけです。よく使う操作は次のとおりです。すべての操作は `make help` で出ます。
+手元では、Elixir や iex を直接動かさず、docker compose のコンテナの中で動かします。操作はリポジトリの直下の `Makefile` にまとめてあり、`make` で行います。必要なのは Docker (compose を含む) と make だけです (マージ済みの手元のブランチを消す `make prune-branches` だけは gh も要ります)。よく使う操作は次のとおりです。すべての操作は `make help` で出ます。
 
 ```sh
 make help           # 操作の一覧
@@ -66,6 +66,7 @@ make docs-check     # 文書のチェック (Markdown の書式、リポジト�
 make version        # BrainCase の版を出す
 make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z
                     # 工場の実行の記録を数える (期間は UTC)
+make prune-branches # マージ済みの手元の作業ブランチを消す (gh が要る)
 make clean          # コンテナと、依存とビルドの結果を消す (次は make setup から)
 ```
 
