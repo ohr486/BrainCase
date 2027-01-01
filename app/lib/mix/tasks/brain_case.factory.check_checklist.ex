@@ -20,24 +20,24 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckChecklist do
 
   alias BrainCase.Factory.IssueChecklist
   alias BrainCase.Factory.IssueChecklist.Event
-  alias BrainCase.Factory.IssueEventTask
+  alias BrainCase.Factory.MixTask
 
   @switches [event: :string, output: :string]
   @usage "mix brain_case.factory.check_checklist --event <イベントの JSON> --output <結果の JSON>"
 
   @impl Mix.Task
   def run(args) do
-    opts = IssueEventTask.parse_args!(args, @switches, @usage)
+    opts = MixTask.parse_args!(args, @switches, @usage)
 
     result =
       opts[:event]
-      |> IssueEventTask.read_event!()
+      |> MixTask.read_event!()
       |> Event.parse()
-      |> IssueEventTask.ok!()
+      |> MixTask.ok!()
       |> IssueChecklist.check()
       |> to_output()
 
-    IssueEventTask.write_result!(opts[:output], result, "issue checklist")
+    MixTask.write_result!(opts[:output], result, "issue checklist")
   end
 
   defp to_output({:skipped, reason}), do: %{"status" => "skipped", "reason" => reason}

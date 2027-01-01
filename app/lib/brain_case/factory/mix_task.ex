@@ -1,11 +1,14 @@
-defmodule BrainCase.Factory.IssueEventTask do
+defmodule BrainCase.Factory.MixTask do
   @moduledoc """
-  GitHub のイベント (issues と、工場の pull_request) と、工場の実行の記録の入力を読む mix のタスクに共通の処理。
+  工場の mix のタスク (`mix brain_case.factory.*`) に共通の処理。読む入力の種類 (GitHub のイベント、
+  工場の実行の記録の入力など) には頼らない。
 
-  `mix brain_case.factory.check_issue`、`mix brain_case.factory.check_checklist`、`mix brain_case.factory.fill_checklist` と、
+  Issue の検査のタスク (`mix brain_case.factory.check_issue`、`check_checklist`、`fill_checklist`) と、
   記録のタスク (`mix brain_case.factory.record_agent_runs`、`record_pull_request`、`append_records`) が使う。
-  引数の読み取り、イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
+  引数の読み取り、入力のファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
   1つだけを直してずれないようにする。
+
+  名前は、Mix のタスクの behaviour (`Mix.Task`) ではなく、工場の mix のタスクから呼ぶ共通の処理であることを表す。
 
   どの関数も、誤りは `Mix.raise/1` で知らせる (mix のタスクを失敗で終わらせる)。
 

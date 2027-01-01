@@ -25,7 +25,7 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecords do
 
   use Mix.Task
 
-  alias BrainCase.Factory.IssueEventTask
+  alias BrainCase.Factory.MixTask
   alias BrainCase.Factory.Record
 
   @switches [kind: :string, records: :string, data_dir: :string, output: :string]
@@ -35,11 +35,11 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecords do
 
   @impl Mix.Task
   def run(args) do
-    opts = IssueEventTask.parse_args!(args, @switches, @usage, @required)
+    opts = MixTask.parse_args!(args, @switches, @usage, @required)
 
-    kind = opts[:kind] |> Record.parse_kind() |> IssueEventTask.ok!()
+    kind = opts[:kind] |> Record.parse_kind() |> MixTask.ok!()
     records = read_records!(opts[:records])
-    groups = kind |> Record.group(records) |> IssueEventTask.ok!()
+    groups = kind |> Record.group(records) |> MixTask.ok!()
 
     # 先に全部のファイルの書き足す行を決めてから書く (途中のファイルが読めないときに、一部だけを書かない)
     appends =
@@ -55,7 +55,7 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecords do
     appended =
       appends |> Enum.map(fn {_path, _full_path, lines} -> length(lines) end) |> Enum.sum()
 
-    IssueEventTask.write_result!(
+    MixTask.write_result!(
       opts[:output],
       %{
         "status" => if(appended > 0, do: "appended", else: "unchanged"),
@@ -67,14 +67,14 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecords do
   end
 
   defp read_records!(path) do
-    case path |> IssueEventTask.read_file!() |> JSON.decode() do
+    case path |> MixTask.read_file!() |> JSON.decode() do
       {:ok, %{"records" => records}} when is_list(records) -> records
       _other -> Mix.raise("#{path}: 記録の行の JSON に、records の配列がない")
     end
   end
 
   defp new_lines!(kind, records, full_path) do
-    existing = if File.exists?(full_path), do: IssueEventTask.read_file!(full_path), else: ""
+    existing = if File.exists?(full_path), do: MixTask.read_file!(full_path), else: ""
 
     case Record.new_lines(kind, records, existing) do
       {:ok, lines} -> lines

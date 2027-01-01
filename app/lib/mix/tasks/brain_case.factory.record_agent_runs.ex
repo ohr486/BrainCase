@@ -32,7 +32,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
 
   use Mix.Task
 
-  alias BrainCase.Factory.IssueEventTask
+  alias BrainCase.Factory.MixTask
   alias BrainCase.Factory.Record.AgentRun
   alias BrainCase.Factory.Record.GitHub.Artifact
   alias BrainCase.Factory.Record.GitHub.Job
@@ -59,7 +59,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
 
   @impl Mix.Task
   def run(args) do
-    opts = IssueEventTask.parse_args!(args, @switches, @usage, @required)
+    opts = MixTask.parse_args!(args, @switches, @usage, @required)
 
     run = read!(opts[:run], &WorkflowRun.parse/1)
     jobs = read!(opts[:jobs], &Job.parse_list/1)
@@ -77,7 +77,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
     %{records: records, skipped: skipped} =
       AgentRun.build(run, jobs, job_infos, reports, pulls, artifacts)
 
-    IssueEventTask.write_result!(
+    MixTask.write_result!(
       opts[:output],
       %{"status" => "ok", "records" => records, "skipped" => skipped, "ignored" => ignored},
       "record agent runs"
@@ -85,7 +85,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
   end
 
   defp read!(path, parse) do
-    case path |> IssueEventTask.read_file!() |> parse.() do
+    case path |> MixTask.read_file!() |> parse.() do
       {:ok, value} -> value
       {:error, message} -> Mix.raise("#{path}: #{message}")
     end
@@ -96,7 +96,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
     results =
       for path <- files!(dir, suffix) do
         job_type = Path.basename(path, suffix)
-        {path, path |> IssueEventTask.read_file!() |> parse.(job_type)}
+        {path, path |> MixTask.read_file!() |> parse.(job_type)}
       end
 
     {

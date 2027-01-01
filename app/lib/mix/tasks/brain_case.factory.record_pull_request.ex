@@ -28,7 +28,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequest do
 
   use Mix.Task
 
-  alias BrainCase.Factory.IssueEventTask
+  alias BrainCase.Factory.MixTask
   alias BrainCase.Factory.Record.GitHub
   alias BrainCase.Factory.Record.PullRequest
 
@@ -48,7 +48,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequest do
 
   @impl Mix.Task
   def run(args) do
-    opts = IssueEventTask.parse_args!(args, @switches, @usage, @required)
+    opts = MixTask.parse_args!(args, @switches, @usage, @required)
 
     pull = read!(opts[:pull], &GitHub.PullRequest.parse/1)
 
@@ -66,11 +66,11 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequest do
         {:skipped, reason} -> %{"status" => "skipped", "reason" => reason, "records" => []}
       end
 
-    IssueEventTask.write_result!(opts[:output], result, "record pull request")
+    MixTask.write_result!(opts[:output], result, "record pull request")
   end
 
   defp read!(path, parse) do
-    case path |> IssueEventTask.read_file!() |> parse.() do
+    case path |> MixTask.read_file!() |> parse.() do
       {:ok, value} -> value
       {:error, message} -> Mix.raise("#{path}: #{message}")
     end

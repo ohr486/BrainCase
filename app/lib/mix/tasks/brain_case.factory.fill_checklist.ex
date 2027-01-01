@@ -23,7 +23,7 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
   alias BrainCase.Factory.ChecklistFill
   alias BrainCase.Factory.ChecklistFill.Issue
   alias BrainCase.Factory.ChecklistFill.PullRequest
-  alias BrainCase.Factory.IssueEventTask
+  alias BrainCase.Factory.MixTask
 
   @switches [event: :string, issue: :string, output: :string, output_body: :string]
   @required [:event, :issue, :output, :output_body]
@@ -32,16 +32,16 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
 
   @impl Mix.Task
   def run(args) do
-    opts = IssueEventTask.parse_args!(args, @switches, @usage, @required)
+    opts = MixTask.parse_args!(args, @switches, @usage, @required)
 
     pull_request =
-      opts[:event] |> IssueEventTask.read_event!() |> PullRequest.parse() |> IssueEventTask.ok!()
+      opts[:event] |> MixTask.read_event!() |> PullRequest.parse() |> MixTask.ok!()
 
-    issue = opts[:issue] |> IssueEventTask.read_event!() |> Issue.parse() |> IssueEventTask.ok!()
+    issue = opts[:issue] |> MixTask.read_event!() |> Issue.parse() |> MixTask.ok!()
 
     result = pull_request |> ChecklistFill.run(issue) |> to_output(opts[:output_body])
 
-    IssueEventTask.write_result!(opts[:output], result, "fill checklist")
+    MixTask.write_result!(opts[:output], result, "fill checklist")
   end
 
   defp to_output({:skipped, reason}, _body_path), do: %{"status" => "skipped", "reason" => reason}
