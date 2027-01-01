@@ -23,6 +23,12 @@ on:
 permissions:
   contents: read
 
+# キャッシュは読むだけにする (#153。道具の安全の ADR の 2027-01-01 の追記)。エージェントは、後の step を通して、
+# キャッシュの認証の情報を取れるものとして扱う。issues と issue_comment の実行は、GitHub の既定でも読むだけだが、
+# 起きかたを変えても書けるようにならないよう明示する。呼び出すレビューのワークフロー (factory-review.yml) にも効く
+# write と write-only は書かない (低い信頼の起きかたでも、明示すると develop のキャッシュに書けるようになる)
+cache-mode: read
+
 jobs:
   # 作業者が工場 (worker:factory) でない Issue に、人が factory:ready を付けたときは、動き始める前に止めて知らせる
   # (2026-12-31 に人が決めた。#115。基準は templates/issue/README.md の「作業者」)

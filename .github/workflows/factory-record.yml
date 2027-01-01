@@ -16,6 +16,10 @@ on:
 
 permissions: {}
 
+# キャッシュは読むだけにする (#153。道具の安全の ADR の 2027-01-01 の追記)。workflow_run の実行は、GitHub の既定でも
+# 読むだけだが、起きかたを変えても書けるようにならないよう明示する。write と write-only は書かない
+cache-mode: read
+
 jobs:
   agent-runs:
     name: agent runs
