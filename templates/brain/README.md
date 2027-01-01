@@ -44,11 +44,11 @@
 
 ### 工場の実行の記録
 
-工場の実行ごとの記録と、工場の PR ごとの記録を残す。[autonomy.md](../../docs/policy/autonomy.md) の昇格の条件と、[quality.md](../../docs/policy/quality.md) の「品質を測る」を、この記録から数える。
+工場の実行ごとの記録と、工場の PR ごとの記録を残す。[autonomy.md](../../docs/policy/autonomy.md) の昇格の条件と、[quality.md](../../docs/policy/quality.md) の「品質を測る」のうち修正なしでマージされた割合を、この記録から数える。
 
 - 記録するのは、工場の作業だけにする。手元のエージェントの作業は、人が会話でその都度指示するので、人の介入の数え方が合わない。手元のエージェントと人の作業の数は、利用状況で数える
 - 形式は JSON Lines (1行に1件の JSON) にする。書き足すだけにし、書いた行は書き換えない
-- 種類ごとのディレクトリに、月ごとのファイルを置く (`brain/data/factory/runs/2027-01.jsonl`、`brain/data/factory/prs/2027-01.jsonl`)。1つのファイルが大きくならず、書き足すときにぶつかりにくくするため。月は、記録の時刻 (実行の記録は `finished_at`、PR の記録は `closed_at`) の UTC の月にする
+- 種類ごとのディレクトリに、月ごとのファイルを置く (`brain/data/factory/runs/2027-01.jsonl`、`brain/data/factory/prs/2027-01.jsonl`)。1つのファイルが大きくならないようにするため。月は、記録の時刻 (実行の記録は `finished_at`、PR の記録は `closed_at`) の UTC の月にする
 - 時刻は ISO 8601 の UTC (`2027-01-01T00:00:00Z`) で書く。GitHub の API と同じ形にし、直すときの誤りを避けるため。人に見せるときに、そのプロジェクトの時刻に直す
 - どの行にも、形の版 (`schema`) を書く。項目を変えるときは版を上げ、前の版の行はそのまま残す
 - 人を表す項目は持たない (回数だけを数える)
@@ -58,7 +58,7 @@
 | 項目 | 中身 |
 |---|---|
 | `schema` | 形の版 (今は `1`) |
-| `run` | 実行を見分ける鍵 (ワークフローの実行の ID と試行の番号。例: `1234567890-1`)。同じ実行を2回書かない |
+| `run` | 実行を見分ける鍵 (ワークフローの実行の ID、試行の番号、`job`。例: `1234567890-1-implement`)。1つのワークフローの実行に、実装とレビューのように複数のジョブがあるので、`job` も含める。同じ実行を2回書かない |
 | `job` | `implement` (実装)、`fix` (修正)、`review` (レビュー) |
 | `issue` | Issue の番号 |
 | `pr` | PR の番号。実装で PR ができなかったときは `null` |
@@ -86,9 +86,9 @@ PR の記録 (`prs`): 工場の PR が閉じたとき (マージしたときと�
 
 | 数えるもの | 記録からの数え方 |
 |---|---|
-| 人の介入 (autonomy.md) | 工場の実装の実行 (`job` が `implement`) を1つの作業として、そのうち人が手を入れたものの割合。手を入れたとは、PR を作らずに止まった (`outcome` が `success` のほか) か、作った PR の記録で `fix_requests` か `human_pushes` が 0 でない、または `merged` が `false` のこと |
+| 人の介入 (autonomy.md) | 工場の実装の実行 (`job` が `implement`) を1つの作業として、そのうち人が手を入れたものの割合。手を入れたとは、PR を作らずに止まった (`outcome` が `success` のほか) か、作った PR の記録で `fix_requests` か `human_pushes` が 0 でない、または `merged` が `false` のこと。PR がまだ閉じていない作業は、結果が決まっていないので数えない。期間には、PR を作らずに止まった作業は `finished_at`、PR を作った作業は PR の `closed_at` で入れる |
 | 自動でデプロイ・更新された回数 (autonomy.md) | PR の記録のうち、`merged` が `true` で、人の介入がないもの |
 | 期間中の本番へのリリース、事故 (autonomy.md) | 本番がまだないプロジェクトでは数えるものがなく、0 とする。本番ができたら、記録の種類を足す |
 | 修正なしでマージされた割合 (quality.md) | PR の記録のうち、`merged` が `true` のものの中で、人の介入がないものの割合 |
-| リードタイム | `opened_at` − `ready_at` (PR ができるまで)、`checks_passed_at` − `opened_at` (必須のチェックが通るまで)、`closed_at` − `checks_passed_at` (人がマージするまでの待ち) |
+| リードタイム | マージした PR の記録で数える。`opened_at` − `ready_at` (PR ができるまで)、`checks_passed_at` − `opened_at` (最後の直しで必須のチェックが通るまで。修正を頼んだ PR では、人のレビューと修正の時間を含む)、`closed_at` − `checks_passed_at` (人がマージするまでの待ち) |
 | コスト | 実行の記録の `cost_usd` の合計 |
