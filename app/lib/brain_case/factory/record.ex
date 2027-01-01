@@ -41,8 +41,16 @@ defmodule BrainCase.Factory.Record do
 
   ファイルを読むことと書くことは、Mix のタスク (`mix brain_case.factory.append_records`) がする。ここは値だけを扱う。
 
+  ## 記録を数える
+
+  `mix brain_case.factory.count_records` (手元では `make count-records`) が、記録のファイルを読み、期間を決めて、
+  自律度の昇格の条件と工場の指標を数える。数え方の正本は templates/brain/README.md の「数え方」の表である。
+
+  - `BrainCase.Factory.Record.Row`: 記録のファイルの行を構造体にする (数えない行は、理由を添えて返す)
+  - `BrainCase.Factory.Record.Count`: 構造体にした行を、期間を決めて数える
+
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
-  記録の Mix のタスク (`mix brain_case.factory.*`) と、記録の行を作るモジュールから呼ぶ。
+  記録の Mix のタスク (`mix brain_case.factory.*`) と、記録の行を作るモジュールと、記録の行を読むモジュールから呼ぶ。
   """
 
   # 記録の形の版 (templates/brain/README.md)。項目を足す、消す、意味を変えるときに上げる

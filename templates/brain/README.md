@@ -97,3 +97,5 @@ PR の記録 (`pull_requests`): 工場の PR が閉じたとき (マージした
 | 修正なしでマージされた割合 (quality.md) | PR の記録のうち、`merged` が `true` のものの中で、人の介入がないものの割合 |
 | リードタイム | マージした PR の記録で数える。`opened_at` − `ready_at` (PR ができるまで)、`checks_passed_at` − `opened_at` (最後の直しで必須のチェックが通るまで。修正を頼んだ PR では、人のレビューと修正の時間を含む)、`closed_at` − `checks_passed_at` (人がマージするまでの待ち) |
 | コスト | エージェントの実行の記録の `cost_usd` の合計 |
+
+BrainCase では、`mix brain_case.factory.count_records` (手元では `make count-records`) が、この表のとおりに期間を決めて数える。PR がまだ閉じていない作業は「結果待ち」として数を別に出し、壊れた行と、記録の形の版が知らない値の行は、数えずにファイルと行の番号を出す。リードタイムは、区間ごとに数と中央値と最大を出す。

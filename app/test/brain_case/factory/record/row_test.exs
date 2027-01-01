@@ -1,0 +1,145 @@
+defmodule BrainCase.Factory.Record.RowTest do
+  @moduledoc false
+  # 記録のファイル (JSON Lines) の行を、境界で構造体にするテスト
+  use ExUnit.Case, async: true
+
+  alias BrainCase.Factory.Record.Row
+
+  @agent_run %{
+    "schema" => 1,
+    "issue_number" => 156,
+    "pr_number" => 157,
+    "run_id" => 53_112_027_648,
+    "run_attempt" => 1,
+    "job_type" => "implement",
+    "result" => "success",
+    "turns" => 16,
+    "cost_usd" => 0.78,
+    "model" => "claude-opus-5-5",
+    "started_at" => "2027-01-01T08:18:05Z",
+    "finished_at" => "2027-01-01T08:19:34Z"
+  }
+
+  @pull_request %{
+    "schema" => 1,
+    "issue_number" => 156,
+    "pr_number" => 157,
+    "merged" => true,
+    "fix_requests" => 0,
+    "human_pushes" => 0,
+    "ready_at" => "2027-01-01T08:17:33Z",
+    "opened_at" => "2027-01-01T08:19:18Z",
+    "checks_passed_at" => "2027-01-01T08:19:33Z",
+    "closed_at" => "2027-01-01T08:23:34Z"
+  }
+
+  defp lines(rows), do: Enum.map_join(rows, "\n", &JSON.encode!/1) <> "\n"
+
+  describe "エージェントの実行の記録" do
+    test "行を構造体にする" do
+      assert {[run], []} =
+               Row.parse(:agent_runs, "factory/agent_runs/2027-01.jsonl", lines([@agent_run]))
+
+      assert %Row.AgentRun{
+               issue_number: 156,
+               pr_number: 157,
+               job_type: "implement",
+               result: "success",
+               cost_usd: 0.78,
+               finished_at: ~U[2027-01-01 08:19:34Z]
+             } = run
+    end
+
+    test "PR の番号と見積もりの額は null でもよい" do
+      row = Map.merge(@agent_run, %{"pr_number" => nil, "result" => "no_pr", "cost_usd" => nil})
+
+      assert {[%Row.AgentRun{pr_number: nil, cost_usd: nil}], []} =
+               Row.parse(:agent_runs, "a.jsonl", lines([row]))
+    end
+
+    test "空の行は飛ばす" do
+      assert {[_run], []} =
+               Row.parse(:agent_runs, "a.jsonl", "\n" <> JSON.encode!(@agent_run) <> "\n\n")
+    end
+  end
+
+  describe "PR の記録" do
+    test "行を構造体にする" do
+      assert {[pr], []} = Row.parse(:pull_requests, "p.jsonl", lines([@pull_request]))
+
+      assert %Row.PullRequest{
+               pr_number: 157,
+               merged: true,
+               fix_requests: 0,
+               human_pushes: 0,
+               ready_at: ~U[2027-01-01 08:17:33Z],
+               opened_at: ~U[2027-01-01 08:19:18Z],
+               checks_passed_at: ~U[2027-01-01 08:19:33Z],
+               closed_at: ~U[2027-01-01 08:23:34Z]
+             } = pr
+    end
+
+    test "工場が実装を始めてよい印を付けた時刻と、必須のチェックが通った時刻は null でもよい" do
+      row = Map.merge(@pull_request, %{"ready_at" => nil, "checks_passed_at" => nil})
+
+      assert {[%Row.PullRequest{ready_at: nil, checks_passed_at: nil}], []} =
+               Row.parse(:pull_requests, "p.jsonl", lines([row]))
+    end
+  end
+
+  describe "数えない行" do
+    test "壊れた行は、ファイルと行の番号と理由を添えて返し、ほかの行は読む" do
+      content = JSON.encode!(@agent_run) <> "\n{壊れている\n" <> JSON.encode!(@agent_run) <> "\n"
+
+      assert {[_first, _second], [ignored]} = Row.parse(:agent_runs, "a.jsonl", content)
+      assert %{"file" => "a.jsonl", "line" => 2, "reason" => reason} = ignored
+      assert reason =~ "JSON"
+    end
+
+    test "記録の形の版が知らない値の行は数えない" do
+      row = Map.put(@agent_run, "schema", 2)
+
+      assert {[], [%{"line" => 1, "reason" => reason}]} =
+               Row.parse(:agent_runs, "a.jsonl", lines([row]))
+
+      assert reason =~ "記録の形の版"
+    end
+
+    test "項目の値の形が違う行は数えない" do
+      for {field, value} <- [
+            {"issue_number", "156"},
+            {"result", nil},
+            {"cost_usd", -1},
+            {"finished_at", "昨日"}
+          ] do
+        row = Map.put(@agent_run, field, value)
+
+        assert {[], [%{"reason" => reason}]} = Row.parse(:agent_runs, "a.jsonl", lines([row])),
+               "#{field} が #{inspect(value)} の行を数えた"
+
+        assert reason =~ field
+      end
+    end
+
+    test "PR の記録の項目の値の形が違う行は数えない" do
+      for {field, value} <- [
+            {"merged", "true"},
+            {"fix_requests", -1},
+            {"human_pushes", nil},
+            {"closed_at", nil}
+          ] do
+        row = Map.put(@pull_request, field, value)
+
+        assert {[], [%{"reason" => reason}]} =
+                 Row.parse(:pull_requests, "p.jsonl", lines([row])),
+               "#{field} が #{inspect(value)} の行を数えた"
+
+        assert reason =~ field
+      end
+    end
+
+    test "JSON のオブジェクトでない行は数えない" do
+      assert {[], [%{"line" => 1}]} = Row.parse(:pull_requests, "p.jsonl", "[1, 2]\n")
+    end
+  end
+end
