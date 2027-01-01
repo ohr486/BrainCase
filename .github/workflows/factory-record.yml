@@ -120,7 +120,8 @@ jobs:
             done
           done
 
-      # 行を作る (トークンを置かない)。行を作らなかったジョブと、使わなかった申告は、理由をログに出す
+      # 行を作る (トークンを置かない)。行を作らなかったジョブと、使わなかったファイル (形の違うジョブの情報と申告) は、
+      # 理由をログに出す。使わなかったファイルは、ワークフローの書き誤りか偽物なので、警告にする
       # 理由には、artifact の中身 (エージェントが書ける) の値が入ることがあるので、改行を消し、長さを切ってから出す
       - name: Build the records
         id: records
@@ -131,9 +132,9 @@ jobs:
           mix brain_case.factory.record_agent_runs --run "$input/run.json" --jobs "$input/jobs.json" \
             --pulls "$input/pulls.json" --artifacts "$input/artifacts.json" --workflow-dir "$input/workflow" \
             --output "$RUNNER_TEMP/records.json"
-          jq -r '(.skipped[] | "記録しなかったジョブ (\(.job_type)): \(.reason)"),
-            (.ignored[] | "使わなかった申告 (\(.file)): \(.reason)")
-            | gsub("[\\r\\n]"; " ") | .[0:300] | "::notice::" + .' "$RUNNER_TEMP/records.json"
+          jq -r 'def line: gsub("[\\r\\n]"; " ") | .[0:300];
+            (.skipped[] | "::notice::" + ("記録しなかったジョブ (\(.job_type)): \(.reason)" | line)),
+            (.ignored[] | "::warning::" + ("使わなかったファイル (\(.file)): \(.reason)" | line))' "$RUNNER_TEMP/records.json"
           if [ "$(jq '.records | length' "$RUNNER_TEMP/records.json")" -gt 0 ]; then
             echo "records=$(jq -c '.records' "$RUNNER_TEMP/records.json")" >> "$GITHUB_OUTPUT"
           fi

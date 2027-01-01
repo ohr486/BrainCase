@@ -372,7 +372,7 @@ defmodule BrainCase.Factory.Record.ParseTest do
     }
 
     test "実行の種類、Issue と PR の番号、エージェントの step と時間の上限を読む" do
-      assert JobInfo.parse(encode(@job_info)) ==
+      assert JobInfo.parse(encode(@job_info), "implement") ==
                {:ok,
                 %JobInfo{
                   job_type: "implement",
@@ -383,17 +383,30 @@ defmodule BrainCase.Factory.Record.ParseTest do
                 }}
 
       assert {:ok, %JobInfo{issue_number: nil}} =
-               JobInfo.parse(encode(Map.delete(@job_info, "issue_number")))
+               JobInfo.parse(encode(Map.delete(@job_info, "issue_number")), "implement")
+    end
+
+    test "中身の実行の種類が、ファイルの名前の実行の種類と違えば、エラーにする" do
+      # 修正のジョブの情報のファイルに、実装のジョブの情報を入れても、実装のジョブの情報にならない
+      assert {:error, message} = JobInfo.parse(encode(@job_info), "fix")
+      assert message =~ "job_info.job_type"
+      assert message =~ "fix"
     end
 
     test "知らない種類や、形の違う値は、エラーにする" do
-      assert {:error, message} = JobInfo.parse(encode(%{@job_info | "job_type" => "deploy"}))
-      assert message =~ "job_info.job_type"
-      assert {:error, _message} = JobInfo.parse(encode(%{@job_info | "job_type" => 1}))
-      assert {:error, _message} = JobInfo.parse(encode(%{@job_info | "issue_number" => "12"}))
+      assert {:error, message} =
+               JobInfo.parse(encode(%{@job_info | "job_type" => "deploy"}), "deploy")
+
+      assert message =~ "deploy"
 
       assert {:error, _message} =
-               JobInfo.parse(encode(%{@job_info | "agent_timeout_minutes" => nil}))
+               JobInfo.parse(encode(%{@job_info | "job_type" => 1}), "implement")
+
+      assert {:error, _message} =
+               JobInfo.parse(encode(%{@job_info | "issue_number" => "12"}), "implement")
+
+      assert {:error, _message} =
+               JobInfo.parse(encode(%{@job_info | "agent_timeout_minutes" => nil}), "implement")
     end
   end
 

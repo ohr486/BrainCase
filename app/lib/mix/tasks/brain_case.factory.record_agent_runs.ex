@@ -23,9 +23,11 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
       {"status": "ok", "records": [記録の行, ...], "skipped": [{"job_type": "...", "reason": "..."}, ...],
        "ignored": [{"file": "...", "reason": "..."}, ...]}
 
-  ファイルが読めないか、形が違うときは失敗で終わる。ただし、エージェントの申告の形が違うときは、その申告は
-  なかったことにし (記録の値は null)、`ignored` にファイルと理由を書いて続ける。申告はエージェントが書き換えられる
-  ので、壊されても、同じ実行のほかの記録 (GitHub の値から作るもの) を残すため。
+  ファイルが読めないか、形が違うときは失敗で終わる。ただし、ワークフローが artifact から取り出したファイル (ジョブの
+  情報と申告) の形が違うときは、そのファイルは使わず、`ignored` にファイルと理由を書いて続ける。申告はなかったことに
+  し (記録の値は null)、ジョブの情報が使えないジョブは記録しない。どちらのファイルも、エージェントが artifact を
+  上げられれば (#153) 偽物を置けるので、壊されても、同じ実行のほかの記録を残すため。
+  どちらのファイルも、実行の種類はファイルの名前から読み、中身からは読まない。
   """
 
   use Mix.Task
@@ -64,12 +66,13 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
     pulls = read!(opts[:pulls], &PullRequest.parse_list/1)
     artifacts = read!(opts[:artifacts], &Artifact.parse_list/1)
 
-    job_infos =
-      opts[:workflow_dir]
-      |> files!(@job_info)
-      |> Enum.map(fn path -> read!(path, &JobInfo.parse/1) end)
+    {job_infos, ignored_infos} =
+      read_workflow_files!(opts[:workflow_dir], @job_info, &JobInfo.parse/2)
 
-    {reports, ignored} = read_reports!(opts[:workflow_dir])
+    {reports, ignored_reports} =
+      read_workflow_files!(opts[:workflow_dir], @agent_report, &AgentReport.parse/2)
+
+    ignored = ignored_infos ++ ignored_reports
 
     %{records: records, skipped: skipped} =
       AgentRun.build(run, jobs, job_infos, reports, pulls, artifacts)
@@ -88,15 +91,16 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
     end
   end
 
-  defp read_reports!(dir) do
+  # ワークフローが書いたファイルを読む。実行の種類はファイルの名前から読んで渡す。形の違うものは、止めずに理由を返す
+  defp read_workflow_files!(dir, suffix, parse) do
     results =
-      for path <- files!(dir, @agent_report) do
-        job_type = Path.basename(path, @agent_report)
-        {path, path |> IssueEventTask.read_file!() |> AgentReport.parse(job_type)}
+      for path <- files!(dir, suffix) do
+        job_type = Path.basename(path, suffix)
+        {path, path |> IssueEventTask.read_file!() |> parse.(job_type)}
       end
 
     {
-      for({_path, {:ok, report}} <- results, do: report),
+      for({_path, {:ok, value}} <- results, do: value),
       for(
         {path, {:error, reason}} <- results,
         do: %{"file" => Path.basename(path), "reason" => reason}

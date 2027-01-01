@@ -166,20 +166,37 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRunsTest do
     assert_raise Mix.Error, ~r/ディレクトリがない/, fn -> RecordAgentRuns.run(args(dir)) end
   end
 
-  test "形の違う入力があれば、ファイルの名前を添えて止める", %{tmp_dir: dir} do
+  test "形の違うジョブの情報は、止めずに使わず、ほかのジョブの記録を残す", %{tmp_dir: dir} do
+    # 偽の artifact に壊れたジョブの情報を入れられても、同じ実行のほかの記録を消させない
+    write_workflow!(dir)
+    File.write!(Path.join(dir, "workflow/fix.job_info.json"), "{")
+
+    RecordAgentRuns.run(args(dir))
+
+    result = dir |> Path.join("records.json") |> File.read!() |> JSON.decode!()
+    assert [%{"job_type" => "implement", "issue_number" => 12}] = result["records"]
+    assert [%{"file" => "fix.job_info.json", "reason" => _reason}] = result["ignored"]
+  end
+
+  test "ほかの実行の種類のファイルに入れたジョブの情報は、その実行の種類の記録に使わない", %{tmp_dir: dir} do
+    # 修正のジョブの情報のファイルに、Issue の番号を偽った実装のジョブの情報を入れても、実装の記録は本物のまま
     write_workflow!(dir)
 
-    bad =
-      write_json!(Path.join(dir, "workflow/bad.job_info.json"), %{
-        @implement_info
-        | "job_type" => "deploy"
-      })
+    write_json!(Path.join(dir, "workflow/fix.job_info.json"), %{
+      @implement_info
+      | "issue_number" => 99
+    })
 
-    assert_raise Mix.Error, ~r/bad\.job_info\.json: job_info\.job_type/, fn ->
-      RecordAgentRuns.run(args(dir))
-    end
+    RecordAgentRuns.run(args(dir))
 
-    File.rm!(bad)
+    result = dir |> Path.join("records.json") |> File.read!() |> JSON.decode!()
+    assert [%{"job_type" => "implement", "issue_number" => 12}] = result["records"]
+    assert [%{"file" => "fix.job_info.json", "reason" => reason}] = result["ignored"]
+    assert reason =~ "job_info.job_type"
+  end
+
+  test "形の違う GitHub の入力があれば、ファイルの名前を添えて止める", %{tmp_dir: dir} do
+    write_workflow!(dir)
     jobs = write_json!(Path.join(dir, "bad-jobs.json"), %{"jobs" => nil})
 
     assert_raise Mix.Error, ~r/bad-jobs\.json/, fn ->
