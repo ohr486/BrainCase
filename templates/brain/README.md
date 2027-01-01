@@ -58,8 +58,9 @@
 | 項目 | 中身 |
 |---|---|
 | `schema` | 記録の形の版 (今は `1`) |
-| `run` | 実行を見分ける鍵 (ワークフローの実行の ID、試行の番号、`job`。例: `1234567890-1-implement`)。1つのワークフローの実行に、実装とレビューのように複数のジョブがあるので、`job` も含める。同じ実行を2回書かない |
-| `job` | `implement` (実装)、`fix` (修正)、`review` (レビュー) |
+| `run_id` | ワークフローの実行の ID (GitHub Actions の `github.run_id`) |
+| `run_attempt` | そのワークフローの実行の試行の番号 (`github.run_attempt`。動かし直すと増える) |
+| `job_type` | エージェントの実行の種類。`implement` (実装)、`fix` (修正)、`review` (レビュー)。1つのワークフローの実行に、実装とレビューのように複数の種類があるので、`run_id`、`run_attempt`、`job_type` の組で1回の実行を見分ける。同じ組を2回書かない |
 | `issue` | Issue の番号 |
 | `pr` | PR の番号。実装で PR ができなかったときは `null` |
 | `started_at`、`finished_at` | エージェントの実行の始まりと終わり |
@@ -86,7 +87,7 @@ PR の記録 (`prs`): 工場の PR が閉じたとき (マージしたときと�
 
 | 数えるもの | 記録からの数え方 |
 |---|---|
-| 人の介入 (autonomy.md) | 工場の実装の実行 (`job` が `implement`) を1つの作業として、そのうち人が手を入れたものの割合。手を入れたとは、PR を作らずに止まった (`result` が `success` のほか) か、作った PR の記録で `fix_requests` か `human_pushes` が 0 でない、または `merged` が `false` のこと。PR がまだ閉じていない作業は、結果が決まっていないので数えない。期間には、PR を作らずに止まった作業は `finished_at`、PR を作った作業は PR の `closed_at` で入れる |
+| 人の介入 (autonomy.md) | 工場の実装の実行 (`job_type` が `implement`) を1つの作業として、そのうち人が手を入れたものの割合。手を入れたとは、PR を作らずに止まった (`result` が `success` のほか) か、作った PR の記録で `fix_requests` か `human_pushes` が 0 でない、または `merged` が `false` のこと。PR がまだ閉じていない作業は、結果が決まっていないので数えない。期間には、PR を作らずに止まった作業は `finished_at`、PR を作った作業は PR の `closed_at` で入れる |
 | 自動でデプロイ・更新された回数 (autonomy.md) | PR の記録のうち、`merged` が `true` で、人の介入がないもの |
 | 期間中の本番へのリリース、事故 (autonomy.md) | 本番がまだないプロジェクトでは数えるものがなく、0 とする。本番ができたら、記録の種類を足す |
 | 修正なしでマージされた割合 (quality.md) | PR の記録のうち、`merged` が `true` のものの中で、人の介入がないものの割合 |
