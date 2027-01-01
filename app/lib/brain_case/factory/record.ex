@@ -2,10 +2,12 @@ defmodule BrainCase.Factory.Record do
   @moduledoc """
   工場の実行の記録の入口。記録の行の形と、記録のファイルに書き足す行を決める。
 
-  形の正本は templates/brain/README.md の「工場の実行の記録」である。記録は2種類ある。
+  形の正本は templates/brain/README.md の「工場の実行の記録」と「利用状況」である。記録は3種類ある。
 
   - `:agent_runs` (エージェントの実行の記録): 工場のエージェントの実行が1回終わるたびに1行
   - `:pull_requests` (PR の記録): 工場の PR が閉じたときに1行
+  - `:usage_events` (利用状況): GitHub の出来事ごとに1行。行は `BrainCase.Factory.Usage` が作る (取り込みのワークフローは
+    `.github/workflows/usage-record.yml`)。書き足すところ (下の3と「記録のファイル」) は、工場の実行の記録と同じにする
 
   ## 記録の流れと、モジュールの関係
 
@@ -31,12 +33,12 @@ defmodule BrainCase.Factory.Record do
 
   ## 記録のファイル
 
-  - ファイルは、種類ごとのディレクトリの、月ごとの JSON Lines (`factory/agent_runs/2027-01.jsonl` など。記録の
-    ディレクトリ `brain/data/` からの相対のパス)。月は、記録の時刻 (`:agent_runs` は `finished_at`、`:pull_requests`
-    は `closed_at`) の UTC の月
+  - ファイルは、種類ごとのディレクトリの、月ごとの JSON Lines (`factory/agent_runs/2027-01.jsonl`、
+    `usage/events/2027-01.jsonl` など。記録のディレクトリ `brain/data/` からの相対のパス)。月は、記録の時刻
+    (`:agent_runs` は `finished_at`、`:pull_requests` は `closed_at`、`:usage_events` は `occurred_at`) の UTC の月
   - 書き足すだけにし、書いた行は変えない。同じ鍵の行は2回書かない。鍵は、`:agent_runs` は `run_id`、`run_attempt`、
     `job_type` の組、`:pull_requests` は `pr_number` と `closed_at` の組 (閉じた後に開き直して、また閉じたときは、
-    別の行になる)。ワークフローを動かし直しても、同じ行が増えない
+    別の行になる)、`:usage_events` は `event_id`。ワークフローを動かし直しても、同じ行が増えない
   - 項目は、正本の表の順に並べる
 
   ファイルを読むことと書くことは、Mix のタスク (`mix brain_case.factory.append_records`) がする。ここは値だけを扱う。
@@ -64,12 +66,16 @@ defmodule BrainCase.Factory.Record do
                  started_at finished_at)
   @pull_request_fields ~w(schema issue_number pr_number merged fix_requests human_pushes ready_at opened_at
                 checks_passed_at closed_at)
+  @usage_event_fields ~w(schema event_id event kind number actor_role work_issue worker label review_state
+                occurred_at)
 
   # 月を読む時刻の形 (`2027-01-01T00:00:00Z`)
   @time ~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
 
-  @typedoc "記録の種類。`:agent_runs` はエージェントの実行の記録、`:pull_requests` は PR の記録"
-  @type kind :: :agent_runs | :pull_requests
+  @typedoc """
+  記録の種類。`:agent_runs` はエージェントの実行の記録、`:pull_requests` は PR の記録、`:usage_events` は利用状況
+  """
+  @type kind :: :agent_runs | :pull_requests | :usage_events
 
   @typedoc "記録の1行。鍵は項目の名前"
   @type t :: %{required(String.t()) => term()}
@@ -86,14 +92,16 @@ defmodule BrainCase.Factory.Record do
   @spec fields(kind()) :: [String.t()]
   def fields(:agent_runs), do: @agent_run_fields
   def fields(:pull_requests), do: @pull_request_fields
+  def fields(:usage_events), do: @usage_event_fields
 
-  @doc "記録の種類の名前 (`agent_runs` か `pull_requests`) を読む"
+  @doc "記録の種類の名前 (`agent_runs`、`pull_requests`、`usage_events`) を読む"
   @spec parse_kind(String.t()) :: {:ok, kind()} | {:error, String.t()}
   def parse_kind("agent_runs"), do: {:ok, :agent_runs}
   def parse_kind("pull_requests"), do: {:ok, :pull_requests}
+  def parse_kind("usage_events"), do: {:ok, :usage_events}
 
   def parse_kind(other),
-    do: {:error, "記録の種類が agent_runs でも pull_requests でもない (#{inspect(other)})"}
+    do: {:error, "記録の種類が agent_runs、pull_requests、usage_events のどれでもない (#{inspect(other)})"}
 
   @doc """
   記録を、書くファイルごとに分ける。ファイルは記録のディレクトリからの相対のパスで、順番は変えない。
@@ -147,14 +155,19 @@ defmodule BrainCase.Factory.Record do
 
   defp path(kind, record) do
     <<month::binary-size(7), _rest::binary>> = Map.fetch!(record, time_field(kind))
-    "factory/#{kind}/#{month}.jsonl"
+    "#{directory(kind)}/#{month}.jsonl"
   end
+
+  defp directory(:usage_events), do: "usage/events"
+  defp directory(kind), do: "factory/#{kind}"
 
   defp time_field(:agent_runs), do: "finished_at"
   defp time_field(:pull_requests), do: "closed_at"
+  defp time_field(:usage_events), do: "occurred_at"
 
   defp key(:agent_runs, record), do: {record["run_id"], record["run_attempt"], record["job_type"]}
   defp key(:pull_requests, record), do: {record["pr_number"], record["closed_at"]}
+  defp key(:usage_events, record), do: record["event_id"]
 
   defp validate(kind, records) do
     case Enum.find_index(records, &(not valid?(kind, &1))) do

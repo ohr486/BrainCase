@@ -1,0 +1,321 @@
+defmodule BrainCase.Factory.Usage do
+  @moduledoc """
+  利用状況 (GitHub の出来事) の行を決める。形と数え方の正本は templates/brain/README.md の「利用状況」である。
+
+  ## 取り込みの流れと、モジュールの関係
+
+  取り込みのワークフロー (`.github/workflows/usage-record.yml`) が、1日に1回 (と、人が期間を決めて動かしたとき)、
+  次の順に動かす。Elixir は GitHub に通信しない (工場の判断の ADR)。
+
+  1. ワークフローが、GitHub の API の JSON (Issue と PR の一覧、PR の一覧、Issue の出来事、コメント、行へのコメント、
+     レビュー) を集めて、ファイルに置く (読むだけのトークン)
+  2. `mix brain_case.factory.record_usage`: JSON を `BrainCase.Factory.Usage.GitHub.*` の構造体にし、このモジュールが、
+     期間の中に起きた出来事の行を決める
+  3. `mix brain_case.factory.append_records --kind usage_events`: `BrainCase.Factory.Record` が、記録のファイル
+     (`usage/events/<月>.jsonl`) に、まだない行 (`event_id` が同じ行がないもの) だけを決め、タスクが書き足す
+  4. ワークフローが、記録だけのブランチに commit して push する (記録の App)
+
+  ## 決まり
+
+  - 自由記述 (タイトル、本文、コメントの本文) とアカウント名は、行に書かない。本文は、PR の `Issue: #<番号>` の行と、
+    工場のレビューの印を読むためだけに、境界 (`BrainCase.Factory.Usage.GitHub.*`) で読み、構造体に残さない
+  - 役目 (`actor_role`) は `role/1` で決める
+  - 作業の Issue (`work_issue`): Issue の出来事はその Issue。PR の出来事は、工場の PR のブランチの名前
+    (`claude/issue-<番号>-...`)、本文の `Issue: #<番号>` の行、ほかのブランチの名前 (`<type>/<番号>-...`) の順に読む
+  - 作業者 (`worker`): 作業の Issue の、取り込むときの `worker:*` のラベル。1つだけ付いているときに書く
+  - マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない。2つの時刻は1秒ずれることが
+    あるので、時刻では組にせず、マージした PR の最後の `closed` を組とみなす (マージした PR は開き直せない)。そのため、
+    Issue の出来事は期間で絞らずに全部渡す
+  - レビューは、取り込むときの状態を書く。下書き (状態が `PENDING` か、出した時刻がないもの) は書かない
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  から呼ぶ。
+  """
+
+  alias BrainCase.Factory.Record
+  alias BrainCase.Factory.Record.Input
+  alias BrainCase.Factory.Usage.GitHub.Actor
+  alias BrainCase.Factory.Usage.GitHub.Comment
+  alias BrainCase.Factory.Usage.GitHub.IssueEvent
+  alias BrainCase.Factory.Usage.GitHub.Item
+  alias BrainCase.Factory.Usage.GitHub.Review
+  alias BrainCase.Factory.Usage.GitHub.ReviewComment
+  alias BrainCase.Factory.Usage.Sources
+
+  # GitHub Actions のワークフローのトークン (GITHUB_TOKEN) で動いたときのログイン名
+  @workflow_login "github-actions[bot]"
+
+  # 名前を書くラベル (工場と Issue の仕組みのラベル。templates/labels/)。ほかは other にする
+  @label_prefixes ~w(type: needs: factory: worker:)
+
+  # 作業者のラベルと、記録に書く値
+  @workers %{
+    "worker:factory" => "factory",
+    "worker:local-agent" => "local-agent",
+    "worker:human" => "human"
+  }
+
+  # レビューの状態 (GitHub の API の値) と、記録に書く値。PENDING (下書き) は書かない
+  @review_states %{
+    "APPROVED" => "approved",
+    "CHANGES_REQUESTED" => "changes_requested",
+    "COMMENTED" => "commented",
+    "DISMISSED" => "dismissed"
+  }
+
+  @factory_branch ~r/^claude\/issue-(\d+)-/
+  @work_branch ~r/^[a-z]+\/(\d+)-/
+
+  @typedoc "書かなかった出来事と理由 (ワークフローがログに出す)"
+  @type skipped :: %{required(String.t()) => String.t()}
+
+  @doc """
+  期間 (`from` 以上、`to` より前) に起きた出来事の行を、起きた時刻の順に返す。書けなかった出来事は、理由を添えて返す。
+  決まりで書かないもの (ほかの種類の Issue の出来事、マージと組の `closed`、下書きのレビュー) は、理由を返さない。
+  """
+  @spec rows(Sources.t(), DateTime.t(), DateTime.t()) :: {[Record.t()], [skipped()]}
+  def rows(%Sources{} = sources, from, to) do
+    context = %{
+      items: Map.new(sources.items, &{&1.number, &1}),
+      pulls: Map.new(sources.pulls, &{&1.number, &1})
+    }
+
+    in_range =
+      (opened(sources.items) ++
+         issue_events(sources.issue_events) ++
+         comments(sources.comments, context) ++
+         review_comments(sources.review_comments) ++
+         reviews(sources.reviews))
+      |> Enum.filter(&in_range?(&1, from, to))
+
+    records =
+      for({:ok, event} <- in_range, do: row(event, context))
+      |> Enum.sort_by(&{&1["occurred_at"], &1["event_id"]})
+
+    skipped = for {:skip, _at, reason} <- in_range, do: %{"reason" => reason}
+    {records, skipped}
+  end
+
+  @doc """
+  アカウントの役目。工場の App のログイン名 (`BrainCase.Factory.Record.factory_login/0`) は `factory`、
+  `github-actions[bot]` は `workflow`、ほかの種類が `Bot` のアカウントは `bot`、ほかは `human`
+  (人と手元のエージェントは、同じ人のアカウントで操作するので分けない)。アカウントが分からない (消えたアカウントなどで
+  `null`) ときは nil
+  """
+  @spec role(Actor.t() | nil) :: String.t() | nil
+  def role(nil), do: nil
+
+  def role(%Actor{login: login, type: type}) do
+    cond do
+      login == Record.factory_login() -> "factory"
+      login == @workflow_login -> "workflow"
+      type == "Bot" -> "bot"
+      true -> "human"
+    end
+  end
+
+  # --- 出来事を集める。{:ok, 出来事} か {:skip, 時刻, 理由} にする
+
+  defp opened(items) do
+    Enum.map(items, fn %Item{} = item ->
+      event = if item.pull_request?, do: "pr_opened", else: "issue_opened"
+
+      event(event, "#{event}:#{item.number}", item.pull_request?, item.number, item.author,
+        at: item.created_at
+      )
+    end)
+  end
+
+  defp issue_events(events) do
+    paired = merge_paired_closes(events)
+    Enum.flat_map(events, &issue_event(&1, paired))
+  end
+
+  defp issue_event(%IssueEvent{event: "closed"} = e, paired) do
+    if MapSet.member?(paired, e.id), do: [], else: [from_issue_event(e, prefix(e, "closed"))]
+  end
+
+  defp issue_event(%IssueEvent{event: "reopened"} = e, _paired),
+    do: [from_issue_event(e, prefix(e, "reopened"))]
+
+  defp issue_event(%IssueEvent{event: "merged", pull_request?: true} = e, _paired),
+    do: [from_issue_event(e, "pr_merged")]
+
+  defp issue_event(%IssueEvent{event: "labeled"} = e, _paired),
+    do: [from_issue_event(e, "label_added")]
+
+  defp issue_event(%IssueEvent{event: "unlabeled"} = e, _paired),
+    do: [from_issue_event(e, "label_removed")]
+
+  defp issue_event(%IssueEvent{}, _paired), do: []
+
+  defp from_issue_event(e, name) do
+    event(name, "#{name}:#{e.id}", e.pull_request?, e.number, e.actor, at: e.at, label: e.label)
+  end
+
+  defp prefix(%IssueEvent{pull_request?: true}, name), do: "pr_" <> name
+  defp prefix(%IssueEvent{pull_request?: false}, name), do: "issue_" <> name
+
+  # マージした PR の、最後の closed の出来事の id
+  defp merge_paired_closes(events) do
+    merged =
+      for %IssueEvent{event: "merged", pull_request?: true, number: number} <- events,
+          into: MapSet.new(),
+          do: number
+
+    events
+    |> Enum.filter(
+      &(&1.event == "closed" and &1.pull_request? and MapSet.member?(merged, &1.number))
+    )
+    |> Enum.group_by(& &1.number)
+    |> Enum.map(fn {_number, closes} ->
+      Enum.max_by(closes, &{DateTime.to_unix(&1.at), &1.id}).id
+    end)
+    |> MapSet.new()
+  end
+
+  defp comments(comments, context) do
+    Enum.map(comments, fn %Comment{} = comment ->
+      case Map.fetch(context.items, comment.number) do
+        {:ok, %Item{pull_request?: pull_request?}} ->
+          name = comment_event(comment)
+
+          event(name, "#{name}:#{comment.id}", pull_request?, comment.number, comment.author,
+            at: comment.at
+          )
+
+        :error ->
+          {:skip, comment.at,
+           "コメント #{comment.id} の Issue か PR (##{comment.number}) が、Issue と PR の一覧にない"}
+      end
+    end)
+  end
+
+  defp comment_event(%Comment{factory_review_marker?: true, author: author}) do
+    if role(author) == "factory", do: "factory_review_created", else: "comment_created"
+  end
+
+  defp comment_event(%Comment{}), do: "comment_created"
+
+  defp review_comments(comments) do
+    Enum.map(comments, fn %ReviewComment{} = comment ->
+      event(
+        "review_comment_created",
+        "review_comment_created:#{comment.id}",
+        true,
+        comment.number,
+        comment.author,
+        at: comment.at
+      )
+    end)
+  end
+
+  defp reviews(reviews) do
+    Enum.flat_map(reviews, fn
+      %Review{state: "PENDING"} ->
+        []
+
+      %Review{submitted_at: nil} ->
+        []
+
+      %Review{} = review ->
+        case Map.fetch(@review_states, review.state) do
+          {:ok, state} ->
+            [
+              event(
+                "review_submitted",
+                "review_submitted:#{review.id}",
+                true,
+                review.number,
+                review.author,
+                at: review.submitted_at,
+                review_state: state
+              )
+            ]
+
+          :error ->
+            [{:skip, review.submitted_at, "レビュー #{review.id} の状態が知らない値 (#{review.state})"}]
+        end
+    end)
+  end
+
+  defp event(name, event_id, pull_request?, number, actor, opts) do
+    {:ok,
+     %{
+       event: name,
+       event_id: event_id,
+       kind: if(pull_request?, do: "pull_request", else: "issue"),
+       number: number,
+       actor: actor,
+       label: Keyword.get(opts, :label),
+       review_state: Keyword.get(opts, :review_state),
+       at: Keyword.fetch!(opts, :at)
+     }}
+  end
+
+  defp in_range?({:ok, %{at: at}}, from, to), do: within?(at, from, to)
+  defp in_range?({:skip, at, _reason}, from, to), do: within?(at, from, to)
+
+  defp within?(at, from, to),
+    do: DateTime.compare(at, from) != :lt and DateTime.compare(at, to) == :lt
+
+  # --- 行にする
+
+  defp row(event, context) do
+    work_issue = work_issue(event.kind, event.number, context)
+
+    %{
+      "schema" => Record.schema(),
+      "event_id" => event.event_id,
+      "event" => event.event,
+      "kind" => event.kind,
+      "number" => event.number,
+      "actor_role" => role(event.actor),
+      "work_issue" => work_issue,
+      "worker" => worker(work_issue, context),
+      "label" => label(event.label),
+      "review_state" => event.review_state,
+      "occurred_at" => Input.format_time(event.at)
+    }
+  end
+
+  defp work_issue("issue", number, _context), do: number
+
+  defp work_issue("pull_request", number, context) do
+    case Map.fetch(context.pulls, number) do
+      {:ok, pull} ->
+        branch_number(@factory_branch, pull.head_ref) || pull.issue_line ||
+          branch_number(@work_branch, pull.head_ref)
+
+      :error ->
+        nil
+    end
+  end
+
+  defp branch_number(pattern, ref) do
+    case Regex.run(pattern, ref) do
+      [_match, number] -> positive(String.to_integer(number))
+      nil -> nil
+    end
+  end
+
+  defp positive(0), do: nil
+  defp positive(number), do: number
+
+  defp worker(nil, _context), do: nil
+
+  defp worker(work_issue, context) do
+    with {:ok, %Item{labels: labels}} <- Map.fetch(context.items, work_issue),
+         [worker] <- labels |> Enum.flat_map(&List.wrap(@workers[&1])) |> Enum.uniq() do
+      worker
+    else
+      _other -> nil
+    end
+  end
+
+  defp label(nil), do: nil
+
+  defp label(name) do
+    if String.starts_with?(name, @label_prefixes), do: name, else: "other"
+  end
+end

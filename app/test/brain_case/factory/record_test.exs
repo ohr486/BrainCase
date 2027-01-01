@@ -115,11 +115,58 @@ defmodule BrainCase.Factory.RecordTest do
     assert {:error, _message} = Record.new_lines(:agent_runs, [run_record()], "[1]")
   end
 
+  defp usage_record(overrides \\ %{}) do
+    Map.merge(
+      %{
+        "schema" => 1,
+        "event_id" => "comment_created:1",
+        "event" => "comment_created",
+        "kind" => "issue",
+        "number" => 12,
+        "actor_role" => "human",
+        "work_issue" => 12,
+        "worker" => "local-agent",
+        "label" => nil,
+        "review_state" => nil,
+        "occurred_at" => "2027-01-31T23:59:59Z"
+      },
+      overrides
+    )
+  end
+
+  test "利用状況は、occurred_at の UTC の月の usage/events のファイルに分け、event_id が同じ行は書かない" do
+    january = usage_record()
+
+    february =
+      usage_record(%{"event_id" => "comment_created:2", "occurred_at" => "2027-02-01T00:00:00Z"})
+
+    assert Record.group(:usage_events, [february, january]) ==
+             {:ok,
+              [
+                {"usage/events/2027-01.jsonl", [january]},
+                {"usage/events/2027-02.jsonl", [february]}
+              ]}
+
+    existing = Record.encode(:usage_events, january) <> "\n"
+
+    # 同じ event_id は、ほかの項目 (取り込むときに読む worker など) が違っても書かない
+    again = usage_record(%{"worker" => "human"})
+
+    assert Record.new_lines(:usage_events, [again, february, february], existing) ==
+             {:ok, [Record.encode(:usage_events, february)]}
+
+    assert String.starts_with?(
+             Record.encode(:usage_events, january),
+             ~s({"schema":1,"event_id":"comment_created:1","event":"comment_created",)
+           )
+  end
+
   test "記録の種類の名前を読む" do
     assert Record.parse_kind("agent_runs") == {:ok, :agent_runs}
     assert Record.parse_kind("pull_requests") == {:ok, :pull_requests}
+    assert Record.parse_kind("usage_events") == {:ok, :usage_events}
     assert {:error, message} = Record.parse_kind("other")
-    assert message =~ "agent_runs でも pull_requests でもない"
+    assert message =~ "agent_runs、pull_requests、usage_events のどれでもない"
   end
 
   test "工場の App のログイン名と、記録の形の版" do
