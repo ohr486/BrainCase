@@ -121,6 +121,28 @@ defmodule BrainCase.Factory.Record.RowTest do
       end
     end
 
+    test "実行の種類と結果が、記録の形の表にない値の行は数えない" do
+      for {field, value} <- [{"job_type", "Implement"}, {"result", "succeeded"}] do
+        row = Map.put(@agent_run, field, value)
+
+        assert {[], [%{"reason" => reason}]} = Row.parse(:agent_runs, "a.jsonl", lines([row])),
+               "#{field} が #{inspect(value)} の行を数えた"
+
+        assert reason =~ field
+        assert reason =~ value
+      end
+    end
+
+    test "記録の形の表にある実行の種類と結果は、どれも読む" do
+      rows =
+        for job_type <- ~w(implement fix review),
+            result <- ~w(success no_pr max_turns max_budget timeout error cancelled),
+            do: Map.merge(@agent_run, %{"job_type" => job_type, "result" => result})
+
+      assert {read, []} = Row.parse(:agent_runs, "a.jsonl", lines(rows))
+      assert length(read) == 21
+    end
+
     test "PR の記録の項目の値の形が違う行は数えない" do
       for {field, value} <- [
             {"merged", "true"},

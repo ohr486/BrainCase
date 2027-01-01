@@ -6,7 +6,8 @@ defmodule BrainCase.Factory.Record.Row do
 
   - `:agent_runs` の行は `BrainCase.Factory.Record.Row.AgentRun`、`:pull_requests` の行は
     `BrainCase.Factory.Record.Row.PullRequest` にする。数えるのに使う項目だけを持つ
-  - 記録の形の版 (`schema`) が知らない値の行と、壊れた行 (JSON のオブジェクトとして読めない、項目の値の形が違う) は、
+  - 記録の形の版 (`schema`) が知らない値の行と、壊れた行 (JSON のオブジェクトとして読めない、項目の値の形が違う、
+    実行の種類 (`job_type`) と結果 (`result`) が記録の形の表にない値) は、
     数えずに、ファイルと行の番号と理由を返す (黙って捨てない)。ほかの行は読む
   - 空の行は飛ばす
 
@@ -19,6 +20,10 @@ defmodule BrainCase.Factory.Record.Row do
 
   alias BrainCase.Factory.Record
   alias BrainCase.Factory.Record.Input
+
+  # 記録の形の表 (templates/brain/README.md) にある値。ほかの値の行は、数え方が変わらないよう数えない
+  @job_types ~w(implement fix review)
+  @results ~w(success no_pr max_turns max_budget timeout error cancelled)
 
   defmodule AgentRun do
     @moduledoc """
@@ -128,8 +133,8 @@ defmodule BrainCase.Factory.Record.Row do
          {:ok, pr_number} <- Input.optional_pos_integer(map, "pr_number", what),
          {:ok, run_id} <- Input.pos_integer(map, "run_id", what),
          {:ok, run_attempt} <- Input.pos_integer(map, "run_attempt", what),
-         {:ok, job_type} <- Input.string(map, "job_type", what),
-         {:ok, result} <- Input.string(map, "result", what),
+         {:ok, job_type} <- one_of(map, "job_type", @job_types, what),
+         {:ok, result} <- one_of(map, "result", @results, what),
          {:ok, cost_usd} <- Input.optional_number(map, "cost_usd", what),
          {:ok, finished_at} <- Input.time(map, "finished_at", what) do
       {:ok,
@@ -168,6 +173,14 @@ defmodule BrainCase.Factory.Record.Row do
          checks_passed_at: checks_passed_at,
          closed_at: closed_at
        }}
+    end
+  end
+
+  defp one_of(map, key, values, what) do
+    with {:ok, value} <- Input.string(map, key, what) do
+      if value in values,
+        do: {:ok, value},
+        else: {:error, "#{what}.#{key} が #{Enum.join(values, "、")} のどれでもない (#{value})"}
     end
   end
 

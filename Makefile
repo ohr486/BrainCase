@@ -57,7 +57,7 @@ check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告�
 BRAIN_DATA_DIR := app/tmp/brain-data
 
 count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の時刻。例: FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)
-	@test -n "$(FROM)" -a -n "$(TO)" || { echo "FROM と TO が要る (例: make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
+	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
 	git fetch --quiet origin brain-data
 	rm -rf $(BRAIN_DATA_DIR) && mkdir -p $(BRAIN_DATA_DIR)
 	git archive FETCH_HEAD brain/data | tar -x -C $(BRAIN_DATA_DIR)
