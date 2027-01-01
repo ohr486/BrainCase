@@ -2,7 +2,7 @@ defmodule BrainCase.Factory.MixTask do
   @moduledoc """
   工場の Mix のタスクに共通の処理。GitHub のイベントを読むタスク (`mix brain_case.factory.check_issue`、
   `check_checklist`、`fill_checklist`) に限らず、記録のタスク (`mix brain_case.factory.record_agent_runs`、
-  `record_pull_request`、`append_records`) も使う。引数の読み取り、入力のファイルの読み込み、
+  `record_pull_request`、`append_records`、`count_records`) も使う。引数の読み取り、入力のファイルの読み込み、
   結果の JSON の書き出しを、ここの1か所に置き、1つだけを直してずれないようにする。
 
   名前は、Mix のタスクの behaviour (`Mix.Task`) ではなく、Mix のタスクから呼ぶ共通の処理であることを表す。

@@ -69,7 +69,7 @@ defmodule BrainCase.Factory.MixTaskTest do
     @describetag :tmp_dir
 
     test "ファイルの中身を返す", %{tmp_dir: dir} do
-      path = Path.join(dir, "event.json")
+      path = Path.join(dir, "input.json")
       File.write!(path, ~s({"a": 1}))
 
       assert MixTask.read_file!(path) == ~s({"a": 1})
