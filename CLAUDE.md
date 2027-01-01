@@ -133,7 +133,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 - 記録だけのブランチ: `brain-data`。工場の実行の記録などを置く。書くのは記録のワークフロー (記録の App) だけで、人もエージェントも PR を出さず、push もしない。ruleset で守る ([templates/rulesets/](templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
 - マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは自動で消える
-- コミットメッセージは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)
+- 作業ブランチのコミットメッセージと、作業の PR のタイトルは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)。description は日本語で書く。作業の PR は Squash でマージするので、develop に残るコミットの件名は PR のタイトルに、本文は作業ブランチのコミットメッセージになる。リリースの PR の Merge commit の件名は、GitHub が付ける既定のまま (合わせるかは #168 で決める)
 
 ## ライセンス
 
