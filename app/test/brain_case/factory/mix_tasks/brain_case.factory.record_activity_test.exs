@@ -23,7 +23,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivityTest do
           "created_at" => "2027-01-01T01:00:00Z"
         }
       ],
-      pulls: [],
+      pull_requests: [],
       issue_events: [],
       comments: [
         %{

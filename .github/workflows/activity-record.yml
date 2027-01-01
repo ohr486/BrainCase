@@ -103,11 +103,11 @@ jobs:
             gh api --paginate "repos/${GH_REPO}/$1" --jq '.[]' | jq -s . > "$input/$2"
           }
           fetch "issues?state=all&per_page=100" issues.json
-          fetch "pulls?state=all&per_page=100" pulls.json
+          fetch "pulls?state=all&per_page=100" pull-requests.json
           fetch "issues/events?per_page=100" issue-events.json
           fetch "issues/comments?since=${FROM}&per_page=100" comments.json
           fetch "pulls/comments?since=${FROM}&per_page=100" review-comments.json
-          jq -r --arg from "$FROM" '.[] | select(.updated_at >= $from) | .number' "$input/pulls.json" \
+          jq -r --arg from "$FROM" '.[] | select(.updated_at >= $from) | .number' "$input/pull-requests.json" \
             | while read -r number; do
                 # ループの標準入力 (PR の番号) を読ませない
                 gh api --paginate "repos/${GH_REPO}/pulls/${number}/reviews?per_page=100" --jq '.[]' < /dev/null
@@ -127,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           input="$RUNNER_TEMP/activity-input"
-          mix brain_case.factory.record_activity --issues "$input/issues.json" --pulls "$input/pulls.json" \
+          mix brain_case.factory.record_activity --issues "$input/issues.json" --pull-requests "$input/pull-requests.json" \
             --issue-events "$input/issue-events.json" --comments "$input/comments.json" \
             --review-comments "$input/review-comments.json" --reviews "$input/reviews.json" \
             --from "$FROM" --to "$TO" --output "$RUNNER_TEMP/records.json"

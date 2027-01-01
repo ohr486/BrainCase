@@ -1,4 +1,4 @@
-defmodule BrainCase.Factory.Activity.GitHub.Pull do
+defmodule BrainCase.Factory.Activity.GitHub.PullRequest do
   @moduledoc """
   PR の一覧 (REST API の `GET /repos/{owner}/{repo}/pulls?state=all` の JSON の配列) を読み、構造体にする。
 
@@ -31,17 +31,17 @@ defmodule BrainCase.Factory.Activity.GitHub.Pull do
   @doc "PR の一覧の JSON を読み、構造体のリストを返す"
   @spec parse_list(String.t()) :: Input.result([t()])
   def parse_list(json) do
-    with {:ok, pulls} <- Input.list(json, "pulls") do
-      Input.map_all(pulls, "pulls", &parse_pull/2)
+    with {:ok, pull_requests} <- Input.list(json, "pull_requests") do
+      Input.map_all(pull_requests, "pull_requests", &parse_pull_request/2)
     end
   end
 
-  defp parse_pull(pull, what) do
-    with {:ok, number} <- Input.pos_integer(pull, "number", what),
-         {:ok, head} <- Input.object_field(pull, "head", what),
+  defp parse_pull_request(pull_request, what) do
+    with {:ok, number} <- Input.pos_integer(pull_request, "number", what),
+         {:ok, head} <- Input.object_field(pull_request, "head", what),
          {:ok, head_ref} <- Input.string(head, "ref", "#{what}.head"),
-         {:ok, body} <- Input.optional_string(pull, "body", what),
-         {:ok, updated_at} <- Input.time(pull, "updated_at", what) do
+         {:ok, body} <- Input.optional_string(pull_request, "body", what),
+         {:ok, updated_at} <- Input.time(pull_request, "updated_at", what) do
       {:ok,
        %__MODULE__{
          number: number,

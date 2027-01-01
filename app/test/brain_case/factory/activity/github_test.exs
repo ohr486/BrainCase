@@ -5,7 +5,7 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Activity.GitHub.Issue
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
-  alias BrainCase.Factory.Activity.GitHub.Pull
+  alias BrainCase.Factory.Activity.GitHub.PullRequest
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
 
@@ -79,9 +79,9 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
     end
   end
 
-  describe "Pull" do
+  describe "PullRequest" do
     test "本文の Issue: #<番号> の行の番号だけを読む" do
-      pulls = [
+      pull_requests = [
         %{
           "number" => 34,
           "head" => %{"ref" => "docs/12-x"},
@@ -102,7 +102,7 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
         }
       ]
 
-      assert {:ok, [first, second, third]} = Pull.parse_list(json(pulls))
+      assert {:ok, [first, second, third]} = PullRequest.parse_list(json(pull_requests))
       assert first.issue_line == 12
       assert first.head_ref == "docs/12-x"
       assert second.issue_line == nil
@@ -111,9 +111,11 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
 
     test "形が違えば、どこが違うかを返す" do
       assert {:error, message} =
-               Pull.parse_list(json([%{"number" => 1, "updated_at" => "2027-01-01T00:00:00Z"}]))
+               PullRequest.parse_list(
+                 json([%{"number" => 1, "updated_at" => "2027-01-01T00:00:00Z"}])
+               )
 
-      assert message =~ "pulls[0].head"
+      assert message =~ "pull_requests[0].head"
     end
   end
 

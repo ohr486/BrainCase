@@ -5,14 +5,14 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
   GitHub の出来事から、期間の中に起きた出来事の利用状況 (`activity_events`) の行を作る (BrainCase.Factory.Activity)。
   取り込みの全体の流れは BrainCase.Factory.Activity にある。
 
-      mix brain_case.factory.record_activity --issues issues.json --pulls pulls.json --issue-events events.json \\
+      mix brain_case.factory.record_activity --issues issues.json --pull-requests pull-requests.json --issue-events events.json \\
         --comments comments.json --review-comments review-comments.json --reviews reviews.json \\
         --from 2027-01-01T00:00:00Z --to 2027-01-02T00:00:00Z --output records.json
 
   どれも REST API の JSON で、一覧は全部のページを1つの配列にまとめたもの。
 
   - `--issues`: Issue と PR の一覧 (`GET .../issues?state=all`。全部)
-  - `--pulls`: PR の一覧 (`GET .../pulls?state=all`。全部)
+  - `--pull-requests`: PR の一覧 (`GET .../pulls?state=all`。全部)
   - `--issue-events`: Issue の出来事 (`GET .../issues/events`。全部)
   - `--comments`: コメント (`GET .../issues/comments?since=<期間の始め>`)
   - `--review-comments`: 行へのコメント (`GET .../pulls/comments?since=<期間の始め>`)
@@ -38,7 +38,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
 
   @switches [
     issues: :string,
-    pulls: :string,
+    pull_requests: :string,
     issue_events: :string,
     comments: :string,
     review_comments: :string,
@@ -49,7 +49,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
   ]
   @required [
     :issues,
-    :pulls,
+    :pull_requests,
     :issue_events,
     :comments,
     :review_comments,
@@ -58,7 +58,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
     :to,
     :output
   ]
-  @usage "mix brain_case.factory.record_activity --issues <Issue と PR の一覧> --pulls <PR の一覧> " <>
+  @usage "mix brain_case.factory.record_activity --issues <Issue と PR の一覧> --pull-requests <PR の一覧> " <>
            "--issue-events <Issue の出来事> --comments <コメント> --review-comments <行へのコメント> " <>
            "--reviews <レビュー> --from <始め> --to <終わり> --output <結果の JSON>"
 
@@ -69,7 +69,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
 
     sources = %Sources{
       issues: read!(opts[:issues], &GitHub.Issue.parse_list/1),
-      pulls: read!(opts[:pulls], &GitHub.Pull.parse_list/1),
+      pull_requests: read!(opts[:pull_requests], &GitHub.PullRequest.parse_list/1),
       issue_events: read!(opts[:issue_events], &GitHub.IssueEvent.parse_list/1),
       comments: read!(opts[:comments], &GitHub.Comment.parse_list/1),
       review_comments: read!(opts[:review_comments], &GitHub.ReviewComment.parse_list/1),

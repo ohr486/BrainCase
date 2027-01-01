@@ -6,7 +6,7 @@ defmodule BrainCase.Factory.ActivityTest do
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Activity.GitHub.Issue
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
-  alias BrainCase.Factory.Activity.GitHub.Pull
+  alias BrainCase.Factory.Activity.GitHub.PullRequest
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
   alias BrainCase.Factory.Activity.Sources
@@ -30,8 +30,8 @@ defmodule BrainCase.Factory.ActivityTest do
     }
   end
 
-  defp pull(number, head_ref, issue_line \\ nil) do
-    %Pull{
+  defp pull_request(number, head_ref, issue_line \\ nil) do
+    %PullRequest{
       number: number,
       head_ref: head_ref,
       issue_line: issue_line,
@@ -55,7 +55,14 @@ defmodule BrainCase.Factory.ActivityTest do
     struct!(
       Sources,
       Keyword.merge(
-        [issues: [], pulls: [], issue_events: [], comments: [], review_comments: [], reviews: []],
+        [
+          issues: [],
+          pull_requests: [],
+          issue_events: [],
+          comments: [],
+          review_comments: [],
+          reviews: []
+        ],
         fields
       )
     )
@@ -92,7 +99,10 @@ defmodule BrainCase.Factory.ActivityTest do
     after_to = issue(6, created_at: @to)
 
     {records, []} =
-      rows(issues: [opened_issue, pr, before, after_to], pulls: [pull(34, "claude/issue-12-fix")])
+      rows(
+        issues: [opened_issue, pr, before, after_to],
+        pull_requests: [pull_request(34, "claude/issue-12-fix")]
+      )
 
     assert records == [
              %{
@@ -268,14 +278,14 @@ defmodule BrainCase.Factory.ActivityTest do
       issue(4, labels: ["worker:human", "worker:factory"])
     ]
 
-    pulls = [
-      pull(10, "claude/issue-1-x", 2),
-      pull(11, "docs/3-x", 2),
-      pull(12, "docs/3-x"),
-      pull(13, "docs/4-x"),
-      pull(14, "some-branch"),
-      pull(15, "docs/0-x"),
-      pull(16, "docs/99-x")
+    pull_requests = [
+      pull_request(10, "claude/issue-1-x", 2),
+      pull_request(11, "docs/3-x", 2),
+      pull_request(12, "docs/3-x"),
+      pull_request(13, "docs/4-x"),
+      pull_request(14, "some-branch"),
+      pull_request(15, "docs/0-x"),
+      pull_request(16, "docs/99-x")
     ]
 
     review_comments =
@@ -284,7 +294,7 @@ defmodule BrainCase.Factory.ActivityTest do
       end
 
     found =
-      events(issues: issues, pulls: pulls, review_comments: review_comments)
+      events(issues: issues, pull_requests: pull_requests, review_comments: review_comments)
       |> Map.new(fn {_id, row} -> {row["number"], {row["work_issue"], row["worker"]}} end)
 
     assert found == %{

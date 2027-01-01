@@ -4,7 +4,7 @@ defmodule BrainCase.Factory.Activity.Sources do
   (`BrainCase.Factory.Activity.GitHub.*`)。
 
   - `issues`: Issue と PR の一覧 (全部。作った出来事と、番号が Issue か PR かと、作業者のラベルに使う)
-  - `pulls`: PR の一覧 (全部。作業の Issue に使う)
+  - `pull_requests`: PR の一覧 (全部。作業の Issue に使う)
   - `issue_events`: Issue の出来事 (全部。マージと組の `closed` を見分けるため、期間で絞らない)
   - `comments`、`review_comments`、`reviews`: 期間の中に変わったもの (ワークフローが絞って集める)
 
@@ -14,12 +14,12 @@ defmodule BrainCase.Factory.Activity.Sources do
 
   alias BrainCase.Factory.Activity.GitHub
 
-  @enforce_keys [:issues, :pulls, :issue_events, :comments, :review_comments, :reviews]
+  @enforce_keys [:issues, :pull_requests, :issue_events, :comments, :review_comments, :reviews]
   defstruct @enforce_keys
 
   @type t :: %__MODULE__{
           issues: [GitHub.Issue.t()],
-          pulls: [GitHub.Pull.t()],
+          pull_requests: [GitHub.PullRequest.t()],
           issue_events: [GitHub.IssueEvent.t()],
           comments: [GitHub.Comment.t()],
           review_comments: [GitHub.ReviewComment.t()],

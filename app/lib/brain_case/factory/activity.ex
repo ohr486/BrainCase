@@ -78,7 +78,7 @@ defmodule BrainCase.Factory.Activity do
   def rows(%Sources{} = sources, from, to) do
     context = %{
       issues: Map.new(sources.issues, &{&1.number, &1}),
-      pulls: Map.new(sources.pulls, &{&1.number, &1})
+      pull_requests: Map.new(sources.pull_requests, &{&1.number, &1})
     }
 
     in_range =
@@ -283,10 +283,10 @@ defmodule BrainCase.Factory.Activity do
   defp work_issue("issue", number, _context), do: number
 
   defp work_issue("pull_request", number, context) do
-    case Map.fetch(context.pulls, number) do
-      {:ok, pull} ->
-        branch_number(@factory_branch, pull.head_ref) || pull.issue_line ||
-          branch_number(@work_branch, pull.head_ref)
+    case Map.fetch(context.pull_requests, number) do
+      {:ok, pull_request} ->
+        branch_number(@factory_branch, pull_request.head_ref) || pull_request.issue_line ||
+          branch_number(@work_branch, pull_request.head_ref)
 
       :error ->
         nil
