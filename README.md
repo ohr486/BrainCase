@@ -90,7 +90,7 @@ PR を出す前に、`make check` と `make docs-check` を通してください
 
 ### コミットメッセージ
 
-`<type>: <description>` の形で、日本語で書きます。type は `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`ci` のどれかです。
+`<type>: <description>` の形で書きます。type は `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`ci` のどれかです。今のコミットは、次のように description を日本語で書いています。
 
 ```text
 docs: 用語集に、記録だけのブランチと工場の実行の記録を足す
