@@ -35,9 +35,9 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
     opts = MixTask.parse_args!(args, @switches, @usage, @required)
 
     pull_request =
-      opts[:event] |> MixTask.read_event!() |> PullRequest.parse() |> MixTask.ok!()
+      opts[:event] |> MixTask.read_file!() |> PullRequest.parse() |> MixTask.ok!()
 
-    issue = opts[:issue] |> MixTask.read_event!() |> Issue.parse() |> MixTask.ok!()
+    issue = opts[:issue] |> MixTask.read_file!() |> Issue.parse() |> MixTask.ok!()
 
     result = pull_request |> ChecklistFill.run(issue) |> to_output(opts[:output_body])
 

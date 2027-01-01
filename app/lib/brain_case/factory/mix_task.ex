@@ -20,12 +20,15 @@ defmodule BrainCase.Factory.MixTask do
   """
 
   @doc """
-  引数を読む。`switches` には、`required` に挙げた引数 (既定は `event: :string` と `output: :string`) を含める。
+  引数を読む。`switches` には、`required` に挙げた引数を含める。
 
   知らない引数があるか、`required` の引数のどれかがないときは、`usage` を添えて止める。
+
+  `required` に既定の値は置かず、どのタスクも `@required` で渡す (#162)。要る引数はタスクごとに違い、
+  既定があると、既定に頼るタスクだけ、要る引数をタスクの中で読めなくなるため。
   """
   @spec parse_args!([String.t()], keyword(), String.t(), [atom()]) :: keyword()
-  def parse_args!(args, switches, usage, required \\ [:event, :output]) do
+  def parse_args!(args, switches, usage, required) do
     case OptionParser.parse(args, strict: switches) do
       {opts, [], []} ->
         if Enum.all?(required, &opts[&1]),
@@ -37,16 +40,11 @@ defmodule BrainCase.Factory.MixTask do
     end
   end
 
-  @doc "イベントのファイルを読む。読めないときは止める。"
-  @spec read_event!(Path.t()) :: String.t()
-  def read_event!(path) do
-    case File.read(path) do
-      {:ok, json} -> json
-      {:error, reason} -> Mix.raise("#{path}: イベントのファイルを読めない (#{:file.format_error(reason)})")
-    end
-  end
+  @doc """
+  入力のファイル (GitHub のイベント、API の結果の JSON、記録など) を読む。読めないときは、パスと理由を添えて止める。
 
-  @doc "入力のファイルを読む。読めないときは止める。"
+  ファイルの種類ごとに関数を分けない (#162)。誤りの文のパスで、どのファイルを読めなかったかが分かるため。
+  """
   @spec read_file!(Path.t()) :: String.t()
   def read_file!(path) do
     case File.read(path) do
