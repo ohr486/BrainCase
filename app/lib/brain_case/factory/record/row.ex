@@ -26,7 +26,8 @@ defmodule BrainCase.Factory.Record.Row do
   # 記録の形の表 (templates/brain/README.md) にある値。ほかの値の行は、数え方が変わらないよう数えない
   @job_types ~w(implement fix review)
   @results ~w(success no_pr max_turns max_budget timeout error cancelled)
-  # 利用状況の表 (templates/brain/README.md の「利用状況」) にある値
+  # 利用状況の表 (templates/brain/README.md の「利用状況」) にある値。書く側 (`BrainCase.Factory.Activity`) の値から作らず、
+  # 正本の表に照らす。書く側が表にない値を書き始めたら、数え方が決まっていないので数えずに ignored に出す
   @events ~w(issue_opened issue_closed issue_reopened pr_opened pr_merged pr_closed pr_reopened review_submitted
              review_comment_created factory_review_created comment_created label_added label_removed)
   @kinds ~w(issue pull_request)

@@ -59,20 +59,21 @@ BRAIN_DATA_DIR := app/tmp/brain-data
 BRAIN_DATA_IN_APP := $(patsubst app/%,%,$(BRAIN_DATA_DIR))/brain/data
 
 count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の時刻。例: FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)
-	@$(MAKE) --no-print-directory fetch-brain-data COUNT=count-records
+	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
+	@$(MAKE) --no-print-directory fetch-brain-data
 	$(RUN) mix brain_case.factory.count_records --data-dir $(BRAIN_DATA_IN_APP) --from $(FROM) --to $(TO) \
 		--output tmp/count-records.json
 	@cat app/tmp/count-records.json; echo
 
 count-activity: ## 利用状況を数える (FROM と TO に UTC の時刻。例: FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)
-	@$(MAKE) --no-print-directory fetch-brain-data COUNT=count-activity
+	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make count-activity FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
+	@$(MAKE) --no-print-directory fetch-brain-data
 	$(RUN) mix brain_case.factory.count_activity --data-dir $(BRAIN_DATA_IN_APP) --from $(FROM) --to $(TO) \
 		--output tmp/count-activity.json
 	@cat app/tmp/count-activity.json; echo
 
-# 記録だけのブランチを取り出す (数える操作が共通で使う。COUNT は、FROM と TO がないときの例に出す操作の名前)
+# 記録だけのブランチを取り出す (数える操作が共通で使う)
 fetch-brain-data:
-	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make $(COUNT) FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
 	git fetch --quiet origin brain-data
 	rm -rf $(BRAIN_DATA_DIR) && mkdir -p $(BRAIN_DATA_DIR)
 	git archive FETCH_HEAD brain/data | tar -x -C $(BRAIN_DATA_DIR)

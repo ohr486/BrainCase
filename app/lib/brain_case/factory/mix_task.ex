@@ -2,7 +2,7 @@ defmodule BrainCase.Factory.MixTask do
   @moduledoc """
   工場の Mix のタスクに共通の処理。GitHub のイベントを読むタスク (`mix brain_case.factory.check_issue`、
   `check_checklist`、`fill_checklist`) に限らず、記録のタスク (`mix brain_case.factory.record_agent_runs`、
-  `record_pull_request`、`record_activity`、`append_records`、`count_records`、`count_activity`) も使う。引数の読み取り、入力のファイルの読み込み、
+  `record_pull_request`、`record_activity`、`append_records`、`count_records`、`count_activity`) も使う。引数と期間の読み取り、入力のファイルと記録の行の読み込み、
   結果の JSON の書き出しを、ここの1か所に置き、1つだけを直してずれないようにする。
 
   名前は、Mix のタスクの behaviour (`Mix.Task`) ではなく、Mix のタスクから呼ぶ共通の処理であることを表す。
@@ -107,7 +107,8 @@ defmodule BrainCase.Factory.MixTask do
   期間の月のファイルだけを読むことはしない (工場の PR は実装の後の月に閉じることがあり、利用状況は期間の外の出来事も
   見て数えることがあるため)。ディレクトリがなければ、記録がないものとして空を返す。
   """
-  @spec read_rows!(Path.t(), Record.kind()) :: {[struct()], [Row.ignored()]}
+  @spec read_rows!(Path.t(), Record.kind()) ::
+          {[Row.AgentRun.t()] | [Row.PullRequest.t()] | [Row.ActivityEvent.t()], [Row.ignored()]}
   def read_rows!(data_dir, kind) do
     results =
       [data_dir, Record.directory(kind), "*.jsonl"]
