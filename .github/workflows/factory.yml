@@ -135,9 +135,40 @@ jobs:
         with:
           role: writer
 
+      # 工場の実行の記録 (templates/brain/README.md の「工場の実行の記録」) のために、ジョブの情報を書いて、artifact に上げる
+      # エージェントを動かす前に上げる (エージェントに中身を変えさせない)。記録のワークフロー (factory-record.yml) が読む
+      # artifact の名前に試行の番号を入れる (失敗したジョブを動かし直すと、同じ実行の中でもう一度上げるため)
+      # agent_step と agent_timeout_minutes は、エージェントを動かす step の名前と timeout-minutes と同じにする
+      # 記録に失敗しても、工場の実行は止めない (continue-on-error)
+      - name: Write the job info for the record
+        id: job-info
+        continue-on-error: true
+        env:
+          ISSUE: ${{ github.event.issue.number }}
+          PR: ""
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq -n --arg issue "$ISSUE" --arg pr "$PR" \
+            'def number: if . == "" then null else tonumber end;
+            {job_type: "implement", issue_number: ($issue | number), pr_number: ($pr | number),
+             agent_step: "Run the agent", agent_timeout_minutes: 45}' > "$dir/implement.job_info.json"
+          echo "file=$dir/implement.job_info.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the job info for the record
+        if: steps.job-info.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-implement-job-info
+          path: ${{ steps.job-info.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run the agent
         id: agent
         # 1回の実行の上限 (時間): 45 分
+        # 変えるときは、記録のジョブの情報 (agent_timeout_minutes) も同じ値にする。step の名前を変えるときは agent_step も変える
         timeout-minutes: 45
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -156,6 +187,43 @@ jobs:
             --max-turns 100
             --max-budget-usd 5
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
+
+      # 工場の実行の記録のために、エージェントの申告 (終わり方、ターン数、見積もりの額、モデル) を、エージェントの実行の結果の
+      # ファイルから取り出して書き、artifact に上げる。このファイルはエージェントが書き換えられるので、記録では申告として扱う
+      # (templates/brain/README.md)。値の形は記録の Elixir (BrainCase.Factory.Record.Workflow.AgentReport) が確かめる
+      # artifact は公開なので、ここでも、数は数のときだけ、文字列は決まった形 (終わり方は英小文字と _、モデルは Elixir と同じ
+      # モデルの名前の形) のときだけ残し、ほかは null にする (エージェントが書き換えた好きな文を、公開の場所に置かせない)
+      # エージェントの後の step なので、作業の場所のファイルを使わず、ここに直接書く。書く場所は、この step で新しく作る
+      # 記録に失敗しても、工場の結果は変えない (continue-on-error)
+      - name: Write the agent report for the record
+        id: agent-report
+        if: always() && steps.agent.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "result")] | last) as $result
+            | ([$messages[] | select(.type? == "system" and .subtype? == "init")] | first) as $init
+            | def text(pattern): if type == "string" and test(pattern) then . else null end;
+              def numeric: if type == "number" then . else null end;
+              {subtype: ($result.subtype | text("\\A[a-z_]{1,64}\\z")),
+               num_turns: ($result.num_turns | numeric), total_cost_usd: ($result.total_cost_usd | numeric),
+               model: ($init.model | text("\\A[a-z0-9][a-z0-9.\\[\\]-]{0,63}\\z"))}' \
+            "$EXECUTION_FILE" > "$dir/implement.agent_report.json"
+          echo "file=$dir/implement.agent_report.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the agent report for the record
+        if: always() && steps.agent-report.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-implement-agent-report
+          path: ${{ steps.agent-report.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
 
       # 止められた操作 (許可のルールに当たらなかった道具) と、サンドボックスを外す印を付けたコマンドの、名前とコマンドだけを、ログと実行のまとめに出す
       # 全部の出力 (show_full_output) は出さない。公開のリポジトリでは、ログは誰でも読めるため
