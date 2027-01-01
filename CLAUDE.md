@@ -118,6 +118,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | BrainCase の版を出す (`mix brain_case.version`。使い方は `mix brain_case.version --help`) | `make version` |
 | CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、依存の脆弱性、テストとカバレッジ) | `make check` |
 | 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 | `make audit` |
+| 工場の実行の記録を数える (記録だけのブランチを取り出し、`mix brain_case.factory.count_records` で数える。期間は UTC) | `make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z` |
 | コードの書式を直す | `make format` |
 | 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |
