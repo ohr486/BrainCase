@@ -63,7 +63,7 @@
 | `issue` | Issue の番号 |
 | `pr` | PR の番号。実装で PR ができなかったときは `null` |
 | `started_at`、`finished_at` | エージェントの実行の始まりと終わり |
-| `outcome` | `success` (終わった)、`no_pr` (実装が終わったが PR ができなかった)、`max_turns`、`max_budget`、`timeout` (1回の実行の上限に当たった)、`error` (失敗した)、`cancelled` (取り消された) |
+| `result` | 実行がどう終わったか。`success` (終わった)、`no_pr` (実装が終わったが PR ができなかった)、`max_turns`、`max_budget`、`timeout` (1回の実行の上限に当たった)、`error` (失敗した)、`cancelled` (取り消された) |
 | `turns` | ターン数。分からないときは `null` |
 | `cost_usd` | AI のツールが出す見積もりの額 (請求の額ではない)。分からないときは `null` |
 | `model` | 使ったモデル |
@@ -86,7 +86,7 @@ PR の記録 (`prs`): 工場の PR が閉じたとき (マージしたときと�
 
 | 数えるもの | 記録からの数え方 |
 |---|---|
-| 人の介入 (autonomy.md) | 工場の実装の実行 (`job` が `implement`) を1つの作業として、そのうち人が手を入れたものの割合。手を入れたとは、PR を作らずに止まった (`outcome` が `success` のほか) か、作った PR の記録で `fix_requests` か `human_pushes` が 0 でない、または `merged` が `false` のこと。PR がまだ閉じていない作業は、結果が決まっていないので数えない。期間には、PR を作らずに止まった作業は `finished_at`、PR を作った作業は PR の `closed_at` で入れる |
+| 人の介入 (autonomy.md) | 工場の実装の実行 (`job` が `implement`) を1つの作業として、そのうち人が手を入れたものの割合。手を入れたとは、PR を作らずに止まった (`result` が `success` のほか) か、作った PR の記録で `fix_requests` か `human_pushes` が 0 でない、または `merged` が `false` のこと。PR がまだ閉じていない作業は、結果が決まっていないので数えない。期間には、PR を作らずに止まった作業は `finished_at`、PR を作った作業は PR の `closed_at` で入れる |
 | 自動でデプロイ・更新された回数 (autonomy.md) | PR の記録のうち、`merged` が `true` で、人の介入がないもの |
 | 期間中の本番へのリリース、事故 (autonomy.md) | 本番がまだないプロジェクトでは数えるものがなく、0 とする。本番ができたら、記録の種類を足す |
 | 修正なしでマージされた割合 (quality.md) | PR の記録のうち、`merged` が `true` のものの中で、人の介入がないものの割合 |
