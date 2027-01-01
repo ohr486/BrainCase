@@ -30,7 +30,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
   alias BrainCase.Factory.IssueCheck.Event
   alias BrainCase.Factory.IssueCheck.TemplateDir
   alias BrainCase.Factory.IssueCheck.Worker
-  alias BrainCase.Factory.IssueEventTask
+  alias BrainCase.Factory.MixTask
 
   # yaml_elixir (yamerl) のアプリケーションを動かしてから読む
   @requirements ["app.start"]
@@ -41,19 +41,19 @@ defmodule Mix.Tasks.BrainCase.Factory.CheckIssue do
 
   @impl Mix.Task
   def run(args) do
-    opts = IssueEventTask.parse_args!(args, @switches, @usage)
+    opts = MixTask.parse_args!(args, @switches, @usage)
 
     issue =
-      opts[:event] |> IssueEventTask.read_event!() |> Event.parse() |> IssueEventTask.ok!()
+      opts[:event] |> MixTask.read_event!() |> Event.parse() |> MixTask.ok!()
 
     templates =
       opts
       |> Keyword.get(:templates, @default_templates)
       |> TemplateDir.load()
-      |> IssueEventTask.ok!()
+      |> MixTask.ok!()
 
     result = issue |> IssueCheck.check(templates) |> to_output(issue)
-    IssueEventTask.write_result!(opts[:output], result, "issue check")
+    MixTask.write_result!(opts[:output], result, "issue check")
   end
 
   defp to_output({:skipped, reason}, _issue), do: %{"status" => "skipped", "reason" => reason}

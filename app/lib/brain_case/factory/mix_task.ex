@@ -1,15 +1,15 @@
-defmodule BrainCase.Factory.IssueEventTask do
+defmodule BrainCase.Factory.MixTask do
   @moduledoc """
-  GitHub のイベント (issues と、工場の pull_request) と、工場の実行の記録の入力を読む mix のタスクに共通の処理。
+  工場の Mix のタスクに共通の処理。GitHub のイベントを読むタスク (`mix brain_case.factory.check_issue`、
+  `check_checklist`、`fill_checklist`) に限らず、記録のタスク (`mix brain_case.factory.record_agent_runs`、
+  `record_pull_request`、`append_records`) も使う。引数の読み取り、入力のファイルの読み込み、
+  結果の JSON の書き出しを、ここの1か所に置き、1つだけを直してずれないようにする。
 
-  `mix brain_case.factory.check_issue`、`mix brain_case.factory.check_checklist`、`mix brain_case.factory.fill_checklist` と、
-  記録のタスク (`mix brain_case.factory.record_agent_runs`、`record_pull_request`、`append_records`) が使う。
-  引数の読み取り、イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
-  1つだけを直してずれないようにする。
+  名前は、Mix のタスクの behaviour (`Mix.Task`) ではなく、Mix のタスクから呼ぶ共通の処理であることを表す。
 
-  どの関数も、誤りは `Mix.raise/1` で知らせる (mix のタスクを失敗で終わらせる)。
+  どの関数も、誤りは `Mix.raise/1` で知らせる (Mix のタスクを失敗で終わらせる)。
 
-  mix のタスクからだけ呼ぶ。Mix に頼るので、mix のタスクの外 (リリースした後の実行など) からは呼ばない。
+  Mix に頼るので、Mix のタスクの外 (リリースした後の実行など) からは呼ばない。
   判定の処理 (`BrainCase.Factory.IssueCheck`、`BrainCase.Factory.IssueChecklist`) は Mix に頼らず、結果を値で返す。
 
   外側の部品 (ソフトウェアアーキテクチャの ADR の決まり5): Mix のタスクが共通で使う、ファイルの読み書きと
