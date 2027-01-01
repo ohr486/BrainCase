@@ -46,11 +46,11 @@ defmodule BrainCase.Factory.Record.Workflow.AgentReport do
   def parse(json, job_type) do
     what = "agent_report"
 
-    with {:ok, agent} <- Input.object(json, what),
-         {:ok, subtype} <- Input.optional_string(agent, "subtype", what),
-         {:ok, turns} <- Input.optional_non_neg_integer(agent, "num_turns", what),
-         {:ok, cost_usd} <- Input.optional_number(agent, "total_cost_usd", what),
-         {:ok, model} <- Input.optional_string(agent, "model", what) do
+    with {:ok, report} <- Input.object(json, what),
+         {:ok, subtype} <- Input.optional_string(report, "subtype", what),
+         {:ok, turns} <- Input.optional_non_neg_integer(report, "num_turns", what),
+         {:ok, cost_usd} <- Input.optional_number(report, "total_cost_usd", what),
+         {:ok, model} <- Input.optional_string(report, "model", what) do
       {:ok,
        %__MODULE__{
          job_type: job_type,
