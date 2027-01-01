@@ -202,9 +202,9 @@ jobs:
             | ([$messages[] | select(.type? == "result")] | last) as $result
             | ([$messages[] | select(.type? == "system" and .subtype? == "init")] | first) as $init
             | def text(pattern): if type == "string" and test(pattern) then . else null end;
-              def number: if type == "number" then . else null end;
+              def numeric: if type == "number" then . else null end;
               {subtype: ($result.subtype | text("\\A[a-z_]{1,64}\\z")),
-               num_turns: ($result.num_turns | number), total_cost_usd: ($result.total_cost_usd | number),
+               num_turns: ($result.num_turns | numeric), total_cost_usd: ($result.total_cost_usd | numeric),
                model: ($init.model | text("\\A[a-z0-9][a-z0-9.\\[\\]-]{0,63}\\z"))}' \
             "$EXECUTION_FILE" > "$dir/fix.agent_report.json"
           echo "file=$dir/fix.agent_report.json" >> "$GITHUB_OUTPUT"

@@ -191,8 +191,8 @@ jobs:
       # 工場の実行の記録のために、エージェントの申告 (終わり方、ターン数、見積もりの額、モデル) を、エージェントの実行の結果の
       # ファイルから取り出して書き、artifact に上げる。このファイルはエージェントが書き換えられるので、記録では申告として扱う
       # (templates/brain/README.md)。値の形は記録の Elixir (BrainCase.Factory.Record.Workflow.AgentReport) が確かめる
-          # artifact は公開なので、ここでも、数は数のときだけ、文字列は決まった形 (終わり方は英小文字と _、モデルは Elixir と同じ
-          # モデルの名前の形) のときだけ残し、ほかは null にする (エージェントが書き換えた好きな文を、公開の場所に置かせない)
+      # artifact は公開なので、ここでも、数は数のときだけ、文字列は決まった形 (終わり方は英小文字と _、モデルは Elixir と同じ
+      # モデルの名前の形) のときだけ残し、ほかは null にする (エージェントが書き換えた好きな文を、公開の場所に置かせない)
       # エージェントの後の step なので、作業の場所のファイルを使わず、ここに直接書く。書く場所は、この step で新しく作る
       # 記録に失敗しても、工場の結果は変えない (continue-on-error)
       - name: Write the agent report for the record
@@ -208,9 +208,9 @@ jobs:
             | ([$messages[] | select(.type? == "result")] | last) as $result
             | ([$messages[] | select(.type? == "system" and .subtype? == "init")] | first) as $init
             | def text(pattern): if type == "string" and test(pattern) then . else null end;
-              def number: if type == "number" then . else null end;
+              def numeric: if type == "number" then . else null end;
               {subtype: ($result.subtype | text("\\A[a-z_]{1,64}\\z")),
-               num_turns: ($result.num_turns | number), total_cost_usd: ($result.total_cost_usd | number),
+               num_turns: ($result.num_turns | numeric), total_cost_usd: ($result.total_cost_usd | numeric),
                model: ($init.model | text("\\A[a-z0-9][a-z0-9.\\[\\]-]{0,63}\\z"))}' \
             "$EXECUTION_FILE" > "$dir/implement.agent_report.json"
           echo "file=$dir/implement.agent_report.json" >> "$GITHUB_OUTPUT"
