@@ -39,27 +39,19 @@ defmodule Mix.Tasks.BrainCase.Factory.CountRecords do
 
   alias BrainCase.Factory.MixTask
   alias BrainCase.Factory.Record.Count
-  alias BrainCase.Factory.Record.Row
 
   @switches [data_dir: :string, from: :string, to: :string, output: :string]
   @required [:data_dir, :from, :to, :output]
   @usage "mix brain_case.factory.count_records --data-dir <記録のディレクトリ> --from <始まり> --to <終わり> " <>
            "--output <結果の JSON>"
 
-  # 期間の時刻の形 (記録の時刻と同じ UTC の形。`BrainCase.Factory.Record` の記録の時刻の形とそろえる)
-  @time ~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
-
   @impl Mix.Task
   def run(args) do
     opts = MixTask.parse_args!(args, @switches, @usage, @required)
-    from = time!(opts[:from], "--from")
-    to = time!(opts[:to], "--to")
+    {from, to} = MixTask.period!(opts[:from], opts[:to])
 
-    if DateTime.compare(from, to) != :lt,
-      do: Mix.raise("期間の始まり (--from) が、終わり (--to) より前ではない")
-
-    {runs, run_ignored} = read_rows!(opts[:data_dir], :agent_runs)
-    {pull_requests, pr_ignored} = read_rows!(opts[:data_dir], :pull_requests)
+    {runs, run_ignored} = MixTask.read_rows!(opts[:data_dir], :agent_runs)
+    {pull_requests, pr_ignored} = MixTask.read_rows!(opts[:data_dir], :pull_requests)
     ignored = run_ignored ++ pr_ignored
 
     result =
@@ -76,30 +68,6 @@ defmodule Mix.Tasks.BrainCase.Factory.CountRecords do
 
     if ignored != [],
       do: Mix.shell().info("数えなかった行が #{length(ignored)} つある (結果の ignored を見る)")
-  end
-
-  defp time!(value, flag) do
-    with true <- Regex.match?(@time, value),
-         {:ok, time, 0} <- DateTime.from_iso8601(value) do
-      time
-    else
-      _other ->
-        Mix.raise("#{flag} が UTC の ISO 8601 の時刻 (2027-01-01T00:00:00Z の形) ではない (#{value})")
-    end
-  end
-
-  defp read_rows!(data_dir, kind) do
-    results =
-      [data_dir, "factory", Atom.to_string(kind), "*.jsonl"]
-      |> Path.join()
-      |> Path.wildcard()
-      |> Enum.sort()
-      |> Enum.map(fn full_path ->
-        file = Path.relative_to(full_path, data_dir)
-        Row.parse(kind, file, MixTask.read_file!(full_path))
-      end)
-
-    {Enum.flat_map(results, &elem(&1, 0)), Enum.flat_map(results, &elem(&1, 1))}
   end
 
   defp stringify_keys(map) when is_map(map),

@@ -65,6 +65,30 @@ defmodule BrainCase.Factory.MixTaskTest do
     end
   end
 
+  describe "period!/2" do
+    test "UTC の時刻の期間なら、{from, to} を返す" do
+      assert MixTask.period!("2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z") ==
+               {~U[2027-01-01 00:00:00Z], ~U[2027-01-02 00:00:00Z]}
+    end
+
+    test "時刻の形が違えば、どの引数かを示して止める" do
+      assert_raise Mix.Error, ~r/--from が UTC の時刻/, fn ->
+        MixTask.period!("2027-01-01", "2027-01-02T00:00:00Z")
+      end
+
+      # UTC でない時刻は、時差を直さずに止める
+      assert_raise Mix.Error, ~r/--to が UTC の時刻/, fn ->
+        MixTask.period!("2027-01-01T00:00:00Z", "2027-01-02T09:00:00+09:00")
+      end
+    end
+
+    test "始まりが終わりより前でなければ、止める" do
+      assert_raise Mix.Error, ~r/--from が --to より前ではない/, fn ->
+        MixTask.period!("2027-01-02T00:00:00Z", "2027-01-02T00:00:00Z")
+      end
+    end
+  end
+
   describe "read_file!/1" do
     @describetag :tmp_dir
 

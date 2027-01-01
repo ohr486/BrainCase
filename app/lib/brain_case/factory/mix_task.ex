@@ -2,7 +2,7 @@ defmodule BrainCase.Factory.MixTask do
   @moduledoc """
   工場の Mix のタスクに共通の処理。GitHub のイベントを読むタスク (`mix brain_case.factory.check_issue`、
   `check_checklist`、`fill_checklist`) に限らず、記録のタスク (`mix brain_case.factory.record_agent_runs`、
-  `record_pull_request`、`append_records`、`count_records`) も使う。引数の読み取り、入力のファイルの読み込み、
+  `record_pull_request`、`record_activity`、`append_records`、`count_records`、`count_activity`) も使う。引数の読み取り、入力のファイルの読み込み、
   結果の JSON の書き出しを、ここの1か所に置き、1つだけを直してずれないようにする。
 
   名前は、Mix のタスクの behaviour (`Mix.Task`) ではなく、Mix のタスクから呼ぶ共通の処理であることを表す。
@@ -18,6 +18,12 @@ defmodule BrainCase.Factory.MixTask do
   公開の API (同じ ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
   工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
+
+  alias BrainCase.Factory.Record
+  alias BrainCase.Factory.Record.Row
+
+  # 期間の時刻の形 (`2027-01-01T00:00:00Z`)
+  @time ~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
 
   @doc """
   引数を読む。`switches` には、`required` に挙げた引数を含める。
@@ -67,6 +73,53 @@ defmodule BrainCase.Factory.MixTask do
   def write_result!(path, %{"status" => status} = result, name) do
     File.write!(path, JSON.encode!(result))
     Mix.shell().info("#{name}: #{status}")
+  end
+
+  @doc """
+  期間の引数 (`--from` と `--to`) を読み、`{from, to}` を返す。どちらも UTC の ISO 8601 の時刻
+  (`2027-01-01T00:00:00Z` の形。記録の時刻と同じ形) で、始まりが終わりより前でなければ止める。
+
+  期間を受け取るタスク (`record_activity`、`count_records`、`count_activity`) で、確かめ方と誤りの文をそろえる。
+  """
+  @spec period!(String.t(), String.t()) :: {DateTime.t(), DateTime.t()}
+  def period!(from, to) do
+    from = time!(from, "--from")
+    to = time!(to, "--to")
+
+    if DateTime.compare(from, to) == :lt,
+      do: {from, to},
+      else: Mix.raise("--from が --to より前ではない")
+  end
+
+  defp time!(value, flag) do
+    with true <- Regex.match?(@time, value),
+         {:ok, time, 0} <- DateTime.from_iso8601(value) do
+      time
+    else
+      _other -> Mix.raise("#{flag} が UTC の時刻 (2027-01-01T00:00:00Z の形) ではない (#{value})")
+    end
+  end
+
+  @doc """
+  記録のディレクトリ (`data_dir`。記録だけのブランチを取り出した場所の `brain/data`) から、記録の種類 (`kind`) の
+  月ごとのファイル (`*.jsonl`) をすべて読み、構造体にした行と、数えなかった行を返す (`BrainCase.Factory.Record.Row`)。
+
+  期間の月のファイルだけを読むことはしない (工場の PR は実装の後の月に閉じることがあり、利用状況は期間の外の出来事も
+  見て数えることがあるため)。ディレクトリがなければ、記録がないものとして空を返す。
+  """
+  @spec read_rows!(Path.t(), Record.kind()) :: {[struct()], [Row.ignored()]}
+  def read_rows!(data_dir, kind) do
+    results =
+      [data_dir, Record.directory(kind), "*.jsonl"]
+      |> Path.join()
+      |> Path.wildcard()
+      |> Enum.sort()
+      |> Enum.map(fn full_path ->
+        file = Path.relative_to(full_path, data_dir)
+        Row.parse(kind, file, read_file!(full_path))
+      end)
+
+    {Enum.flat_map(results, &elem(&1, 0)), Enum.flat_map(results, &elem(&1, 1))}
   end
 
   # :output_body -> "--output-body" (OptionParser と同じ変え方)

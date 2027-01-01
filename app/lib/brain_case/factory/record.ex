@@ -62,6 +62,9 @@ defmodule BrainCase.Factory.Record do
   # 工場のワークフロー (factory-merged.yml など) の条件と同じ値にする
   @factory_login "braincase-factory[bot]"
 
+  # 工場が実装を始めてよい印のラベル (brain/policy/constraints-and-settings.md)。工場のワークフローと同じ値にする
+  @ready_label "factory:ready"
+
   @agent_run_fields ~w(schema issue_number pr_number run_id run_attempt job_type result turns cost_usd model
                  started_at finished_at)
   @pull_request_fields ~w(schema issue_number pr_number merged fix_requests human_pushes ready_at opened_at
@@ -87,6 +90,10 @@ defmodule BrainCase.Factory.Record do
   @doc "工場の GitHub App のログイン名"
   @spec factory_login() :: String.t()
   def factory_login, do: @factory_login
+
+  @doc "工場が実装を始めてよい印のラベル"
+  @spec ready_label() :: String.t()
+  def ready_label, do: @ready_label
 
   @doc "記録の項目の名前 (正本の表の順)"
   @spec fields(kind()) :: [String.t()]
@@ -158,8 +165,10 @@ defmodule BrainCase.Factory.Record do
     "#{directory(kind)}/#{month}.jsonl"
   end
 
-  defp directory(:activity_events), do: "activity/events"
-  defp directory(kind), do: "factory/#{kind}"
+  @doc "記録の種類のディレクトリ (記録のディレクトリ `brain/data/` からの相対のパス)"
+  @spec directory(kind()) :: String.t()
+  def directory(:activity_events), do: "activity/events"
+  def directory(kind), do: "factory/#{kind}"
 
   defp time_field(:agent_runs), do: "finished_at"
   defp time_field(:pull_requests), do: "closed_at"

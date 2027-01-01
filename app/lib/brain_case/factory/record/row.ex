@@ -5,9 +5,10 @@ defmodule BrainCase.Factory.Record.Row do
   (ソフトウェアアーキテクチャの ADR の決まり7)。
 
   - `:agent_runs` の行は `BrainCase.Factory.Record.Row.AgentRun`、`:pull_requests` の行は
-    `BrainCase.Factory.Record.Row.PullRequest` にする。数えるのに使う項目だけを持つ
+    `BrainCase.Factory.Record.Row.PullRequest`、`:activity_events` の行は `BrainCase.Factory.Record.Row.ActivityEvent`
+    にする。数えるのに使う項目だけを持つ
   - 記録の形の版 (`schema`) が知らない値の行と、壊れた行 (JSON のオブジェクトとして読めない、項目の値の形が違う、
-    実行の種類 (`job_type`) と結果 (`result`) が記録の形の表にない値) は、
+    実行の種類 (`job_type`) と結果 (`result`)、出来事の種類 (`event`) などが記録の形の表にない値) は、
     数えずに、ファイルと行の番号と理由を返す (黙って捨てない)。ほかの行は読む
   - 空の行は飛ばす
 
@@ -15,7 +16,8 @@ defmodule BrainCase.Factory.Record.Row do
   (`BrainCase.Factory.Record.new_lines/3`)。それでも、形の版が上がったときと、人が ruleset を止めて直したときに備えて、
   読むときにも確かめる。
 
-  公開の API (同じ ADR の決まり3): 記録の Mix のタスク (`mix brain_case.factory.count_records`) から呼ぶ。
+  公開の API (同じ ADR の決まり3): 記録を数える Mix のタスク (`mix brain_case.factory.count_records`、
+  `count_activity`) が、共通の処理 (`BrainCase.Factory.MixTask.read_rows!/2`) を通して呼ぶ。
   """
 
   alias BrainCase.Factory.Record
@@ -24,6 +26,13 @@ defmodule BrainCase.Factory.Record.Row do
   # 記録の形の表 (templates/brain/README.md) にある値。ほかの値の行は、数え方が変わらないよう数えない
   @job_types ~w(implement fix review)
   @results ~w(success no_pr max_turns max_budget timeout error cancelled)
+  # 利用状況の表 (templates/brain/README.md の「利用状況」) にある値
+  @events ~w(issue_opened issue_closed issue_reopened pr_opened pr_merged pr_closed pr_reopened review_submitted
+             review_comment_created factory_review_created comment_created label_added label_removed)
+  @kinds ~w(issue pull_request)
+  @actor_roles ~w(human factory workflow bot)
+  @workers ~w(factory local-agent human)
+  @review_states ~w(approved changes_requested commented dismissed)
 
   defmodule AgentRun do
     @moduledoc """
@@ -87,6 +96,40 @@ defmodule BrainCase.Factory.Record.Row do
           }
   end
 
+  defmodule ActivityEvent do
+    @moduledoc """
+    利用状況 (`activity_events`) の1行のうち、数えるのに使う項目。項目の意味は
+    templates/brain/README.md の「利用状況」の表にある。
+    """
+
+    @enforce_keys [
+      :event_id,
+      :event,
+      :kind,
+      :number,
+      :actor_role,
+      :work_issue,
+      :worker,
+      :label,
+      :review_state,
+      :occurred_at
+    ]
+    defstruct @enforce_keys
+
+    @type t :: %__MODULE__{
+            event_id: String.t(),
+            event: String.t(),
+            kind: String.t(),
+            number: pos_integer(),
+            actor_role: String.t() | nil,
+            work_issue: pos_integer() | nil,
+            worker: String.t() | nil,
+            label: String.t() | nil,
+            review_state: String.t() | nil,
+            occurred_at: DateTime.t()
+          }
+  end
+
   @typedoc "数えなかった行。file: 記録のディレクトリからの相対のパス。line: 1 から数えた行の番号"
   @type ignored :: %{required(String.t()) => String.t() | pos_integer()}
 
@@ -95,7 +138,7 @@ defmodule BrainCase.Factory.Record.Row do
   `file` は、数えなかった行に添えるファイルの名前 (記録のディレクトリからの相対のパス)。
   """
   @spec parse(Record.kind(), String.t(), String.t()) ::
-          {[AgentRun.t()] | [PullRequest.t()], [ignored()]}
+          {[AgentRun.t()] | [PullRequest.t()] | [ActivityEvent.t()], [ignored()]}
   def parse(kind, file, content) do
     results =
       content
@@ -174,6 +217,39 @@ defmodule BrainCase.Factory.Record.Row do
          closed_at: closed_at
        }}
     end
+  end
+
+  defp build(:activity_events, map, what) do
+    with {:ok, event_id} <- Input.string(map, "event_id", what),
+         {:ok, event} <- one_of(map, "event", @events, what),
+         {:ok, kind} <- one_of(map, "kind", @kinds, what),
+         {:ok, number} <- Input.pos_integer(map, "number", what),
+         {:ok, actor_role} <- optional_one_of(map, "actor_role", @actor_roles, what),
+         {:ok, work_issue} <- Input.optional_pos_integer(map, "work_issue", what),
+         {:ok, worker} <- optional_one_of(map, "worker", @workers, what),
+         {:ok, label} <- Input.optional_string(map, "label", what),
+         {:ok, review_state} <- optional_one_of(map, "review_state", @review_states, what),
+         {:ok, occurred_at} <- Input.time(map, "occurred_at", what) do
+      {:ok,
+       %ActivityEvent{
+         event_id: event_id,
+         event: event,
+         kind: kind,
+         number: number,
+         actor_role: actor_role,
+         work_issue: work_issue,
+         worker: worker,
+         label: label,
+         review_state: review_state,
+         occurred_at: occurred_at
+       }}
+    end
+  end
+
+  defp optional_one_of(map, key, values, what) do
+    if Map.get(map, key) == nil,
+      do: {:ok, nil},
+      else: one_of(map, key, values, what)
   end
 
   defp one_of(map, key, values, what) do
