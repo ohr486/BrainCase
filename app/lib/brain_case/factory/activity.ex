@@ -35,8 +35,8 @@ defmodule BrainCase.Factory.Activity do
 
   alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
+  alias BrainCase.Factory.Activity.GitHub.Issue
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
-  alias BrainCase.Factory.Activity.GitHub.Item
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
   alias BrainCase.Factory.Activity.Sources
@@ -77,12 +77,12 @@ defmodule BrainCase.Factory.Activity do
   @spec rows(Sources.t(), DateTime.t(), DateTime.t()) :: {[Record.t()], [skipped()]}
   def rows(%Sources{} = sources, from, to) do
     context = %{
-      items: Map.new(sources.items, &{&1.number, &1}),
+      issues: Map.new(sources.issues, &{&1.number, &1}),
       pulls: Map.new(sources.pulls, &{&1.number, &1})
     }
 
     in_range =
-      (opened(sources.items) ++
+      (opened(sources.issues) ++
          issue_events(sources.issue_events) ++
          comments(sources.comments, context) ++
          review_comments(sources.review_comments) ++
@@ -117,12 +117,12 @@ defmodule BrainCase.Factory.Activity do
 
   # --- 出来事を集める。{:ok, 出来事} か {:skip, 時刻, 理由} にする
 
-  defp opened(items) do
-    Enum.map(items, fn %Item{} = item ->
-      event = if item.pull_request?, do: "pr_opened", else: "issue_opened"
+  defp opened(issues) do
+    Enum.map(issues, fn %Issue{} = issue ->
+      event = if issue.pull_request?, do: "pr_opened", else: "issue_opened"
 
-      event(event, "#{event}:#{item.number}", item.pull_request?, item.number, item.author,
-        at: item.created_at
+      event(event, "#{event}:#{issue.number}", issue.pull_request?, issue.number, issue.author,
+        at: issue.created_at
       )
     end)
   end
@@ -177,8 +177,8 @@ defmodule BrainCase.Factory.Activity do
 
   defp comments(comments, context) do
     Enum.map(comments, fn %Comment{} = comment ->
-      case Map.fetch(context.items, comment.number) do
-        {:ok, %Item{pull_request?: pull_request?}} ->
+      case Map.fetch(context.issues, comment.number) do
+        {:ok, %Issue{pull_request?: pull_request?}} ->
           name = comment_event(comment)
 
           event(name, "#{name}:#{comment.id}", pull_request?, comment.number, comment.author,
@@ -306,7 +306,7 @@ defmodule BrainCase.Factory.Activity do
   defp worker(nil, _context), do: nil
 
   defp worker(work_issue, context) do
-    with {:ok, %Item{labels: labels}} <- Map.fetch(context.items, work_issue),
+    with {:ok, %Issue{labels: labels}} <- Map.fetch(context.issues, work_issue),
          [worker] <- labels |> Enum.flat_map(&List.wrap(@workers[&1])) |> Enum.uniq() do
       worker
     else

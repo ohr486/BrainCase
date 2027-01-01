@@ -3,8 +3,8 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
 
   alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
+  alias BrainCase.Factory.Activity.GitHub.Issue
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
-  alias BrainCase.Factory.Activity.GitHub.Item
   alias BrainCase.Factory.Activity.GitHub.Pull
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
@@ -13,9 +13,9 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
 
   defp json(value), do: JSON.encode!(value)
 
-  describe "Item" do
+  describe "Issue" do
     test "Issue と PR を読み、タイトルと本文は読まない" do
-      items = [
+      issues = [
         %{
           "number" => 12,
           "title" => "題",
@@ -32,17 +32,17 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
         }
       ]
 
-      assert Item.parse_list(json(items)) ==
+      assert Issue.parse_list(json(issues)) ==
                {:ok,
                 [
-                  %Item{
+                  %Issue{
                     number: 12,
                     pull_request?: false,
                     author: %Account{login: "someone", type: "User"},
                     labels: ["worker:factory"],
                     created_at: ~U[2027-01-01 00:00:00Z]
                   },
-                  %Item{
+                  %Issue{
                     number: 34,
                     pull_request?: true,
                     author: nil,
@@ -53,18 +53,18 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
     end
 
     test "形が違えば、どこが違うかを返す" do
-      assert {:error, message} = Item.parse_list(json([%{"number" => 0}]))
+      assert {:error, message} = Issue.parse_list(json([%{"number" => 0}]))
       assert message =~ "issues[0].number"
 
       assert {:error, message} =
-               Item.parse_list(
+               Issue.parse_list(
                  json([%{"number" => 1, "user" => "x", "created_at" => "2027-01-01T00:00:00Z"}])
                )
 
       assert message =~ "issues[0].user"
 
       assert {:error, message} =
-               Item.parse_list(
+               Issue.parse_list(
                  json([
                    %{
                      "number" => 1,
@@ -75,7 +75,7 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
                )
 
       assert message =~ "issues[0].user.login"
-      assert {:error, _message} = Item.parse_list("{}")
+      assert {:error, _message} = Issue.parse_list("{}")
     end
   end
 

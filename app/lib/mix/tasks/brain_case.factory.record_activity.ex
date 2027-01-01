@@ -68,7 +68,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
     {from, to} = period!(opts[:from], opts[:to])
 
     sources = %Sources{
-      items: read!(opts[:issues], &GitHub.Item.parse_list/1),
+      issues: read!(opts[:issues], &GitHub.Issue.parse_list/1),
       pulls: read!(opts[:pulls], &GitHub.Pull.parse_list/1),
       issue_events: read!(opts[:issue_events], &GitHub.IssueEvent.parse_list/1),
       comments: read!(opts[:comments], &GitHub.Comment.parse_list/1),

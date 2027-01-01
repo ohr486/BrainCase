@@ -4,8 +4,8 @@ defmodule BrainCase.Factory.ActivityTest do
   alias BrainCase.Factory.Activity
   alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
+  alias BrainCase.Factory.Activity.GitHub.Issue
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
-  alias BrainCase.Factory.Activity.GitHub.Item
   alias BrainCase.Factory.Activity.GitHub.Pull
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
@@ -20,8 +20,8 @@ defmodule BrainCase.Factory.ActivityTest do
 
   defp at(time), do: DateTime.new!(~D[2027-01-01], time, "Etc/UTC")
 
-  defp item(number, opts \\ []) do
-    %Item{
+  defp issue(number, opts \\ []) do
+    %Issue{
       number: number,
       pull_request?: Keyword.get(opts, :pull_request?, false),
       author: Keyword.get(opts, :author, @human),
@@ -55,7 +55,7 @@ defmodule BrainCase.Factory.ActivityTest do
     struct!(
       Sources,
       Keyword.merge(
-        [items: [], pulls: [], issue_events: [], comments: [], review_comments: [], reviews: []],
+        [issues: [], pulls: [], issue_events: [], comments: [], review_comments: [], reviews: []],
         fields
       )
     )
@@ -82,16 +82,17 @@ defmodule BrainCase.Factory.ActivityTest do
   end
 
   test "期間の中に作った Issue と PR を、項目を正本の形で書き、アカウント名を書かない" do
-    issue = item(12, created_at: at(~T[00:00:00]), labels: ["worker:local-agent", "type:task"])
+    opened_issue =
+      issue(12, created_at: at(~T[00:00:00]), labels: ["worker:local-agent", "type:task"])
 
     pr =
-      item(34, pull_request?: true, author: @factory, created_at: at(~T[23:59:59]))
+      issue(34, pull_request?: true, author: @factory, created_at: at(~T[23:59:59]))
 
-    before = item(5, created_at: ~U[2026-12-31 23:59:59Z])
-    after_to = item(6, created_at: @to)
+    before = issue(5, created_at: ~U[2026-12-31 23:59:59Z])
+    after_to = issue(6, created_at: @to)
 
     {records, []} =
-      rows(items: [issue, pr, before, after_to], pulls: [pull(34, "claude/issue-12-fix")])
+      rows(issues: [opened_issue, pr, before, after_to], pulls: [pull(34, "claude/issue-12-fix")])
 
     assert records == [
              %{
@@ -201,7 +202,7 @@ defmodule BrainCase.Factory.ActivityTest do
     ]
 
     found =
-      events(items: [item(12), item(34, pull_request?: true)], comments: comments) |> Map.new()
+      events(issues: [issue(12), issue(34, pull_request?: true)], comments: comments) |> Map.new()
 
     assert found["factory_review_created:1"]["kind"] == "pull_request"
     assert found["comment_created:2"]["actor_role"] == "factory"
@@ -259,12 +260,12 @@ defmodule BrainCase.Factory.ActivityTest do
   end
 
   test "PR の作業の Issue は、工場のブランチ、本文の行、ほかのブランチの名前の順に読む" do
-    items = [
-      item(1, labels: ["worker:factory"]),
-      item(2, labels: ["worker:local-agent"]),
-      item(3, labels: ["worker:human"]),
+    issues = [
+      issue(1, labels: ["worker:factory"]),
+      issue(2, labels: ["worker:local-agent"]),
+      issue(3, labels: ["worker:human"]),
       # 作業者のラベルが2つあれば、作業者は分からない
-      item(4, labels: ["worker:human", "worker:factory"])
+      issue(4, labels: ["worker:human", "worker:factory"])
     ]
 
     pulls = [
@@ -283,7 +284,7 @@ defmodule BrainCase.Factory.ActivityTest do
       end
 
     found =
-      events(items: items, pulls: pulls, review_comments: review_comments)
+      events(issues: issues, pulls: pulls, review_comments: review_comments)
       |> Map.new(fn {_id, row} -> {row["number"], {row["work_issue"], row["worker"]}} end)
 
     assert found == %{
