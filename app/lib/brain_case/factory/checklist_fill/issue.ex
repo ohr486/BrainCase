@@ -1,0 +1,35 @@
+defmodule BrainCase.Factory.ChecklistFill.Issue do
+  @moduledoc """
+  工場の PR とつないだ Issue (REST API の JSON) から、チェックボックスを埋めること
+  (`BrainCase.Factory.ChecklistFill`) に使うもの (本文) を読み、構造体にする。
+
+  外のデータを境界で一度だけ読み、判断の関数にはこの構造体を渡す (ソフトウェアアーキテクチャの ADR の決まり7。#103)。
+
+  公開の API (同じ ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
+  工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
+  """
+
+  @enforce_keys [:body]
+  defstruct [:body]
+
+  @typedoc "body: Issue の本文 (null なら nil)"
+  @type t :: %__MODULE__{body: String.t() | nil}
+
+  @doc "Issue の JSON を読み、構造体を返す"
+  @spec parse(String.t()) :: {:ok, t()} | {:error, String.t()}
+  def parse(json) do
+    case JSON.decode(json) do
+      {:ok, %{"body" => body}} when is_binary(body) or is_nil(body) ->
+        {:ok, %__MODULE__{body: body}}
+
+      {:ok, value} when is_map(value) ->
+        {:error, "issue.body が文字列でも null でもない"}
+
+      {:ok, _other} ->
+        {:error, "Issue が JSON のオブジェクトではない"}
+
+      {:error, reason} ->
+        {:error, "Issue が JSON として読めない (#{inspect(reason)})"}
+    end
+  end
+end

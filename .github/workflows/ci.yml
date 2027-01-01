@@ -25,6 +25,7 @@ concurrency:
 # - gitleaks: 秘密の情報は、どのファイルにも入りうる
 # - links (internal): Markdown でないファイルの名前を変えたり消したりしても、文書からのリンクが切れる
 # - markdownlint と links (external): どれも 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
+# - docs size: 変えていない正本も含めた合計と、すべての正本の出どころの書いていない番号を出す
 jobs:
   markdownlint:
     name: markdownlint
@@ -100,3 +101,21 @@ jobs:
       - name: Run gitleaks
         # 見つけた値はログに出さない (--redact)。許可リストに足すときは quality.md の「品質ゲートを緩める変更」
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .'
+
+  docs-size:
+    # 正本の文書の大きさと経緯の印の数と、出どころの書いていない番号を、ジョブのまとめに出す (docs/policy/quality.md の「文書の正本と記録」)
+    # 知らせるだけで、必須のチェックにしない。上限の値と、必須にする時期と範囲は、数がたまってから人が決める
+    name: docs size
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Report the size of canonical documents
+        # 比べる元は1つ目の親。PR ではマージのコミットの親 (develop か main の先端)、push ではひとつ前のコミット
+        run: .github/scripts/report-docs-size.sh HEAD^1 >> "$GITHUB_STEP_SUMMARY"
+      - name: Report numbers without their source
+        run: .github/scripts/report-untraced-ids.sh >> "$GITHUB_STEP_SUMMARY"

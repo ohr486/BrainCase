@@ -3,10 +3,10 @@
 # 状態と遷移は docs/spec/factory-states.md
 # どの指摘を直すかは人が決めてコメントに書く。工場が AI のレビューの指摘を勝手に直すことはしない (quality.md。案 A)
 # 1回の修正ごとに人のコメントが要るので、工場が直し続けるループにはならない
-# PR の本文の直しを頼まれたら、エージェントは新しい本文を作業の場所の .factory/pr-body.md に書く (コミットしない)。
+# PR の本文の直しを頼まれたとき (と、中身の直しで本文の根拠が合わなくなったとき。#91)、エージェントは新しい本文を作業の場所の .factory/pr-body.md に書く (コミットしない)。
 # エージェントの後の step が、そのファイルをデータとして読み、確かめてから PR の本文だけを書き換える (#58)。
 # エージェントに gh pr edit を許さないのは、本文のほかにマージ先やラベルなども変えられ、許可のルールで本文だけに絞れないため
-# 決めたこと: 実行の上限は docs/adr/2026-12-29-run-limits.md、道具の安全は docs/adr/2026-12-29-tool-safety.md
+# 決めたこと: 実行の上限は brain/adr/2026-12-29-run-limits.md、道具の安全は brain/adr/2026-12-29-tool-safety.md
 # このファイルの変更は人がレビューする (constraints.md の A-2)。上限や許可リストの値を変えるときも、このファイルの PR で変える
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
 name: factory fix
@@ -70,7 +70,10 @@ jobs:
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
       # PR を確かめる: 開いている、このリポジトリのブランチ、develop へのもの、policy を変えていない
-      # policy (docs/policy/) は人だけが変える。変えている PR は、工場では直さない
+      # policy (docs/policy/ と brain/policy/) は人だけが変える。変えている PR は、工場では直さない
+      # この確かめは、工場への指示も守る。CLAUDE.md は brain/policy/constraints-and-settings.md を取り込む (@ の行)。Action は PR のブランチの
+      # CLAUDE.md を develop のものに戻すが、取り込まれる constraints-and-settings.md は戻さない (Action の restore-config の SENSITIVE_PATHS)。
+      # brain/policy/ を変えた PR を直さないことで、PR で書き換えた constraints-and-settings.md が指示として読まれるのを防ぐ。緩めるときは別の守りを置く
       - name: Check the pull request
         id: pr
         env:
@@ -79,9 +82,9 @@ jobs:
           PR: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
-          read -r state base head head_repo < <(gh pr view "$PR" \
-            --json state,baseRefName,headRefName,headRepository,headRepositoryOwner \
-            --jq '[.state, .baseRefName, .headRefName, (.headRepositoryOwner.login + "/" + .headRepository.name)] | @tsv')
+          read -r state base head head_repo head_sha < <(gh pr view "$PR" \
+            --json state,baseRefName,headRefName,headRepository,headRepositoryOwner,headRefOid \
+            --jq '[.state, .baseRefName, .headRefName, (.headRepositoryOwner.login + "/" + .headRepository.name), .headRefOid] | @tsv')
           if [ "$state" != "OPEN" ] || [ "$base" != "develop" ] || [ "$head_repo" != "$GH_REPO" ]; then
             echo "::error::工場で直せる PR ではない (状態: ${state}、マージ先: ${base}、ブランチの場所: ${head_repo})"
             exit 1
@@ -93,14 +96,20 @@ jobs:
           # 一覧をいったん変数に入れてから探す。パイプでつなぐと、grep -q が見つけた時点で終わり、gh が書く途中で
           # 失敗して、pipefail でパイプ全体が失敗になる (if が「見つからなかった」と見なし、確かめをすり抜ける)
           files=$(gh pr diff "$PR" --name-only)
-          if grep -q '^docs/policy/' <<< "$files"; then
-            echo "::error::この PR は docs/policy/ を変えている。policy は人だけが変えるので、工場では直さない"
+          if grep -qE '^(docs|brain)/policy/' <<< "$files"; then
+            echo "::error::この PR は policy (docs/policy/ か brain/policy/) を変えている。policy は人だけが変えるので、工場では直さない"
             exit 1
           fi
-          issue=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty')
+          # つないだ Issue は、ブランチの名前 (claude/issue-<番号>-...) から読む (factory-merged.yml と同じ。工場の PR は Closes を使わない。#54)
+          issue=""
+          if [[ "$head" =~ ^claude/issue-([0-9]+)- ]]; then
+            issue=${BASH_REMATCH[1]}
+          fi
           {
             echo "branch=${head}"
             echo "issue=${issue}"
+            # エージェントが動く前の、PR のブランチの先頭 (本文を書き換えるときに、この実行で push したかを見るため。#91)
+            echo "head_sha=${head_sha}"
           } >> "$GITHUB_OUTPUT"
 
       # develop を取り出す (issue_comment の既定)。守りの Action と指示のファイルは develop のものを使う
@@ -131,9 +140,37 @@ jobs:
         with:
           role: writer
 
+      # 工場の実行の記録のために、ジョブの情報を書いて、artifact に上げる (factory.yml の実装のジョブの同じ step と同じ形)
+      # agent_step と agent_timeout_minutes は、エージェントを動かす step の名前と timeout-minutes と同じにする
+      - name: Write the job info for the record
+        id: job-info
+        continue-on-error: true
+        env:
+          ISSUE: ${{ steps.pr.outputs.issue }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq -n --arg issue "$ISSUE" --arg pr "$PR" \
+            'def number: if . == "" then null else tonumber end;
+            {job_type: "fix", issue_number: ($issue | number), pr_number: ($pr | number),
+             agent_step: "Run the agent", agent_timeout_minutes: 30}' > "$dir/fix.job_info.json"
+          echo "file=$dir/fix.job_info.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the job info for the record
+        if: steps.job-info.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-fix-job-info
+          path: ${{ steps.job-info.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run the agent
         id: agent
         # 1回の実行の上限 (時間): 30 分
+        # 変えるときは、記録のジョブの情報 (agent_timeout_minutes) も同じ値にする。step の名前を変えるときは agent_step も変える
         timeout-minutes: 30
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -151,6 +188,37 @@ jobs:
             --max-budget-usd 3
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
 
+      # 工場の実行の記録のために、エージェントの申告を書いて、artifact に上げる (factory.yml の実装のジョブの同じ step と同じ中身)
+      - name: Write the agent report for the record
+        id: agent-report
+        if: always() && steps.agent.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "result")] | last) as $result
+            | ([$messages[] | select(.type? == "system" and .subtype? == "init")] | first) as $init
+            | def text(pattern): if type == "string" and test(pattern) then . else null end;
+              def numeric: if type == "number" then . else null end;
+              {subtype: ($result.subtype | text("\\A[a-z_]{1,64}\\z")),
+               num_turns: ($result.num_turns | numeric), total_cost_usd: ($result.total_cost_usd | numeric),
+               model: ($init.model | text("\\A[a-z0-9][a-z0-9.\\[\\]-]{0,63}\\z"))}' \
+            "$EXECUTION_FILE" > "$dir/fix.agent_report.json"
+          echo "file=$dir/fix.agent_report.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the agent report for the record
+        if: always() && steps.agent-report.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-fix-agent-report
+          path: ${{ steps.agent-report.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
       # 止められた操作のまとめ (factory.yml の実装のジョブの同じ step と同じ中身)
       # エージェントの後の step は、作業の場所の Action を使わず、ここに直接書く (factory.yml の同じ step のコメント)
       - name: Summarize permission denials
@@ -163,12 +231,14 @@ jobs:
           denials=$(jq -r '(if type == "array" then .[] else . end)
             | select(.type? == "result") | .permission_denials[]?
             | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // .tool_input.pattern // "") | tostring | gsub("\n"; " ⏎ ") | .[0:200])"' "$EXECUTION_FILE")
-          # プロセスの分離 (bubblewrap) の外で動かしたコマンド (Bash の dangerouslyDisableSandbox)。結果がエラーだったかも出す (#63)
+          # サンドボックスを外す印 (Bash の dangerouslyDisableSandbox) を付けたコマンド。結果がエラーだったかも出す (#63)
+          # この印は、名前から、Claude Code のサンドボックス (sandbox.enabled。工場では使わない。道具の安全の ADR) を外すものと見られる (文書に説明はない)。
+          # 工場の分離は CLAUDE_CODE_SUBPROCESS_ENV_SCRUB と bubblewrap によるもので、印を付けても、その外へ出るとは限らない
+          # (#61 では、この印で試し直しても、.git の下の書き込みの禁止は効いたままだった。1回の観察)。それでも、印が付いたコマンドは見張る
           # エラーかは tool_result の is_error だけで見る (終了コードが 0 でないときに付くかは確かめていないので、成功と失敗とは書かない)
-          # 拾うのは、コマンドごとに分離の外へ出たものだけである。分離そのものが効いていない (bubblewrap が入らなかったなど) ときは、
-          # すべてのコマンドが印なしで分離の外で動き、この一覧は「なし」になる (分離が効かないときに止めるのは #63 の後の段)
+          # 拾うのは印を付けたコマンドだけである。分離そのものが効いていない (bubblewrap が入らなかったなど) ときは、
+          # 印がなくてもすべてのコマンドが分離の外で動くが、この一覧は「なし」になる (分離が効かないときに止める仕組みは入れていない。#63)
           # 改行は ⏎ に置き換えて1行にする (まとめは Markdown で表示されるので、コマンドの中身で偽の見出しや一覧を描かせない。上の一覧も同じ)
-          # 分離の外では、Edit の禁止から写した書き込みの禁止 (.github、.claude、.git/hooks、.git/info) が効かない
           # execution file は、Agent SDK のメッセージをすべて並べたもの (claude-code-action の base-action/src/execution-file.ts)
           unsandboxed=$(jq -r '[(if type == "array" then .[] else . end)] as $messages
             | ([$messages[] | select(.type? == "user") | .message.content[]?
@@ -183,7 +253,7 @@ jobs:
             echo "### 止められた操作 (修正)"
             if [ -n "$denials" ]; then echo "$denials"; else echo "なし"; fi
             echo
-            echo "### プロセスの分離の外で動かしたコマンド (修正)"
+            echo "### サンドボックスを外す印 (dangerouslyDisableSandbox) を付けたコマンド (修正)"
             if [ -n "$unsandboxed" ]; then echo "$unsandboxed"; else echo "なし"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -191,11 +261,12 @@ jobs:
       # ファイルはデータとして読むだけで、コードとしては動かさない。確かめること:
       # - ふつうのファイルで、リンク (シンボリックリンクとハードリンク) ではない (リンクにすると、作業の場所の外のファイルを本文に載せられるため)
       # - 空ではなく、GitHub の本文の上限 (65536 文字) を超えない
-      # - PR とつないだ Issue の Closes が残っている (消えると、マージしても Issue が閉じず、factory:done も付かないため)
-      #   受けつけるのは、工場の指示 (implement.md、fix.md) の形の `<つなぐ言葉> #番号` だけ (つなぐ言葉は close、fix、resolve と
-      #   その変化形。大文字と小文字は区別しない)。GitHub がつなぐほかの形 (`owner/repo#番号`、Issue の URL) は受けつけず、
-      #   書き換えずに止める (安全な側に倒す)
+      # - Issue を閉じる言葉 (close、fix、resolve とその変化形。大文字と小文字は区別しない) の後に Issue を指すもの (`#番号`、
+      #   `owner/repo#番号`、Issue の URL) が続く書き方がない (#54)。工場の PR は Closes を使わない。マージと同時に Issue が閉じると、
+      #   チェックボックスを埋める前に issue-checklist.yml が開き直すため。Issue を閉じるのは factory-merged.yml である
       # 確かめに通らないときと、書き換えに失敗したときは、PR に知らせる。この step が失敗しても、修正とレビューは止めない
+      # 書き換えたら、前の承認を取り消し、PR に知らせる (承認を取り消すのは工場の App のトークン。App の Pull requests の書き込みの権限で足りる)
+      # 知らせるコメントには、前の本文との差分と、この実行で push したかを書く (止めはしない。#91)
       - name: Update the pull request body
         if: success()
         continue-on-error: true
@@ -203,8 +274,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
-          ISSUE: ${{ steps.pr.outputs.issue }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          START_SHA: ${{ steps.pr.outputs.head_sha }}
         run: |
           set -euo pipefail
           dir="$GITHUB_WORKSPACE/.factory"
@@ -220,8 +291,8 @@ jobs:
             reason="本文の案が空"
           elif [ "$(LC_ALL=C.UTF-8 wc -m < "$file")" -gt 65536 ]; then
             reason="本文の案が GitHub の上限 (65536 文字) を超えている"
-          elif [ -n "$ISSUE" ] && ! grep -Eiq "(^|[^[:alnum:]_])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#${ISSUE}([^0-9]|$)" "$file"; then
-            reason="本文の案に、Issue とつなぐ \`Closes #${ISSUE}\` がない"
+          elif grep -Eiq "(^|[^[:alnum:]_])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +(([[:alnum:]_.-]+/[[:alnum:]_.-]+)?#[0-9]|https?://github\.com/[^[:space:]/]+/[^[:space:]/]+/issues/[0-9])" "$file"; then
+            reason="本文の案に、Issue を閉じる言葉 (\`Closes #番号\` など) がある。工場の PR では使わない (マージの後に、ワークフローがチェックボックスを埋めてから閉じるため)"
           fi
           if [ -n "$reason" ]; then
             echo "::warning::PR の本文を書き換えなかった: ${reason}"
@@ -229,6 +300,11 @@ jobs:
 
           コードの修正があれば、push してあります。本文は、人が直すか、もう一度 \`@braincase-factory\` で頼んでください。"
             exit 0
+          fi
+          # 書き換える前の本文を取っておく (チェックボックスの印か項目の文が変わった行を、下で知らせるため。#91)
+          old="$RUNNER_TEMP/old-pr-body.md"
+          if ! gh pr view "$PR" --json body --jq '.body // ""' > "$old"; then
+            rm -f "$old"
           fi
           # 書き換えに失敗したら知らせる (知らせないと、エージェントの進み具合のコメントを見た人が、本文が直ったと思う)
           if ! gh pr edit "$PR" --body-file "$file" > /dev/null; then
@@ -239,6 +315,69 @@ jobs:
             exit 0
           fi
           echo "### PR の本文を書き換えた" >> "$GITHUB_STEP_SUMMARY"
+          # 本文は、マージの後に Issue のチェックボックスを埋める根拠になる (factory-merged.yml。#54)。
+          # 本文だけを書き換えても GitHub は前の承認を外さないので、ここで取り消し、人に本文を読み直してから承認してもらう
+          # (取り消さないと、人が読んでいない [x] が、承認したものとしてマージで埋まる)
+          failed=""
+          if ! ids=$(gh api --paginate "repos/${GH_REPO}/pulls/${PR}/reviews" --jq '.[] | select(.state == "APPROVED") | .id'); then
+            failed="承認を読めませんでした"
+            ids=""
+          fi
+          dismissed=0
+          for id in $ids; do
+            if gh api -X PUT "repos/${GH_REPO}/pulls/${PR}/reviews/${id}/dismissals" \
+                -f message="工場が PR の本文を書き換えたので、承認を取り消しました。本文を読み直してから、もう一度承認してください。" > /dev/null; then
+              dismissed=$((dismissed + 1))
+            else
+              failed="取り消せなかった承認があります"
+            fi
+          done
+          note="前の承認の取り消し: ${dismissed} 件"
+          if [ -n "$failed" ]; then
+            echo "::warning::PR の承認を取り消せなかった: ${failed}"
+            note="${note} (${failed}。ログ: ${RUN_URL})"
+          fi
+          # 前の本文との差分をそのまま並べる (止めはしない。印を変える正当な頼みもあるため。#91)
+          # 本文を解釈しない (印や「要確認:」の行を拾い直さない)。解釈の規則を ChecklistFill と2か所に持つと食い違うため。
+          # 差分には、チェックボックスの印、「要確認:」の行の移動、HTML のコメントの中も、すべて出る
+          max_lines=300
+          # コメントの上限 (65536 文字) に収めるため、差分は文字数でも切る
+          max_chars=40000
+          if [ ! -f "$old" ]; then
+            marks="前の本文を読めなかったので、差分を出せませんでした。本文のチェックボックスと「要確認:」の行を読み直してください。"
+          else
+            full_diff=$(diff -u --label 前の本文 --label 新しい本文 <(sed 's/\r$//' "$old") <(sed 's/\r$//' "$file") || true)
+            body_diff=$(head -n "$max_lines" <<< "$full_diff" | LC_ALL=C.UTF-8 cut -c "1-$max_chars" | LC_ALL=C.UTF-8 awk -v max="$max_chars" '{ n += length($0) + 1; if (n > max) exit; print }')
+            more=""
+            if [ "$(wc -l <<< "$body_diff")" -lt "$(wc -l <<< "$full_diff")" ]; then
+              more="(差分が長いので、最初の一部だけを出しました。残りは PR の本文で確かめてください)"
+            fi
+            # コードの囲みは、差分の中のバッククォートの並びより長くする (本文の中の ``` で囲みが閉じ、後の知らせが隠れないように)
+            fence=$(printf '%s' "$body_diff" | perl -0777 -ne 'my $m = 2; while (/(`+)/g) { $m = length $1 if length $1 > $m } print "`" x ($m + 1)')
+            marks=$(printf '%s\n\n%sdiff\n%s\n%s\n%s' \
+              "前の本文との差分です。チェックボックスの印 (\`[x]\` と \`[ ]\`) と「要確認:」の行が、頼んだとおりかを確かめてください。\`[x]\` の項目の下に字下げした「要確認:」の行がある項目は、マージしても Issue に埋まりません。" \
+              "$fence" "$body_diff" "$fence" "$more")
+          fi
+          # この実行で push したかを見る (push していないのに本文を書き換えたなら、本文が push していない直しを説明していないかを確かめてもらう)
+          now_sha=$(gh pr view "$PR" --json headRefOid --jq .headRefOid || echo "")
+          if [ -z "$START_SHA" ] || [ -z "$now_sha" ]; then
+            marks=$(printf '%s\n\nこの実行で push したかを確かめられませんでした。' "$marks")
+          elif [ "$now_sha" = "$START_SHA" ]; then
+            marks=$(printf '%s\n\nこの実行では push していません (中身は変わっていません)。本文だけの直しを頼んだのでなければ、本文が、入っていない直しを説明していないかを確かめてください。' "$marks")
+          fi
+          notice="$RUNNER_TEMP/body-notice.md"
+          printf '%s\n\n%s\n\n%s\n' \
+            "工場が PR の本文を書き換えました。${note}" \
+            "$marks" \
+            "本文で \`[x]\` にした項目は、マージの後に Issue のチェックボックスを埋める根拠になります (factory-merged.yml)。本文を読み直してから、承認してマージしてください。" \
+            > "$notice"
+          # 載せられなければ (長すぎるなど)、差分を外した短い知らせにする (本文が書き換わり、承認が取り消されたことは必ず伝える)
+          if ! gh pr comment "$PR" --body-file "$notice"; then
+            gh pr comment "$PR" --body "工場が PR の本文を書き換えました。${note}
+
+          差分を載せられなかったので、本文のチェックボックスと「要確認:」の行を読み直してから、承認してマージしてください。ログ: ${RUN_URL}" \
+              || echo "::warning::PR に知らせられなかった"
+          fi
 
       # 止まったら、PR に知らせる (自動ではやり直さない。実行の上限の ADR)
       - name: Report a stopped fix

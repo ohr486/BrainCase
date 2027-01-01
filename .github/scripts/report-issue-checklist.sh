@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 閉じた Issue のチェックボックスの検査 (mix brain_case.check_checklist) の結果を見て、
+# 閉じた Issue のチェックボックスの検査 (mix brain_case.factory.check_checklist) の結果を見て、
 # 埋めていないものがあれば Issue を開き直し、コメントと needs:checklist ラベルで知らせる
 # (.github/workflows/issue-checklist.yml から呼ぶ)
 # コメントは Issue ごとに1つだけ使い回す (印で前のコメントを探して書き換え、確かめるたびに増やさない)

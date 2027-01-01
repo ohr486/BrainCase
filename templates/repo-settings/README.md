@@ -1,6 +1,6 @@
 # リポジトリの設定
 
-工場を動かすリポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) を、JSON のファイルとして置く (全チームに共通)。人が gh (REST API) で入れる。設定を画面で1つずつ選ぶと、チームごとにずれ、入れたことの記録も残らないため、ファイルを正本にする。
+工場を動かすリポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) を、JSON のファイルとして置く (どのプロジェクトにも共通)。人が gh (REST API) で入れる。設定を画面で1つずつ選ぶと、プロジェクトごとにずれ、入れたことの記録も残らないため、ファイルを正本にする。
 
 GitHub はこのファイルを自動では読まない。ファイルを変えたら、人がリポジトリの設定も同じに直す (下の「入れ方」)。このディレクトリの変更は、人が承認する (constraints.md の S-3)。ブランチの ruleset は [templates/rulesets/](../rulesets/README.md) にある。
 
@@ -8,7 +8,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 | ファイル | API | 決めること |
 |---|---|---|
-| [repository.json](repository.json) | `PATCH /repos/OWNER/REPO` | マージの方式 (Squash と Merge commit を許し、Rebase を外す)。Squash のコミットの題を PR の題にする。マージした時に作業ブランチを自動で消す |
+| [repository.json](repository.json) | `PATCH /repos/OWNER/REPO` | マージの方式 (Squash と Merge commit を許し、Rebase を外す)。Squash のコミットと Merge commit の題を PR の題にする。マージした時に作業ブランチを自動で消す |
 | [actions-permissions.json](actions-permissions.json) | `PUT /repos/OWNER/REPO/actions/permissions` | 使ってよい Action を限る (`selected`)。Action をコミットの SHA で固定することを必須にする |
 | [actions-selected.json](actions-selected.json) | `PUT /repos/OWNER/REPO/actions/permissions/selected-actions` | 使ってよい Action の一覧 |
 | [actions-workflow.json](actions-workflow.json) | `PUT /repos/OWNER/REPO/actions/permissions/workflow` | ワークフローの `GITHUB_TOKEN` の既定の権限を読むだけにする。GitHub Actions に PR の作成と承認を許さない |
@@ -17,11 +17,12 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 - マージの方式: 作業の PR は Squash、リリースの PR は Merge commit で入れる (理由は [templates/rulesets/](../rulesets/README.md) の「マージの方式を分ける理由と、ruleset の組み方」)。どちらでも使わない Rebase は外す。ブランチごとの方式は ruleset で守り、リポジトリの設定は、その両方を許す
 - Squash のコミットの題と本文: 題は PR の題 (`PR_TITLE`) にする。既定では、コミットが1つの PR はコミットの題を使うため、develop の履歴の題が PR の題とそろわないことがある。本文は PR のコミットのメッセージ (`COMMIT_MESSAGES`。今までと同じ)
+- Merge commit の題と本文: 題は PR の題 (`merge_commit_title` を `PR_TITLE`)、本文は PR の本文 (`merge_commit_message` を `PR_BODY`) にする。既定の題 (`Merge pull request #番号 from ブランチ`) は英語で type もなく、コミットメッセージの決まり (BrainCase では CLAUDE.md の「ブランチ運用」) に合わない。リリースの PR の本文 (入るものの一覧) が、main の履歴に残る
 - マージ後のブランチの削除: マージした作業ブランチが残り続けないようにする。BrainCase では 2026-12-29 に人が画面で有効にしたものを、このファイルに記録した
-- 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../docs/adr/2026-12-29-tool-safety.md) の「更新の検出」)
+- 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) の「更新の検出」)
   - `github_owned_allowed`: GitHub の Action を許す。`actions` の組織 (`actions/checkout` など) だけでなく、`github` の組織の Action (`github/codeql-action` など) も入る
   - `verified_allowed`: Marketplace の認証された作者の Action を、まとめて許すことはしない。使う Action を1つずつ `patterns_allowed` に足す
-  - `patterns_allowed`: BrainCase のワークフローが使う、GitHub 以外の Action。ほかのチームは、読み込む前に自分のワークフローが使う Action に差し替える。Action の中から呼ばれる Action (例: `anthropics/claude-code-action` が中で使う `oven-sh/setup-bun`) にも一覧が効くかは、GitHub の文書に書かれていないので、一覧に入れておく
+  - `patterns_allowed`: BrainCase のワークフローが使う、GitHub 以外の Action。ほかのプロジェクトは、読み込む前に自分のワークフローが使う Action に差し替える。Action の中から呼ばれる Action (例: `anthropics/claude-code-action` が中で使う `oven-sh/setup-bun`) にも一覧が効くかは、GitHub の文書に書かれていないので、一覧に入れておく
   - 版は `@*` にして、版はワークフローの SHA の固定で決める (一覧に SHA を書くと、Dependabot が Action を上げるたびに一覧も直すことになる)
   - 同じリポジトリの中の Action (`./.github/actions/...`) は、一覧に書かなくても使える (GitHub の文書)
   - GitHub の文書は、`patterns_allowed` は public のリポジトリにだけ効くと書いている (2026-12-29 に確かめた)。private のリポジトリで使うときは、入れた後に効いているかを確かめる
@@ -51,6 +52,9 @@ gh api --method PUT repos/OWNER/REPO/actions/permissions/workflow --input templa
 ```sh
 # マージの方式と、ブランチの自動の削除
 gh repo view OWNER/REPO --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed,deleteBranchOnMerge
+
+# Squash のコミットと Merge commit の題と本文
+gh api repos/OWNER/REPO --jq '{squash_merge_commit_title, squash_merge_commit_message, merge_commit_title, merge_commit_message}'
 
 # GitHub Actions の権限
 gh api repos/OWNER/REPO/actions/permissions

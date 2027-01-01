@@ -1,11 +1,19 @@
-# 工場の PR が閉じたら、PR とつないだ Issue の工場のラベルを付け替える
+# 工場の PR が閉じたら、PR とつないだ Issue の工場のラベルを付け替え、マージされたら Issue のチェックボックスを埋める
 # (マージされたら factory:review と factory:stopped を外して factory:done を付け、マージされずに閉じたら factory:review を外す。
 #  factory:stopped は、止まる前にできた PR がマージされたときに付いている。閉じたときは、止まった印として残す)
+# チェックボックス (#54): PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める。人がその PR を確かめて
+#  承認し、マージしたことを、確かめた印とみなす (templates/issue/README.md)。残りがなければ Issue を完了で閉じ、
+#  残りがあれば開いたままにする。工場の PR は Closes を使わない (マージと同時に閉じると、埋める前に issue-checklist.yml が開き直すため)
+# PR とつないだ Issue は、PR のブランチの名前 (claude/issue-<番号>-...) から読む。エージェントが書く本文からは読まない。
+#  この名前は、factory.yml の Claude Code の Action (claude-code-action) が、起動した Issue の番号から作る (Action の決まり)。
+#  Action の版を上げて名前の形が変わると、ここは警告を出すだけで、ラベルの付け替えも、チェックボックスを埋めることもしない
+#  (Action の版を上げる PR で、作業ブランチの名前を確かめる)
 # 状態と遷移の正本は docs/spec/factory-states.md (遷移を変えるときは、この文書も直す)
-# エージェントは動かさない。GITHUB_TOKEN で、ラベルの付け外しだけをする
+# エージェントは動かさない。GITHUB_TOKEN で、ラベルの付け外しと、Issue の本文の書き換え、コメント、閉じることだけをする
 # 工場の PR (作ったのが工場の App) で、このリポジトリのブランチのものだけを見る
 # 1つの Issue に工場の PR が2つあるときは、今は扱わない (docs/spec/factory-states.md の「今は扱わない場合」)
 # このファイルの変更は人がレビューする (constraints.md の A-2)
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
 name: factory merged
 
 on:
@@ -17,42 +25,85 @@ permissions:
   contents: read
 
 jobs:
-  label:
-    name: label
+  finish:
+    name: finish
     if: github.event.pull_request.user.login == 'braincase-factory[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
+      contents: read
       issues: write
-      pull-requests: read
+    env:
+      # 依存のキャッシュを、elixir.yml のジョブと共有する
+      MIX_ENV: test
     steps:
-      - name: Relabel the linked issues
+      # ブランチの名前は、ワークフローの式 (${{ }}) で run に埋め込まず、環境変数で渡す
+      - name: Find the linked issue
+        id: issue
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_REF" =~ ^claude/issue-([0-9]+)- ]]; then
+            echo "number=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::PR のブランチの名前 (${HEAD_REF}) から、つないだ Issue が分からない"
+          fi
+
+      - name: Relabel the linked issue
+        if: steps.issue.outputs.number != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+          ISSUE: ${{ steps.issue.outputs.number }}
           MERGED: ${{ github.event.pull_request.merged }}
         run: |
           set -euo pipefail
-          # PR の本文の Closes #番号 でつないだ Issue (GitHub が読み取ったもの)
-          issues=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
-          if [ -z "$issues" ]; then
-            echo "::warning::PR #${PR} につないだ Issue がない"
-            exit 0
+          labels=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | join(",")')
+          # 付いていないラベルは外さない (人が外していることがある)
+          remove="factory:review"
+          if [ "$MERGED" = "true" ]; then
+            remove="factory:review factory:stopped"
           fi
-          for issue in $issues; do
-            labels=$(gh issue view "$issue" --json labels --jq '[.labels[].name] | join(",")')
-            # 付いていないラベルは外さない (人が外していることがある)
-            remove="factory:review"
-            if [ "$MERGED" = "true" ]; then
-              remove="factory:review factory:stopped"
-            fi
-            for label in $remove; do
-              case ",${labels}," in
-                *",${label},"*) gh issue edit "$issue" --remove-label "$label" ;;
-              esac
-            done
-            if [ "$MERGED" = "true" ]; then
-              gh issue edit "$issue" --add-label factory:done
-            fi
+          for label in $remove; do
+            case ",${labels}," in
+              *",${label},"*) gh issue edit "$ISSUE" --remove-label "$label" ;;
+            esac
           done
+          if [ "$MERGED" = "true" ]; then
+            gh issue edit "$ISSUE" --add-label factory:done
+          fi
+
+      # ここから、マージされたときだけ。develop (マージした後のもの) のコードを動かす
+      # PR の本文と Issue の本文は、ファイル (GITHUB_EVENT_PATH と、API の JSON) で渡し、run に埋め込まない
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        with:
+          ref: develop
+          persist-credentials: false
+      - uses: ./.github/actions/setup-elixir
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+      # gh で取る step、Elixir で判断する step、gh で操作する step を分け、Elixir の step にはトークンを置かない
+      # (工場の判断の ADR (brain/adr/2026-12-30-factory-decisions-in-elixir.md)。issue-check.yml と issue-checklist.yml と同じ形)
+      - name: Fetch the linked issue
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+        run: gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > "${RUNNER_TEMP}/issue.json"
+      - name: Fill the checkboxes of the linked issue
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        working-directory: app
+        run: |
+          mix brain_case.factory.fill_checklist --event "${GITHUB_EVENT_PATH}" --issue "${RUNNER_TEMP}/issue.json" \
+            --output "${RUNNER_TEMP}/fill.json" --output-body "${RUNNER_TEMP}/issue-body.md"
+      - name: Update the linked issue
+        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: .github/scripts/report-factory-checklist.sh "${RUNNER_TEMP}/fill.json" "${RUNNER_TEMP}/issue-body.md"

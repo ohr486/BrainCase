@@ -12,7 +12,7 @@ GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test version audit check docs-check docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test version audit check count-records docs-check docs-lint links links-external secrets clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -50,6 +50,22 @@ audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧�
 
 check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、依存の脆弱性、テストとカバレッジ)
 	$(RUN) mix check
+
+# 工場の実行の記録 (記録だけのブランチ brain-data。templates/brain/README.md の「工場の実行の記録」)
+
+# 記録を取り出す場所。コンテナは app/ だけを見るので、app/ の下に置く (app/tmp は git に入れない)
+BRAIN_DATA_DIR := app/tmp/brain-data
+# コンテナの中での、記録のディレクトリ (app/ からの相対のパス)
+BRAIN_DATA_IN_APP := $(patsubst app/%,%,$(BRAIN_DATA_DIR))/brain/data
+
+count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の時刻。例: FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)
+	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
+	git fetch --quiet origin brain-data
+	rm -rf $(BRAIN_DATA_DIR) && mkdir -p $(BRAIN_DATA_DIR)
+	git archive FETCH_HEAD brain/data | tar -x -C $(BRAIN_DATA_DIR)
+	$(RUN) mix brain_case.factory.count_records --data-dir $(BRAIN_DATA_IN_APP) --from $(FROM) --to $(TO) \
+		--output tmp/count-records.json
+	@cat app/tmp/count-records.json; echo
 
 # 文書と秘密の情報 (ci.yml と同じもの)
 

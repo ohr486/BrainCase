@@ -26,18 +26,22 @@ body=$(cat <<EOF
 
 - [ ] 実行のログで、どの依存の、どの勧告か取り下げかを確かめた
 - [ ] 直す版に上げる PR を出した (直接の依存は Dependabot の PR があればそれを使う。間接の依存は \`mix deps.update <名前>\`)
-- [ ] 直す版がないときは、無視するかを人が決めた (無視は品質ゲートを緩める変更。理由を書き、PR で人が承認する。docs/adr/2026-12-29-dependency-vulnerabilities.md)
+- [ ] 直す版がないときは、無視するかを人が決めた (無視は品質ゲートを緩める変更。理由を書き、PR で人が承認する。brain/adr/2026-12-29-dependency-vulnerabilities.md)
 - [ ] \`elixir / audit\` が通った
 
 ### 完了の定義
 
 - [ ] 終わりの条件をすべて満たした
 - [ ] テストを足すか直し、CI が通った (文書だけの変更なら、リンク切れのチェックが通った)
-- [ ] 関係する文書 (docs/、CLAUDE.md) を更新した
+- [ ] 関係する文書 (docs/、brain/、CLAUDE.md) を更新した
 - [ ] 新しい言葉が出てきたら、用語集に足した。意味の違う使い方を見つけたら、直した (意味を変える直しは人に確かめた)
 - [ ] ADR に当たる判断があれば、ADR を書いた
 - [ ] Issue や PR で決めた判断を、閉じる前に文書に移した
 - [ ] 高リスクに当たる場合は、人がレビューした
+
+### 作業者
+
+手元のエージェント (worker:local-agent)
 
 ### 高リスクに当たるか
 
@@ -45,9 +49,11 @@ body=$(cat <<EOF
 
 ### 関係する文書
 
-- docs/adr/2026-12-29-dependency-vulnerabilities.md
+- brain/adr/2026-12-29-dependency-vulnerabilities.md
 - docs/policy/quality.md (品質ゲート: 依存するライブラリの脆弱性)
 EOF
 )
 
-gh issue create --title "${title}" --label "type:task" --body "${body}"
+# GITHUB_TOKEN で作った Issue では issue-check.yml が動かないので、作業者のラベルもここで付ける
+# (依存を上げる作業は、人か手元のエージェントがする。本文の「作業者」とそろえる)
+gh issue create --title "${title}" --label "type:task,worker:local-agent" --body "${body}"
