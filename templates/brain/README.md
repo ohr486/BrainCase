@@ -115,7 +115,7 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 |---|---|
 | `schema` | 記録の形の版 (今は `1`) |
 | `event_id` | 出来事を見分ける値。作った出来事 (`issue_opened`、`pr_opened`) は `<event>:<番号>`、ほかは `<event>:<GitHub の API の id>` (例: `comment_created:123456`)。同じ値を2回書かない |
-| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、最初の行が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) のもの。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
+| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、本文が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) で始まるもの (工場のワークフローがレビューを数えるときと同じ見分け方)。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
 | `kind` | 出来事が起きた場所。`issue` か `pull_request` |
 | `number` | Issue か PR の番号 (GitHub の API の `number`) |
 | `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など)。GitHub の API が動かしたものを返さないときは `null` (消えたアカウントは、GitHub が多くの場合 `ghost` という人のアカウントで返すので `human` になる) |
