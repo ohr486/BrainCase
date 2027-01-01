@@ -29,7 +29,7 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 🚧 初期段階です。BrainCase 自身を、BrainCase の仮の工場で作りながら育てています。
 
-- 自律度は L1 です (2026-12-31 から)。人が Issue を書き、工場 (GitHub Actions で動く AI エージェント) が実装して PR を作り、人がレビューしてマージします。自律度の段階と、上げる条件は [docs/policy/autonomy.md](docs/policy/autonomy.md) にあります
+- 自律度は L1 です (2026-12-31 から)。人が Issue を書きます。工場 (GitHub Actions のワークフローで AI エージェントを動かす仕組み) に任せる Issue では、工場が実装して PR を作り、人がレビューしてマージします。工場に任せない Issue は、人か、人が手元で動かすエージェントが作業します。自律度の段階と、上げる条件は [docs/policy/autonomy.md](docs/policy/autonomy.md) にあります
 - 工場が扱う Issue と PR の流れは [docs/spec/factory-states.md](docs/spec/factory-states.md) にあります
 - マイルストーンと、今どこまで進んでいるかは [brain/plan/roadmap.md](brain/plan/roadmap.md) にあります
 - BrainCase 本体は Elixir で作ります ([技術スタックの ADR](brain/adr/2026-12-28-tech-stack.md))
@@ -38,11 +38,12 @@ BrainCase は、この 2 つを段階的に実現することを目指します�
 
 判断の基準、仕様、計画は、リポジトリの中の文書が正本です。何を読むかは [CLAUDE.md](CLAUDE.md) (人とエージェントのための開発ガイド) にまとめてあります。ディレクトリの一覧も CLAUDE.md の「[現状](CLAUDE.md#現状)」にあります。
 
-大きくは、次のように分けています。
+大きくは、`brain/` が BrainCase というプロダクト自身の知識 (脳) で、その外の文書と仕組みが、BrainCase を使うどのプロジェクトにも共通のもの (ケース) です。
 
-- `docs/`: BrainCase を使うどのプロジェクトにも共通の仕組みと既定の値 (ケース)。判断の基準は [docs/policy/](docs/policy/)、仕様は [docs/spec/](docs/spec/)
-- `brain/`: BrainCase というプロダクト自身の知識 (脳)。プロダクトの policy は [brain/policy/](brain/policy/)、計画は [brain/plan/](brain/plan/)、設計の判断の記録 (ADR) は [brain/adr/](brain/adr/)
-- `templates/`: どのプロジェクトにも共通のテンプレートと設定 (Issue テンプレート、ruleset、ADR の書き方など)
+- `brain/`: 脳。プロダクトの policy は [brain/policy/](brain/policy/)、計画は [brain/plan/](brain/plan/)、設計の判断の記録 (ADR) は [brain/adr/](brain/adr/)
+- `docs/`: ケースのうち、どのプロジェクトにも共通の判断の基準 ([docs/policy/](docs/policy/)) と仕様 ([docs/spec/](docs/spec/))
+- `templates/`: ケースのうち、どのプロジェクトにも共通のテンプレートと設定 (Issue テンプレート、ruleset、ADR の書き方など)
+- `.github/`: 工場のワークフローと、工場のエージェントへの指示 ([.github/factory/prompts/](.github/factory/prompts/README.md))、CI、Issue テンプレートの写し。工場の仕組みもケースで、ここにあるのは BrainCase での実体です
 - `app/`: BrainCase 本体の Elixir のプロジェクト
 
 「ケース」「脳」「工場」など、このリポジトリで使う言葉の意味は、[用語集](docs/spec/glossary.md) にあります。
@@ -82,7 +83,7 @@ PR を出す前に、`make check` と `make docs-check` を通してください
 
 - デフォルトブランチは `develop`、リリースのブランチは `main` です
 - `develop` から作業ブランチを作り、`develop` に対して Pull Request を作ってください
-- `develop` と `main` は ruleset で守っています。マージには PR と、必須のチェックが通ることと、人の承認が要ります
+- `develop` と `main` は ruleset で守っています。マージには PR と、必須のチェックが通ることと、人の承認が要ります。人が1人の間は、その人が管理者として承認だけを飛ばしてマージします (必須のチェックは、管理者でも飛ばせません)
 - PR をマージするのは人です。エージェントはマージしません
 - `brain-data` は、工場の実行の記録を置く、記録だけのブランチです。PR を出さず、push もしません
 - 詳しくは [CLAUDE.md の「ブランチ運用」](CLAUDE.md#ブランチ運用) にあります
