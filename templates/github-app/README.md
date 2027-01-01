@@ -1,6 +1,6 @@
-# 工場の GitHub App
+# 工場と記録の GitHub App
 
-工場のエージェントが GitHub で名乗る、専用の GitHub App の作り方 (runbook) と設定の値を置く (どのプロジェクトにも共通)。App は人が作る。秘密鍵を作ること、シークレットに置くこと、作り直すことは、エージェントの作業にしない ([constraints.md](../../docs/policy/constraints.md) の A-4)。
+工場のエージェントが GitHub で名乗る、専用の GitHub App の作り方 (runbook) と設定の値を置く (どのプロジェクトにも共通)。記録のワークフローが記録だけのブランチに書くための App (記録の App) は、下の「[記録の App](#記録の-app)」に置く。App は人が作る。秘密鍵を作ること、シークレットに置くこと、作り直すことは、エージェントの作業にしない ([constraints.md](../../docs/policy/constraints.md) の A-4)。
 
 専用の App にする理由と、持たせる権限は、BrainCase の [実行基盤の ADR](../../brain/adr/2026-12-28-execution-platform.md) と [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) で決めた。
 
@@ -15,6 +15,7 @@
 | ファイル | 中身 |
 |---|---|
 | [factory-app.json](factory-app.json) | App の設定の値。GitHub の [App の manifest](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest) と同じ形で書いてある。画面で作るときは、この値を見ながら入れる |
+| [brain-data-app.json](brain-data-app.json) | 記録の App の設定の値 (同じ形) |
 
 `OWNER/REPO` は、工場を動かすリポジトリに差し替える。`name` は GitHub の中で重ならない名前にする (34 文字まで)。
 
@@ -131,3 +132,30 @@ jobs:
 - App の権限に Workflows と Administration がないこと
 - App が、工場を動かすリポジトリにだけ入っていること
 - ruleset の飛ばせる人 (`bypass_actors`) に、App が入っていないこと ([templates/rulesets/](../rulesets/README.md))
+
+## 記録の App
+
+記録のワークフローが、記録だけのブランチ (`brain-data`) に書くための App。工場の App とは別に作る。記録のブランチの ruleset は、この App だけに、ブランチを作ることと更新することを許す ([templates/rulesets/](../rulesets/README.md) の「記録だけのブランチを守る ruleset」)。工場の App と分けるのは、工場が自分の指標を書き換えられないようにするため ([templates/brain/README.md](../brain/README.md) の「データ」)。ワークフローの `GITHUB_TOKEN` (GitHub Actions の App) は、個人のアカウントのリポジトリでは、ruleset の飛ばせるものに入れられなかった (422 で拒まれる)。リポジトリに入れた App は入れられる。
+
+作り方は、上の「作り方」と同じで、次だけを変える。秘密鍵の作り直しと、App を消すときも、上と同じにする (環境は `brain-data`)。
+
+| 項目 | 値 | 理由 |
+|---|---|---|
+| 設定の値 | [brain-data-app.json](brain-data-app.json) | — |
+| GitHub App name | `<リポジトリ名>-brain-data` など、重ならない名前 | — |
+| Description | 記録のワークフローが、記録だけのブランチに書くための App | — |
+| Repository permissions | Contents は Read and write、Metadata は Read-only。ほかは No access | 記録のブランチにコミットを push するだけ。記録に使う GitHub の出来事は、ワークフローの `GITHUB_TOKEN` (読むだけ) で読む |
+| 環境 (Environment) | `brain-data`。工場の `factory` とは分け、デフォルトブランチだけを許す | 環境のシークレットは、その環境を書いたジョブにだけ渡る。工場のエージェントが動くジョブ (`environment: factory`) からは、この鍵を使えない |
+| シークレットと変数 | 環境のシークレット `BRAIN_DATA_APP_PRIVATE_KEY` (`.pem` の中身)、環境の変数 `BRAIN_DATA_APP_CLIENT_ID` (Client ID) | — |
+
+ワークフローで使うときは、次を守る。
+
+- `environment: brain-data` を書くのは、記録のワークフローの記録を書くジョブだけにする。工場のエージェントが動くジョブには書かない
+- 記録を書くジョブは、デフォルトブランチのコードだけを動かす。PR のブランチのコードを checkout して動かさない (`pull_request_target` で PR のコードを動かすことも含む)。記録の App のトークンがあるジョブで PR のコードを動かすと、そのコードが記録を書き換えられる
+- トークンは、上の「ワークフローでの使い方」と同じく `create-github-app-token` で作る (`client-id` と `private-key` を、記録の App のものにする)
+
+入れた後に確かめること:
+
+- App の権限が、Contents と Metadata だけであること
+- App が、記録を置くリポジトリにだけ入っていること
+- 記録のブランチの ruleset の飛ばせるものが、この App だけであること ([templates/rulesets/](../rulesets/README.md) の「記録だけのブランチの ruleset を確かめる」)

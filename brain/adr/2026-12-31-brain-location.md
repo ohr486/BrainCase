@@ -117,6 +117,7 @@ Step 4 の実行の記録と、BrainCase 自身の利用状況は、公開リポ
 - 用語集の「ケース」と「脳」を、この分け方に直した (この ADR の PR)。mvv.md の「ケースと脳」の言い方は、移す作業の Issue で人に確かめて直す (policy の変更は人だけ)
 - 記録のブランチと、それを守る ruleset は、Step 4 の記録を作るときに作る。ruleset は `templates/rulesets/` に JSON で置き、人が入れる
 - ruleset の飛ばせる人に、`GITHUB_TOKEN` が使う GitHub Actions の App を入れられるかは、GitHub の文書に書かれていない。作るときに試して確かめる。入れられなければ、記録だけを書く別の GitHub App を作るか、記録を公開の GitHub の出来事から作り直して食い違いを見つける仕組みにする (L-4)。作り直すときの照らし合わせは、Actions のログが消える前 (90 日以内) にする。コストなど、ログにしかない値があるため
+- 試した結果、GitHub Actions の App は飛ばせるものに入れられなかった (2027-01-01、#144)。ruleset を作る API が 422 で拒んだ (`Actor GitHub Actions integration must be part of the ruleset source or owner organization`。BrainCase は個人のアカウントのリポジトリである)。リポジトリに入れた GitHub App は入れられた (工場の App を飛ばせるものにした無効の ruleset で試し、すぐ消した)。人が、記録だけを書く別の GitHub App (記録の App) を選んだ。記録の App は工場の App と別に作り、秘密鍵は工場の環境とは別の環境に置いて、記録を書くジョブだけが使う。作り方は [templates/github-app/](../../templates/github-app/README.md) の「記録の App」、ruleset は [templates/rulesets/](../../templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」にある。履歴の書き換えと削除を禁じる ruleset は、先に入れた
 - 記録のブランチは develop と main の ruleset の外にあるので、必須のチェックと人の承認は効かない。記録のブランチには、記録のワークフローが作るデータのほかを置かない
 - 各チームに `brain/` の形を配るケースの型 (テンプレートのリポジトリなど) は、M3 で作る
 - roadmap.md の M2 の「BrainCase 自身の利用状況の取り込み」は、起票、実装、レビュー、介入、コストなどを挙げているが、この決定では GitHub の出来事の分だけになり、手元のエージェントの回数やコストは入らない。この範囲で足りるかは、M2 を終えるかを判断するときに人が確かめる (roadmap の中身を変えるのは人)
