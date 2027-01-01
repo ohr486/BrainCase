@@ -9,7 +9,7 @@ defmodule BrainCase.Factory.ActivityTest do
   alias BrainCase.Factory.Activity.GitHub.PullRequest
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
-  alias BrainCase.Factory.Activity.Sources
+  alias BrainCase.Factory.Activity.Snapshot
 
   @human %Account{login: "someone", type: "User"}
   @factory %Account{login: "braincase-factory[bot]", type: "Bot"}
@@ -51,9 +51,9 @@ defmodule BrainCase.Factory.ActivityTest do
     }
   end
 
-  defp sources(fields) do
+  defp snapshot(fields) do
     struct!(
-      Sources,
+      Snapshot,
       Keyword.merge(
         [
           issues: [],
@@ -68,7 +68,7 @@ defmodule BrainCase.Factory.ActivityTest do
     )
   end
 
-  defp rows(fields), do: fields |> sources() |> Activity.rows(@from, @to)
+  defp rows(fields), do: fields |> snapshot() |> Activity.rows(@from, @to)
 
   defp events(fields) do
     {records, _skipped} = rows(fields)

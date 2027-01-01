@@ -39,7 +39,7 @@ defmodule BrainCase.Factory.Activity do
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
   alias BrainCase.Factory.Activity.GitHub.Review
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
-  alias BrainCase.Factory.Activity.Sources
+  alias BrainCase.Factory.Activity.Snapshot
   alias BrainCase.Factory.Record
   alias BrainCase.Factory.Record.Input
 
@@ -74,19 +74,19 @@ defmodule BrainCase.Factory.Activity do
   期間 (`from` 以上、`to` より前) に起きた出来事の行を、起きた時刻の順に返す。書けなかった出来事は、理由を添えて返す。
   決まりで書かないもの (ほかの種類の Issue の出来事、マージと組の `closed`、下書きのレビュー) は、理由を返さない。
   """
-  @spec rows(Sources.t(), DateTime.t(), DateTime.t()) :: {[Record.t()], [skipped()]}
-  def rows(%Sources{} = sources, from, to) do
+  @spec rows(Snapshot.t(), DateTime.t(), DateTime.t()) :: {[Record.t()], [skipped()]}
+  def rows(%Snapshot{} = snapshot, from, to) do
     context = %{
-      issues: Map.new(sources.issues, &{&1.number, &1}),
-      pull_requests: Map.new(sources.pull_requests, &{&1.number, &1})
+      issues: Map.new(snapshot.issues, &{&1.number, &1}),
+      pull_requests: Map.new(snapshot.pull_requests, &{&1.number, &1})
     }
 
     in_range =
-      (opened(sources.issues) ++
-         issue_events(sources.issue_events) ++
-         comments(sources.comments, context) ++
-         review_comments(sources.review_comments) ++
-         reviews(sources.reviews))
+      (opened(snapshot.issues) ++
+         issue_events(snapshot.issue_events) ++
+         comments(snapshot.comments, context) ++
+         review_comments(snapshot.review_comments) ++
+         reviews(snapshot.reviews))
       |> Enum.filter(&in_range?(&1, from, to))
 
     records =

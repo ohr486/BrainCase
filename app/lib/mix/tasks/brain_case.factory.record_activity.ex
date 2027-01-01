@@ -30,7 +30,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
 
   alias BrainCase.Factory.Activity
   alias BrainCase.Factory.Activity.GitHub
-  alias BrainCase.Factory.Activity.Sources
+  alias BrainCase.Factory.Activity.Snapshot
   alias BrainCase.Factory.MixTask
 
   # 期間の時刻の形 (`2027-01-01T00:00:00Z`)
@@ -67,7 +67,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
     opts = MixTask.parse_args!(args, @switches, @usage, @required)
     {from, to} = period!(opts[:from], opts[:to])
 
-    sources = %Sources{
+    snapshot = %Snapshot{
       issues: read!(opts[:issues], &GitHub.Issue.parse_list/1),
       pull_requests: read!(opts[:pull_requests], &GitHub.PullRequest.parse_list/1),
       issue_events: read!(opts[:issue_events], &GitHub.IssueEvent.parse_list/1),
@@ -76,7 +76,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
       reviews: read!(opts[:reviews], &GitHub.Review.parse_list/1)
     }
 
-    {records, skipped} = Activity.rows(sources, from, to)
+    {records, skipped} = Activity.rows(snapshot, from, to)
 
     MixTask.write_result!(
       opts[:output],
