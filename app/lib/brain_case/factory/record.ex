@@ -9,7 +9,8 @@ defmodule BrainCase.Factory.Record do
 
   ## 記録の流れと、モジュールの関係
 
-  記録のワークフローが、工場のワークフローの実行が終わったときと、工場の PR が閉じたときに、次の順に動かす。
+  記録のワークフロー (`.github/workflows/factory-record.yml`) が、工場のワークフローの実行が終わったときと、工場の PR が
+  閉じたときに、次の順に動かす。
   Elixir は GitHub に通信しない (工場の判断の ADR)。
 
   1. ワークフローが、GitHub の API の JSON と、工場のワークフローが書いた JSON (artifact) を集めて、ファイルに置く
@@ -19,7 +20,7 @@ defmodule BrainCase.Factory.Record do
      - `mix brain_case.factory.record_pull_request`: `BrainCase.Factory.Record.PullRequest` が、PR の記録の行を作る
   3. `mix brain_case.factory.append_records`: このモジュールが、記録のファイルに、まだない行だけを決め、タスクが
      書き足す
-  4. ワークフローが、記録だけのブランチに commit して push する (記録の App)
+  4. ワークフローが、記録だけのブランチに commit して push する (記録の App。このジョブだけが記録の App のトークンを使う)
 
   行を作るモジュールには、境界で構造体にした入力を渡す (ソフトウェアアーキテクチャの ADR の決まり7)。
 

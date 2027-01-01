@@ -6,11 +6,13 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
   (BrainCase.Factory.Record.AgentRun)。記録の全体の流れは BrainCase.Factory.Record にある。
 
       mix brain_case.factory.record_agent_runs --run run.json --jobs jobs.json --pulls pulls.json \\
-        --workflow-dir workflow --output records.json
+        --artifacts artifacts.json --workflow-dir workflow --output records.json
 
   - `--run`: ワークフローの実行の試行 (REST API の `GET .../actions/runs/{run_id}/attempts/{attempt_number}`)
   - `--jobs`: その試行のジョブの一覧 (`GET .../actions/runs/{run_id}/attempts/{attempt_number}/jobs`)
   - `--pulls`: PR の一覧 (`GET .../pulls?state=all`。実装でできた PR を探す)
+  - `--artifacts`: その実行の artifact の一覧 (`GET .../actions/runs/{run_id}/artifacts` の `artifacts` を全部のページで
+    まとめ、`{"artifacts": [...]}` にしたもの。ジョブの情報の artifact ができた時刻を確かめる)
   - `--workflow-dir`: 工場のワークフローが書いたファイルのディレクトリ。エージェントを動かす前に書くジョブの情報
     (`<実行の種類>.job_info.json`。BrainCase.Factory.Record.Workflow.JobInfo) と、動かした後に書くエージェントの申告
     (`<実行の種類>.agent_report.json`。BrainCase.Factory.Record.Workflow.AgentReport。実行の種類はファイルの名前から
@@ -30,6 +32,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
 
   alias BrainCase.Factory.IssueEventTask
   alias BrainCase.Factory.Record.AgentRun
+  alias BrainCase.Factory.Record.GitHub.Artifact
   alias BrainCase.Factory.Record.GitHub.Job
   alias BrainCase.Factory.Record.GitHub.PullRequest
   alias BrainCase.Factory.Record.GitHub.WorkflowRun
@@ -39,11 +42,18 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
   @job_info ".job_info.json"
   @agent_report ".agent_report.json"
 
-  @switches [run: :string, jobs: :string, pulls: :string, workflow_dir: :string, output: :string]
-  @required [:run, :jobs, :pulls, :workflow_dir, :output]
+  @switches [
+    run: :string,
+    jobs: :string,
+    pulls: :string,
+    artifacts: :string,
+    workflow_dir: :string,
+    output: :string
+  ]
+  @required [:run, :jobs, :pulls, :artifacts, :workflow_dir, :output]
   @usage "mix brain_case.factory.record_agent_runs --run <実行の試行の JSON> --jobs <ジョブの JSON> " <>
-           "--pulls <PR の一覧の JSON> --workflow-dir <ワークフローが書いたファイルのディレクトリ> " <>
-           "--output <結果の JSON>"
+           "--pulls <PR の一覧の JSON> --artifacts <artifact の一覧の JSON> " <>
+           "--workflow-dir <ワークフローが書いたファイルのディレクトリ> --output <結果の JSON>"
 
   @impl Mix.Task
   def run(args) do
@@ -52,6 +62,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
     run = read!(opts[:run], &WorkflowRun.parse/1)
     jobs = read!(opts[:jobs], &Job.parse_list/1)
     pulls = read!(opts[:pulls], &PullRequest.parse_list/1)
+    artifacts = read!(opts[:artifacts], &Artifact.parse_list/1)
 
     job_infos =
       opts[:workflow_dir]
@@ -60,7 +71,8 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRuns do
 
     {reports, ignored} = read_reports!(opts[:workflow_dir])
 
-    %{records: records, skipped: skipped} = AgentRun.build(run, jobs, job_infos, reports, pulls)
+    %{records: records, skipped: skipped} =
+      AgentRun.build(run, jobs, job_infos, reports, pulls, artifacts)
 
     IssueEventTask.write_result!(
       opts[:output],

@@ -11,7 +11,8 @@ defmodule BrainCase.Factory.Record.Workflow.JobInfo do
   - `agent_step`: エージェントを動かす step の名前。この step の結果と時刻で、実行の時刻と結果を決める
   - `agent_timeout_minutes`: その step の `timeout-minutes`。step がこの時間まで動いたら、時間の上限に当たったとする
 
-  エージェントが動く前に書くので、エージェントは中身を変えられない。
+  エージェントが動く前に書いて artifact に上げるので、エージェントは上げた中身を変えられない。エージェントが artifact を
+  上げ直しても、記録では、artifact ができた時刻で見分けて使わない (`BrainCase.Factory.Record.AgentRun`)。
 
   エージェントの実行の記録 (`BrainCase.Factory.Record.AgentRun`) で、どのジョブを、どの step で記録するかを決めるのに使う。
 
@@ -32,6 +33,15 @@ defmodule BrainCase.Factory.Record.Workflow.JobInfo do
           agent_step: String.t(),
           agent_timeout_minutes: pos_integer()
         }
+
+  @doc """
+  試行の番号 `attempt` の、実行の種類 `job_type` のジョブの情報を上げる artifact の名前を返す。
+
+  工場のワークフロー (`factory.yml`、`factory-fix.yml`、`factory-review.yml` の「Upload the job info for the record」)
+  と、記録のワークフロー (`factory-record.yml`) の名前と同じにする。
+  """
+  @spec artifact_name(pos_integer(), String.t()) :: String.t()
+  def artifact_name(attempt, job_type), do: "factory-record-#{attempt}-#{job_type}-job-info"
 
   @doc "ジョブの情報の JSON を読み、構造体を返す"
   @spec parse(String.t()) :: {:ok, t()} | {:error, String.t()}

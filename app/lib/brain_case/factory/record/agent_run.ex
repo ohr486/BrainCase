@@ -12,6 +12,17 @@ defmodule BrainCase.Factory.Record.AgentRun do
   (失敗したジョブだけを動かし直したときの、動かし直していないジョブ。エージェントの step が、試行が始まる前に
   始まっている) は、行を作らず、理由を返す。引き継いだジョブは、前の試行の行にもうあるので、同じ作業を2回数えない。
 
+  ジョブの情報は、その artifact (`BrainCase.Factory.Record.Workflow.JobInfo.artifact_name/2` の名前のもの) が、
+  ジョブが始まってからエージェントの step が始まるまでにできたときだけ使う。ほかは、行を作らず、理由を返す。
+  エージェントは、artifact の認証の情報を手に入れれば、artifact を上げられるかもしれない (#153)。次の偽物を使わない
+  ため。
+
+  - エージェントが、自分のジョブの情報を消して上げ直したもの (できた時刻が、エージェントの step が始まった後になる)
+  - 実装のエージェントが、後のレビューのジョブの情報を前もって作ったもの (できた時刻が、レビューのジョブが始まる前に
+    なる)。動かし直す試行の分を前もって作ったものも同じ
+
+  エージェントが、自分のジョブの情報を消すだけなら、その実行は記録されない (理由は、記録のワークフローの結果に残る)。
+
   値の出どころ:
 
   - GitHub が付ける値 (`BrainCase.Factory.Record.GitHub.*`。工場は書き換えられない): 実行の ID と試行の番号、
@@ -39,6 +50,7 @@ defmodule BrainCase.Factory.Record.AgentRun do
   """
 
   alias BrainCase.Factory.Record
+  alias BrainCase.Factory.Record.GitHub.Artifact
   alias BrainCase.Factory.Record.GitHub.Job
   alias BrainCase.Factory.Record.GitHub.PullRequest
   alias BrainCase.Factory.Record.GitHub.WorkflowRun
@@ -53,13 +65,16 @@ defmodule BrainCase.Factory.Record.AgentRun do
   @type skipped :: %{required(String.t()) => String.t()}
 
   @doc "エージェントの実行の記録の行と、行を作らなかったジョブを返す"
-  @spec build(WorkflowRun.t(), [Job.t()], [JobInfo.t()], [AgentReport.t()], [PullRequest.t()]) ::
-          %{
-            records: [Record.t()],
-            skipped: [skipped()]
-          }
-  def build(%WorkflowRun{} = run, jobs, job_infos, reports, pulls) do
-    results = Enum.map(job_infos, &build_one(&1, run, jobs, reports, pulls))
+  @spec build(
+          WorkflowRun.t(),
+          [Job.t()],
+          [JobInfo.t()],
+          [AgentReport.t()],
+          [PullRequest.t()],
+          [Artifact.t()]
+        ) :: %{records: [Record.t()], skipped: [skipped()]}
+  def build(%WorkflowRun{} = run, jobs, job_infos, reports, pulls, artifacts) do
+    results = Enum.map(job_infos, &build_one(&1, run, jobs, reports, {pulls, artifacts}))
 
     %{
       records: for({:ok, record} <- results, do: record),
@@ -67,11 +82,12 @@ defmodule BrainCase.Factory.Record.AgentRun do
     }
   end
 
-  defp build_one(%JobInfo{} = info, run, jobs, reports, pulls) do
+  defp build_one(%JobInfo{} = info, run, jobs, reports, {pulls, artifacts}) do
     with {:ok, job} <- find_job(jobs, info),
          {:ok, step} <- find_agent_step(job, info),
          {:ok, started_at, finished_at} <- times(step, job),
-         :ok <- this_attempt(started_at, run) do
+         :ok <- this_attempt(started_at, run),
+         :ok <- uploaded_before_agent(info, run, job, started_at, artifacts) do
       report = Enum.find(reports, &(&1.job_type == info.job_type))
       pr_number = pr_number(info, pulls, started_at, job.completed_at || finished_at)
       timing = %{started_at: started_at, finished_at: finished_at}
@@ -128,6 +144,26 @@ defmodule BrainCase.Factory.Record.AgentRun do
     if DateTime.compare(started_at, attempt_started_at) == :lt,
       do: {:skipped, "前の試行から引き継いだジョブ"},
       else: :ok
+  end
+
+  defp uploaded_before_agent(_info, _run, %Job{started_at: nil}, _agent_started_at, _artifacts),
+    do: {:skipped, "ジョブの始まった時刻がない"}
+
+  defp uploaded_before_agent(info, run, job, agent_started_at, artifacts) do
+    name = JobInfo.artifact_name(run.attempt, info.job_type)
+
+    case Enum.filter(artifacts, &(&1.name == name)) do
+      [] ->
+        {:skipped, "ジョブの情報の artifact がない (#{name})"}
+
+      [%Artifact{created_at: created_at}] ->
+        if within?(created_at, job.started_at, agent_started_at),
+          do: :ok,
+          else: {:skipped, "ジョブの情報の artifact が、ジョブが始まってからエージェントの step が始まるまでの間にできていない (#{name})"}
+
+      _more ->
+        {:skipped, "同じ名前のジョブの情報の artifact が2つ以上ある (#{name})"}
+    end
   end
 
   defp pr_number(%JobInfo{pr_number: pr_number}, _pulls, _from, _to) when is_integer(pr_number),

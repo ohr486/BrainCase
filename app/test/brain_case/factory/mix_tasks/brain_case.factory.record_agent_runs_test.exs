@@ -17,6 +17,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRunsTest do
       %{
         "name" => "implement",
         "conclusion" => "success",
+        "started_at" => "2026-12-31T23:59:30Z",
         "completed_at" => "2027-01-01T00:25:00Z",
         "steps" => [
           %{
@@ -43,6 +44,16 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRunsTest do
       "created_at" => "2027-01-01T00:15:00Z"
     }
   ]
+  # ジョブの情報の artifact (REST API の artifact の一覧。全部のページを1つにまとめたもの)
+  @artifacts %{
+    "artifacts" => [
+      %{"name" => "factory-record-1-implement-job-info", "created_at" => "2026-12-31T23:59:50Z"},
+      %{
+        "name" => "factory-record-1-implement-agent-report",
+        "created_at" => "2027-01-01T00:20:10Z"
+      }
+    ]
+  }
   @implement_info %{
     "job_type" => "implement",
     "issue_number" => 12,
@@ -73,6 +84,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRunsTest do
       run: write_json!(Path.join(dir, "run.json"), @run),
       jobs: write_json!(Path.join(dir, "jobs.json"), @jobs),
       pulls: write_json!(Path.join(dir, "pulls.json"), @pulls),
+      artifacts: write_json!(Path.join(dir, "artifacts.json"), @artifacts),
       workflow_dir: Path.join(dir, "workflow"),
       output: Path.join(dir, "records.json")
     ]
@@ -183,8 +195,34 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordAgentRunsTest do
   end
 
   test "引数が足りなければ、使い方を示して止める" do
-    assert_raise Mix.Error, ~r/--workflow-dir/, fn ->
+    assert_raise Mix.Error, ~r/--artifacts/, fn ->
       RecordAgentRuns.run(["--run", "run.json"])
     end
+  end
+
+  test "ジョブの情報の artifact が、エージェントの step が始まった後にできていれば、記録の行を作らない", %{
+    tmp_dir: dir
+  } do
+    write_workflow!(dir)
+
+    artifacts =
+      write_json!(Path.join(dir, "late.json"), %{
+        "artifacts" => [
+          %{
+            "name" => "factory-record-1-implement-job-info",
+            "created_at" => "2027-01-01T00:05:00Z"
+          }
+        ]
+      })
+
+    RecordAgentRuns.run(args(dir, artifacts: artifacts))
+
+    result = dir |> Path.join("records.json") |> File.read!() |> JSON.decode!()
+    assert result["records"] == []
+
+    assert Enum.any?(
+             result["skipped"],
+             &(&1["job_type"] == "implement" and &1["reason"] =~ "artifact")
+           )
   end
 end
