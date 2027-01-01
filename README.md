@@ -88,9 +88,9 @@ PR を出す前に、`make check` と `make docs-check` を通してください
 - `brain-data` は、工場の実行の記録を置く、記録だけのブランチです。PR を出さず、push もしません
 - 詳しくは [CLAUDE.md の「ブランチ運用」](CLAUDE.md#ブランチ運用) にあります
 
-### コミットメッセージ
+### コミットメッセージと PR のタイトル
 
-コミットメッセージと PR のタイトルは、`<type>: <description>` の形で、description を日本語で書きます。type は `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`ci` のどれかです。決まりは [CLAUDE.md の「ブランチ運用」](CLAUDE.md#ブランチ運用) にあります。例:
+作業ブランチのコミットメッセージと PR のタイトルは、`<type>: <description>` の形で、description を日本語で書きます。type は `feat`、`fix`、`refactor`、`docs`、`test`、`chore`、`perf`、`ci` のどれかです。決まりは [CLAUDE.md の「ブランチ運用」](CLAUDE.md#ブランチ運用) にあります。例:
 
 ```text
 docs: 用語集に、記録だけのブランチと工場の実行の記録を足す
