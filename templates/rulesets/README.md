@@ -14,7 +14,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 | [human-approval.json](human-approval.json) | 人の承認を1つ必須にする。新しい push で前の承認は外れる | 管理者だけ。PR のときだけ飛ばせる (人が1人の間に、人が出した PR をマージするため) |
 | [merge-method-develop.json](merge-method-develop.json) | develop へのマージは Squash だけにする | いない |
 | [merge-method-main.json](merge-method-main.json) | main へのマージは Merge commit だけにする | いない |
-| [brain-data-write.json](brain-data-write.json) | 記録だけのブランチを作ることと更新することを、飛ばせるものだけに許す | GitHub Actions (`GITHUB_TOKEN` で動くワークフロー) だけ |
+| [brain-data-write.json](brain-data-write.json) | 記録だけのブランチを作ることと更新することを、飛ばせるものだけに許す | 記録の App だけ ([templates/github-app/](../github-app/README.md) の「記録の App」) |
 | [brain-data-history.json](brain-data-history.json) | 記録だけのブランチの force push と削除の禁止 | いない |
 
 - 必須のチェックの一覧 (`required_status_checks`) は、BrainCase のもの。ほかのプロジェクトは、読み込む前に自分のチェックの名前に差し替える。`integration_id` の 15368 は GitHub Actions を表し、どのリポジトリでも同じ
@@ -37,14 +37,11 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 脳のデータ (工場の実行の記録など) を置く、記録だけのブランチ `brain-data` を守る ([templates/brain/README.md](../brain/README.md) の「データ」)。記録のワークフローのほかが記録を書き換えると、自律度の昇格の判断が狂うため。ブランチの名前を変えるプロジェクトは、読み込む前に2つのファイルの `include` を差し替える。
 
-- 2つの ruleset に分ける。`brain-data-write.json` は、ブランチを作ることと更新することを、GitHub Actions (`integration_id` の 15368) だけに許す。`brain-data-history.json` は、force push と削除を誰にも許さない。飛ばせるものは ruleset ごとに決まるので、記録のワークフローも、書いた記録の履歴を消したり書き換えたりできない
+- 2つの ruleset に分ける。`brain-data-write.json` は、ブランチを作ることと更新することを、記録の App だけに許す。`brain-data-history.json` は、force push と削除を誰にも許さない。飛ばせるものは ruleset ごとに決まるので、記録の App も、書いた記録の履歴を消したり書き換えたりできない
+- `brain-data-write.json` の `actor_id` は、記録の App の App ID にする。App ID はプロジェクトごとに違うので、ファイルでは 0 にしてある。入れるときに差し替える (下の「gh で入れる」)
 - 管理者も飛ばせない。記録を直す必要が出たら、人が ruleset を一時的に止め (`enforcement` を `disabled` にする)、直した後に戻す。ruleset を変えられるのは管理者だけである
-- GitHub Actions を飛ばせるものにすると、`GITHUB_TOKEN` に `contents: write` を持つワークフローは、どれも記録のブランチに書ける。そのため、次を守る
-  - `GITHUB_TOKEN` の既定の権限は、読むだけにする ([templates/repo-settings/](../repo-settings/README.md))。`contents: write` は、記録のワークフローの記録を書くジョブにだけ付ける。工場のエージェントが動くジョブには付けない
-  - 記録を書くジョブは、develop のコードだけを動かす。PR のブランチのコードを checkout して動かさない (`pull_request_target` で PR のコードを動かすことも含む)。工場の App は、ワークフローが呼ぶスクリプトや `app/` のコードを作業ブランチで変えられるので、それを `contents: write` のトークンで動かすと、記録を書き換えられる
-  - 工場の GitHub App に、ワークフローの書き込み (`workflows`) の権限を持たせない ([templates/github-app/](../github-app/README.md))。持たせると、`contents: write` を持つワークフローを作業ブランチに足し、push で動かして記録を書ける
-  - fork からの PR で動くワークフローは、`GITHUB_TOKEN` が読むだけになるので書けない
-- GitHub Actions の App を飛ばせるものに入れられるかは、GitHub の文書に書かれていない。入れた後に、下の「記録だけのブランチの ruleset を確かめる」で試す。入れられなければ、脳の置き場所の ADR に書いた別の道 (記録だけを書く別の GitHub App か、公開の出来事から記録を作り直して食い違いを見つける仕組み) から選ぶ
+- 記録を書けるのは、記録の App の秘密鍵を使えるジョブだけになる。鍵は工場の環境とは別の環境に置き、記録を書くジョブだけが使い、そのジョブは develop のコードだけを動かす ([templates/github-app/](../github-app/README.md) の「記録の App」)。工場の App は、ワークフローの書き込み (`workflows`) の権限を持たないので、その環境を使うジョブを足せない
+- ワークフローの `GITHUB_TOKEN` (GitHub Actions の App。`integration_id` の 15368) は、飛ばせるものにしない。個人のアカウントのリポジトリでは、422 (`Actor GitHub Actions integration must be part of the ruleset source or owner organization`) で拒まれた。入れられたとしても、`contents: write` を持つどのワークフローも記録を書けてしまう
 
 ## 入れ方
 
@@ -60,7 +57,9 @@ gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/requir
 gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/human-approval.json
 gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/merge-method-develop.json
 gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/merge-method-main.json
-gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/brain-data-write.json
+# brain-data-write.json は、actor_id を記録の App の App ID に差し替えて入れる (0 のままにしない)
+jq '.bypass_actors[0].actor_id = <App ID>' templates/rulesets/brain-data-write.json \
+  | gh api --method POST repos/OWNER/REPO/rulesets --input -
 gh api --method POST repos/OWNER/REPO/rulesets --input templates/rulesets/brain-data-history.json
 
 # ブランチに効いているルールを確かめる (マージの方式は、pull_request のルールの allowed_merge_methods)
@@ -94,9 +93,9 @@ gh api --method DELETE repos/OWNER/REPO/branches/main/protection
 
 ### 記録だけのブランチの ruleset を確かめる
 
-ruleset を先に入れ、記録だけのブランチは GitHub Actions に作らせる。作ることも、飛ばせるものだけに許されるかを確かめられるため。
+ruleset を先に入れ、記録だけのブランチは記録の App に作らせる。作ることも、飛ばせるものだけに許されるかを確かめられるため。
 
-1. 上の「gh で入れる」で、`brain-data-write.json` と `brain-data-history.json` を入れる。`brain-data-write.json` が 422 などで拒まれたら、GitHub Actions を飛ばせるものに入れられない
+1. 記録の App を作り、リポジトリに入れ、環境 `brain-data` に秘密鍵と Client ID を置く ([templates/github-app/](../github-app/README.md) の「記録の App」)。上の「gh で入れる」で、`brain-data-write.json` (`actor_id` を差し替える) と `brain-data-history.json` を入れる
 2. 人がブランチを作れないことを確かめる (拒まれ、ruleset に当たったと出る)
 
    ```sh
@@ -108,7 +107,7 @@ ruleset を先に入れ、記録だけのブランチは GitHub Actions に作�
 
    push が通ったら、ruleset が効いていない。試しはここで止める。できた `brain-data` は、履歴の ruleset (削除の禁止) があるので消せない。`brain-data-history.json` の ruleset を一時的に止めて (`enforcement` を `disabled` にする) ブランチを消し、ruleset を元に戻す。原因を直してから、1 からやり直す
 
-3. GitHub Actions がブランチを作り、更新できることを確かめる。次のワークフローを、試しのブランチ (`test/brain-data-ruleset`) にだけ置いて push する (develop には入れない)。ワークフローのファイルを HTTPS で push するには、トークンに `workflow` の権限が要る (gh の既定のトークンにはないので、`gh auth refresh -s workflow` で足す。SSH で push するなら要らない)。1回目の push でブランチを作り、その実行が終わってから、中身のないコミットをもう一度 push して更新する。続けて push すると、2つの実行が同時に動いてどちらもブランチがないと見るため、後の実行の push は、先にできたブランチを早送りで更新できないので拒まれ、ruleset が正しくても失敗に見える。2回目の実行では、1つ前のコミットへの force push と、ブランチの削除も試し、どちらも拒まれることを確かめる (通ったら実行を失敗にする)。どちらの実行も成功すれば、GitHub Actions を飛ばせるものとして受け付けていて、記録のワークフローも履歴を書き換えられない
+3. 記録の App がブランチを作り、更新できることを確かめる。環境 `brain-data` はデフォルトブランチからだけ使えるので、試す間だけ、試しのブランチ (`test/brain-data-ruleset`) も許す (`gh api --method POST repos/OWNER/REPO/environments/brain-data/deployment-branch-policies -f name=test/brain-data-ruleset -f type=branch`)。次のワークフローを、試しのブランチ (`test/brain-data-ruleset`) にだけ置いて push する (develop には入れない)。ワークフローのファイルを HTTPS で push するには、トークンに `workflow` の権限が要る (gh の既定のトークンにはないので、`gh auth refresh -s workflow` で足す。SSH で push するなら要らない)。1回目の push でブランチを作り、その実行が終わってから、中身のないコミットをもう一度 push して更新する。続けて push すると、2つの実行が同時に動いてどちらもブランチがないと見るため、後の実行の push は、先にできたブランチを早送りで更新できないので拒まれ、ruleset が正しくても失敗に見える。2回目の実行では、1つ前のコミットへの force push と、ブランチの削除も試し、どちらも拒まれることを確かめる (通ったら実行を失敗にする)。どちらの実行も成功すれば、記録の App は飛ばせるものとして書けて、記録の App も履歴を書き換えられない
 
    ```yaml
    # .github/workflows/try-brain-data-ruleset.yml (試しのブランチにだけ置く)
@@ -116,25 +115,33 @@ ruleset を先に入れ、記録だけのブランチは GitHub Actions に作�
    on:
      push:
        branches: [test/brain-data-ruleset]
-   permissions:
-     contents: write
+   permissions: {}
    jobs:
      try:
        runs-on: ubuntu-latest
        timeout-minutes: 5
+       environment: brain-data
        steps:
+         - name: 記録の App のトークンを作る
+           id: app-token
+           uses: actions/create-github-app-token@<コミットの SHA> # vX.Y.Z (工場のワークフローと同じものにする)
+           with:
+             client-id: ${{ vars.BRAIN_DATA_APP_CLIENT_ID }}
+             private-key: ${{ secrets.BRAIN_DATA_APP_PRIVATE_KEY }}
          - name: 記録のブランチに、中身のないコミットを足す
            env:
-             GH_TOKEN: ${{ github.token }}
+             GH_TOKEN: ${{ steps.app-token.outputs.token }}
+             APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
            run: |
              remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+             user_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
              git init -q try && cd try
-             git config user.name "github-actions[bot]"
-             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+             git config user.name "${APP_SLUG}[bot]"
+             git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
              if git ls-remote --exit-code "$remote" refs/heads/brain-data >/dev/null; then
                git fetch -q "$remote" brain-data && git checkout -q FETCH_HEAD
              fi
-             git commit -q --allow-empty -m "test: GitHub Actions が記録のブランチに書けるかを試す"
+             git commit -q --allow-empty -m "test: 記録の App が記録のブランチに書けるかを試す"
              git push "$remote" HEAD:refs/heads/brain-data
              if git rev-parse -q --verify HEAD~1 >/dev/null; then
                if git push -q --force "$remote" HEAD~1:refs/heads/brain-data; then
@@ -157,5 +164,5 @@ ruleset を先に入れ、記録だけのブランチは GitHub Actions に作�
    git switch develop
    ```
 
-5. 試しのブランチ `test/brain-data-ruleset` を消す。記録のブランチに残った試しのコミット (中身のないもの) は、履歴を書き換えられないので残る
-6. 結果 (GitHub Actions を受け付けたか、人が拒まれたか) を、そのプロジェクトの脳の置き場所の ADR の「結果」に書く
+5. 試しのブランチ `test/brain-data-ruleset` を消し、環境 `brain-data` で許した試しのブランチを外す (`gh api repos/OWNER/REPO/environments/brain-data/deployment-branch-policies` で id を見て、`gh api --method DELETE repos/OWNER/REPO/environments/brain-data/deployment-branch-policies/<id>`)。記録のブランチに残った試しのコミット (中身のないもの) は、履歴を書き換えられないので残る
+6. 結果 (記録の App が書けたか、履歴を書き換えられなかったか、人が拒まれたか) を、そのプロジェクトの脳の置き場所の ADR の「結果」に書く

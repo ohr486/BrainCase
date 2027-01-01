@@ -1,0 +1,16 @@
+{
+  "name": "REPO-brain-data",
+  "url": "https://github.com/OWNER/REPO",
+  "description": "記録のワークフローが、記録だけのブランチに書くための App",
+  "hook_attributes": {
+    "url": "https://github.com/OWNER/REPO",
+    "active": false
+  },
+  "public": false,
+  "request_oauth_on_install": false,
+  "default_permissions": {
+    "contents": "write",
+    "metadata": "read"
+  },
+  "default_events": []
+}

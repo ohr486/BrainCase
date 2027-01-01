@@ -93,7 +93,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | `templates/adr/` | ADR の書き方とテンプレート (どのプロジェクトにも共通) |
 | `templates/issue/` | Issue テンプレートの正本 (どのプロジェクトにも共通)。BrainCase 自身の写しは `.github/ISSUE_TEMPLATE/` |
 | `templates/rulesets/` | develop と main と、記録だけのブランチを守る GitHub の ruleset (JSON。どのプロジェクトにも共通)。人が gh (REST API) か GitHub の画面で入れる |
-| `templates/github-app/` | 工場のエージェントが GitHub で名乗る App の作り方 (runbook) と設定の値 (どのプロジェクトにも共通)。App と秘密鍵は人が作る |
+| `templates/github-app/` | 工場のエージェントが GitHub で名乗る App と、記録のワークフローが記録だけのブランチに書く App (記録の App) の作り方 (runbook) と設定の値 (どのプロジェクトにも共通)。App と秘密鍵は人が作る |
 | `templates/repo-settings/` | リポジトリの設定 (マージの方式、マージ後のブランチの削除、GitHub Actions の権限) の JSON (どのプロジェクトにも共通)。人が gh (REST API) で入れる |
 | `templates/labels/` | 工場と Issue の仕組みが使うラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) の名前、色、説明の JSON (どのプロジェクトにも共通)。人が gh で入れる |
 | `templates/brain/` | 脳 (`brain/`) の構造 (どこに何を置くか) の説明 (どのプロジェクトにも共通) |
