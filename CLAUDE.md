@@ -133,7 +133,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 - 記録だけのブランチ: `brain-data`。工場の実行の記録などを置く。書くのは記録のワークフロー (記録の App) だけで、人もエージェントも PR を出さず、push もしない。ruleset で守る ([templates/rulesets/](templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
 - マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは自動で消える
-- 作業ブランチのコミットメッセージと、作業の PR のタイトルは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)。description は日本語で書く。作業の PR は Squash でマージするので、develop に残るコミットの件名は PR のタイトルに、本文は作業ブランチのコミットメッセージになる。リリースの PR のタイトルは `chore: <リリースの日 (JST)> のリリース` (例: `chore: 2027-01-02 のリリース`) にする。リリースの PR は Merge commit でマージし、main に残るコミットの件名は PR のタイトルに、本文は PR の本文になる (リポジトリの設定。[templates/repo-settings/](templates/repo-settings/README.md))。版の付け方を決めたら、タイトルに版を入れる形に直す
+- 作業ブランチのコミットメッセージと、作業の PR のタイトルは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)。description は日本語で書く。作業の PR は Squash でマージするので、develop に残るコミットの件名は PR のタイトルに、本文は作業ブランチのコミットメッセージになる。リリースの PR のタイトルは `chore: <マージする日 (JST)> のリリース` (例: `chore: 2027-01-02 のリリース`) にする。PR を作った日とマージする日がずれたら、マージの前にタイトルの日付を直す (main に残る件名の日付を、main に入った日とそろえる)。リリースの PR は Merge commit でマージし、main に残るコミットの件名は PR のタイトルに、本文は PR の本文になる (リポジトリの設定。[templates/repo-settings/](templates/repo-settings/README.md))。版の付け方を決めたら、タイトルに版を入れる形に直す
 
 ## ライセンス
 
