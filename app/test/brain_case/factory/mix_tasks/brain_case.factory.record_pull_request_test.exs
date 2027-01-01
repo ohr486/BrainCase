@@ -1,7 +1,7 @@
-defmodule Mix.Tasks.BrainCase.Factory.RecordPrTest do
+defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequestTest do
   use ExUnit.Case, async: false
 
-  alias Mix.Tasks.BrainCase.Factory.RecordPr
+  alias Mix.Tasks.BrainCase.Factory.RecordPullRequest
 
   @moduletag :tmp_dir
 
@@ -15,7 +15,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPrTest do
     "number" => 34,
     "user" => %{"login" => "braincase-factory[bot]"},
     "head" => %{"ref" => "claude/issue-12-x"},
-    "merged" => true,
+    "merged_at" => "2027-01-02T00:00:00Z",
     "created_at" => "2027-01-01T01:00:00Z",
     "closed_at" => "2027-01-02T00:00:00Z"
   }
@@ -69,7 +69,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPrTest do
       end)
 
     output = Path.join(dir, "records.json")
-    RecordPr.run(args ++ ["--output", output])
+    RecordPullRequest.run(args ++ ["--output", output])
     output |> File.read!() |> JSON.decode!()
   end
 
@@ -92,7 +92,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPrTest do
              ]
            }
 
-    assert_received {:mix_shell, :info, ["record pr: ok"]}
+    assert_received {:mix_shell, :info, ["record pull request: ok"]}
   end
 
   test "記録しない PR は、skipped と理由を書く", %{tmp_dir: dir} do
@@ -108,6 +108,8 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPrTest do
   end
 
   test "引数が足りなければ、使い方を示して止める" do
-    assert_raise Mix.Error, ~r/--check-runs/, fn -> RecordPr.run(["--pull", "pull.json"]) end
+    assert_raise Mix.Error, ~r/--check-runs/, fn ->
+      RecordPullRequest.run(["--pull", "pull.json"])
+    end
   end
 end

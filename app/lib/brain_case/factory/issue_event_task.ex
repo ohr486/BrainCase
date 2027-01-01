@@ -3,7 +3,7 @@ defmodule BrainCase.Factory.IssueEventTask do
   GitHub のイベント (issues と、工場の pull_request) と、工場の実行の記録の入力を読む mix のタスクに共通の処理。
 
   `mix brain_case.factory.check_issue`、`mix brain_case.factory.check_checklist`、`mix brain_case.factory.fill_checklist` と、
-  記録のタスク (`mix brain_case.factory.record_runs`、`record_pr`、`append_records`) が使う。
+  記録のタスク (`mix brain_case.factory.record_agent_runs`、`record_pull_request`、`append_records`) が使う。
   引数の読み取り、イベントのファイルの読み込み、結果の JSON の書き出しを、ここの1か所に置き、
   1つだけを直してずれないようにする。
 

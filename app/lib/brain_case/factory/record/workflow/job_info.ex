@@ -1,6 +1,6 @@
-defmodule BrainCase.Factory.RunRecord.Meta do
+defmodule BrainCase.Factory.Record.Workflow.JobInfo do
   @moduledoc """
-  工場のワークフローが、エージェントを動かす前に書く、ジョブの情報の JSON を読み、構造体にする。
+  工場のワークフローが、エージェントを動かす前に書く、ジョブの情報 (`<実行の種類>.job_info.json`) の JSON を読み、構造体にする。
 
       {"job_type": "implement", "issue_number": 12, "pr_number": null,
        "agent_step": "Run the agent", "agent_timeout_minutes": 45}
@@ -13,10 +13,12 @@ defmodule BrainCase.Factory.RunRecord.Meta do
 
   エージェントが動く前に書くので、エージェントは中身を変えられない。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
+  エージェントの実行の記録 (`BrainCase.Factory.Record.AgentRun`) で、どのジョブを、どの step で記録するかを決めるのに使う。
+
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 記録の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
   """
 
-  alias BrainCase.Factory.RecordInput
+  alias BrainCase.Factory.Record.Input
 
   @job_types ~w(implement fix review)
 
@@ -34,14 +36,14 @@ defmodule BrainCase.Factory.RunRecord.Meta do
   @doc "ジョブの情報の JSON を読み、構造体を返す"
   @spec parse(String.t()) :: {:ok, t()} | {:error, String.t()}
   def parse(json) do
-    what = "meta"
+    what = "job_info"
 
-    with {:ok, meta} <- RecordInput.object(json, what),
-         {:ok, job_type} <- job_type(meta, what),
-         {:ok, issue_number} <- RecordInput.optional_pos_integer(meta, "issue_number", what),
-         {:ok, pr_number} <- RecordInput.optional_pos_integer(meta, "pr_number", what),
-         {:ok, agent_step} <- RecordInput.string(meta, "agent_step", what),
-         {:ok, timeout} <- RecordInput.pos_integer(meta, "agent_timeout_minutes", what) do
+    with {:ok, info} <- Input.object(json, what),
+         {:ok, job_type} <- job_type(info, what),
+         {:ok, issue_number} <- Input.optional_pos_integer(info, "issue_number", what),
+         {:ok, pr_number} <- Input.optional_pos_integer(info, "pr_number", what),
+         {:ok, agent_step} <- Input.string(info, "agent_step", what),
+         {:ok, timeout} <- Input.pos_integer(info, "agent_timeout_minutes", what) do
       {:ok,
        %__MODULE__{
          job_type: job_type,
@@ -53,8 +55,8 @@ defmodule BrainCase.Factory.RunRecord.Meta do
     end
   end
 
-  defp job_type(meta, what) do
-    case RecordInput.string(meta, "job_type", what) do
+  defp job_type(info, what) do
+    case Input.string(info, "job_type", what) do
       {:ok, job_type} when job_type in @job_types ->
         {:ok, job_type}
 

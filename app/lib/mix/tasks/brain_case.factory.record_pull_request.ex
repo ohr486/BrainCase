@@ -1,11 +1,13 @@
-defmodule Mix.Tasks.BrainCase.Factory.RecordPr do
+defmodule Mix.Tasks.BrainCase.Factory.RecordPullRequest do
   @shortdoc "閉じた工場の PR から、PR の記録の行を作る"
 
   @moduledoc """
-  閉じた工場の PR から、PR の記録 (`prs`) の1行を作る (BrainCase.Factory.PrRecord)。
+  閉じた工場の PR から、PR の記録 (`pull_requests`) の1行を作る (BrainCase.Factory.Record.PullRequest)。
+  記録の全体の流れは BrainCase.Factory.Record にある。
 
-      mix brain_case.factory.record_pr --pull pull.json --issue-events events.json --comments comments.json \\
-        --commits commits.json --rules rules.json --check-runs check-runs.json --output records.json
+      mix brain_case.factory.record_pull_request --pull pull.json --issue-events events.json \\
+        --comments comments.json --commits commits.json --rules rules.json --check-runs check-runs.json \\
+        --output records.json
 
   どれも REST API の JSON で、一覧は全部のページを1つの配列にまとめたもの。
 
@@ -27,10 +29,8 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPr do
   use Mix.Task
 
   alias BrainCase.Factory.IssueEventTask
-  alias BrainCase.Factory.PrRecord
-  alias BrainCase.Factory.PrRecord.Activity
-  alias BrainCase.Factory.PrRecord.Checks
-  alias BrainCase.Factory.PrRecord.PullRequest
+  alias BrainCase.Factory.Record.GitHub
+  alias BrainCase.Factory.Record.PullRequest
 
   @switches [
     pull: :string,
@@ -42,30 +42,31 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordPr do
     output: :string
   ]
   @required [:pull, :issue_events, :comments, :commits, :rules, :check_runs, :output]
-  @usage "mix brain_case.factory.record_pr --pull <PR> --issue-events <Issue の出来事> --comments <コメント> " <>
-           "--commits <コミット> --rules <ルール> --check-runs <チェック> --output <結果の JSON>"
+  @usage "mix brain_case.factory.record_pull_request --pull <PR> --issue-events <Issue の出来事> " <>
+           "--comments <コメント> --commits <コミット> --rules <ルール> --check-runs <チェック> " <>
+           "--output <結果の JSON>"
 
   @impl Mix.Task
   def run(args) do
     opts = IssueEventTask.parse_args!(args, @switches, @usage, @required)
 
-    pull = read!(opts[:pull], &PullRequest.parse/1)
+    pull = read!(opts[:pull], &GitHub.PullRequest.parse/1)
 
     activity = %{
-      label_events: read!(opts[:issue_events], &Activity.label_events/1),
-      comments: read!(opts[:comments], &Activity.comments/1),
-      commit_authors: read!(opts[:commits], &Activity.commit_authors/1),
-      required_checks: read!(opts[:rules], &Checks.required/1),
-      check_runs: read!(opts[:check_runs], &Checks.check_runs/1)
+      label_events: read!(opts[:issue_events], &GitHub.LabelEvent.parse_list/1),
+      comments: read!(opts[:comments], &GitHub.Comment.parse_list/1),
+      commits: read!(opts[:commits], &GitHub.Commit.parse_list/1),
+      required_checks: read!(opts[:rules], &GitHub.RequiredCheck.parse_list/1),
+      check_runs: read!(opts[:check_runs], &GitHub.CheckRun.parse_list/1)
     }
 
     result =
-      case PrRecord.build(pull, activity) do
+      case PullRequest.build(pull, activity) do
         {:ok, record} -> %{"status" => "ok", "records" => [record]}
         {:skipped, reason} -> %{"status" => "skipped", "reason" => reason, "records" => []}
       end
 
-    IssueEventTask.write_result!(opts[:output], result, "record pr")
+    IssueEventTask.write_result!(opts[:output], result, "record pull request")
   end
 
   defp read!(path, parse) do

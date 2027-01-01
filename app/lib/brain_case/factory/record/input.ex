@@ -1,14 +1,15 @@
-defmodule BrainCase.Factory.RecordInput do
+defmodule BrainCase.Factory.Record.Input do
   @moduledoc """
-  工場の実行の記録 (`BrainCase.Factory.RunRecord` と `BrainCase.Factory.PrRecord`) の入力を読むときに共通の、
-  JSON の値の取り出し方。入力は、GitHub の REST API の JSON と、工場のワークフローが書いた JSON である。
+  工場の実行の記録 (`BrainCase.Factory.Record`) の入力を読むときに共通の、JSON の値の取り出し方。
+  入力は、GitHub の REST API の JSON (`BrainCase.Factory.Record.GitHub.*`) と、工場のワークフローが書いた JSON
+  (`BrainCase.Factory.Record.Workflow.*`) である。
 
   外のデータを境界で一度だけ読み、判断の関数には構造体を渡す (ソフトウェアアーキテクチャの ADR の決まり7)。
   ここには読み方だけを置き、判断は置かない。
 
   どの関数も、読めないときは `{:error, 文}` を返す。文の `what` には、入力の名前 (例: `jobs[0]`) を渡す。
 
-  公開の API (同じ ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の中の、記録の入力を読むモジュールから呼ぶ。
+  公開の API (同じ ADR の決まり3): 記録のモジュール (`BrainCase.Factory.Record.*`) から呼ぶ。
   """
 
   @type result(value) :: {:ok, value} | {:error, String.t()}
@@ -116,16 +117,6 @@ defmodule BrainCase.Factory.RecordInput do
     case Map.get(map, key) do
       value when is_binary(value) or is_nil(value) -> {:ok, value}
       _other -> {:error, "#{what}.#{key} が文字列でも null でもない"}
-    end
-  end
-
-  @doc "true か false を取り出す。ないか null なら false にする"
-  @spec boolean(map(), String.t(), String.t()) :: result(boolean())
-  def boolean(map, key, what) do
-    case Map.get(map, key) do
-      value when is_boolean(value) -> {:ok, value}
-      nil -> {:ok, false}
-      _other -> {:error, "#{what}.#{key} が true でも false でもない"}
     end
   end
 

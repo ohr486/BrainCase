@@ -32,7 +32,7 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
     )
   end
 
-  defp run_task(dir, records, kind \\ "runs") do
+  defp run_task(dir, records, kind \\ "agent_runs") do
     input = Path.join(dir, "records.json")
     File.write!(input, JSON.encode!(%{"status" => "ok", "records" => records}))
     output = Path.join(dir, "result.json")
@@ -60,11 +60,11 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
     assert run_task(dir, [january, february]) == %{
              "status" => "appended",
              "appended" => 2,
-             "files" => ["factory/runs/2027-01.jsonl", "factory/runs/2027-02.jsonl"]
+             "files" => ["factory/agent_runs/2027-01.jsonl", "factory/agent_runs/2027-02.jsonl"]
            }
 
-    assert File.read!(data_file(dir, "factory/runs/2027-01.jsonl")) ==
-             Record.encode(:runs, january) <> "\n"
+    assert File.read!(data_file(dir, "factory/agent_runs/2027-01.jsonl")) ==
+             Record.encode(:agent_runs, january) <> "\n"
 
     assert_received {:mix_shell, :info, ["append records: appended"]}
 
@@ -73,11 +73,12 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
     assert run_task(dir, [january, review]) == %{
              "status" => "appended",
              "appended" => 1,
-             "files" => ["factory/runs/2027-01.jsonl"]
+             "files" => ["factory/agent_runs/2027-01.jsonl"]
            }
 
-    assert File.read!(data_file(dir, "factory/runs/2027-01.jsonl")) ==
-             Record.encode(:runs, january) <> "\n" <> Record.encode(:runs, review) <> "\n"
+    assert File.read!(data_file(dir, "factory/agent_runs/2027-01.jsonl")) ==
+             Record.encode(:agent_runs, january) <>
+               "\n" <> Record.encode(:agent_runs, review) <> "\n"
 
     assert run_task(dir, [january, review, february]) == %{
              "status" => "unchanged",
@@ -89,9 +90,9 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
   end
 
   test "今のファイルの終わりに改行がなければ、足してから書く", %{tmp_dir: dir} do
-    path = data_file(dir, "factory/runs/2027-01.jsonl")
+    path = data_file(dir, "factory/agent_runs/2027-01.jsonl")
     File.mkdir_p!(Path.dirname(path))
-    File.write!(path, Record.encode(:runs, record(%{})))
+    File.write!(path, Record.encode(:agent_runs, record(%{})))
 
     run_task(dir, [record(%{"run_id" => 200})])
 
@@ -100,17 +101,17 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
   end
 
   test "空のファイルには、そのまま書く", %{tmp_dir: dir} do
-    path = data_file(dir, "factory/runs/2027-01.jsonl")
+    path = data_file(dir, "factory/agent_runs/2027-01.jsonl")
     File.mkdir_p!(Path.dirname(path))
     File.write!(path, "")
 
     run_task(dir, [record(%{})])
 
-    assert File.read!(path) == Record.encode(:runs, record(%{})) <> "\n"
+    assert File.read!(path) == Record.encode(:agent_runs, record(%{})) <> "\n"
   end
 
   test "今のファイルの行が読めなければ、どのファイルにも書かずに止める", %{tmp_dir: dir} do
-    broken = data_file(dir, "factory/runs/2027-02.jsonl")
+    broken = data_file(dir, "factory/agent_runs/2027-02.jsonl")
     File.mkdir_p!(Path.dirname(broken))
     File.write!(broken, "not json\n")
     february = record(%{"run_id" => 200, "finished_at" => "2027-02-01T00:00:00Z"})
@@ -119,12 +120,15 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
       run_task(dir, [record(%{}), february])
     end
 
-    refute File.exists?(data_file(dir, "factory/runs/2027-01.jsonl"))
+    refute File.exists?(data_file(dir, "factory/agent_runs/2027-01.jsonl"))
   end
 
   test "形の違う記録や、知らない種類は、止める", %{tmp_dir: dir} do
-    assert_raise Mix.Error, ~r/runs の記録の形ではない/, fn -> run_task(dir, [%{"schema" => 1}]) end
-    assert_raise Mix.Error, ~r/runs でも prs でもない/, fn -> run_task(dir, [], "other") end
+    assert_raise Mix.Error, ~r/agent_runs の記録の形ではない/, fn -> run_task(dir, [%{"schema" => 1}]) end
+
+    assert_raise Mix.Error, ~r/agent_runs でも pull_requests でもない/, fn ->
+      run_task(dir, [], "other")
+    end
   end
 
   test "記録の行の JSON に records の配列がなければ、止める", %{tmp_dir: dir} do
@@ -132,11 +136,20 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
     File.write!(input, JSON.encode!(%{"status" => "skipped"}))
 
     assert_raise Mix.Error, ~r/records の配列がない/, fn ->
-      AppendRecords.run(["--kind", "prs", "--records", input, "--data-dir", dir, "--output", "x"])
+      AppendRecords.run([
+        "--kind",
+        "pull_requests",
+        "--records",
+        input,
+        "--data-dir",
+        dir,
+        "--output",
+        "x"
+      ])
     end
   end
 
   test "引数が足りなければ、使い方を示して止める" do
-    assert_raise Mix.Error, ~r/--data-dir/, fn -> AppendRecords.run(["--kind", "runs"]) end
+    assert_raise Mix.Error, ~r/--data-dir/, fn -> AppendRecords.run(["--kind", "agent_runs"]) end
   end
 end
