@@ -148,6 +148,17 @@ jobs:
 | 環境 (Environment) | `brain-data`。工場の `factory` とは分け、デフォルトブランチだけを許す | 環境のシークレットは、その環境を書いたジョブにだけ渡る。工場のエージェントが動くジョブ (`environment: factory`) からは、この鍵を使えない |
 | シークレットと変数 | 環境のシークレット `BRAIN_DATA_APP_PRIVATE_KEY` (`.pem` の中身)、環境の変数 `BRAIN_DATA_APP_CLIENT_ID` (Client ID) | — |
 
+環境を作り、秘密鍵と Client ID を置く gh のコマンドは次のとおり (リポジトリの管理者のアカウントで)。上の「作り方」のコマンドは `factory` の名前で書いてあるので、写すときに記録の App の鍵を `factory` に置かないようにする。
+
+```sh
+gh api --method PUT repos/OWNER/REPO/environments/brain-data \
+  --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api --method POST repos/OWNER/REPO/environments/brain-data/deployment-branch-policies \
+  -f name=develop -f type=branch
+gh secret set BRAIN_DATA_APP_PRIVATE_KEY --repo OWNER/REPO --env brain-data < path/to/downloaded.pem
+gh variable set BRAIN_DATA_APP_CLIENT_ID --repo OWNER/REPO --env brain-data --body "<Client ID>"
+```
+
 環境を使えないとき (無料のプランの private のリポジトリ) は、鍵をデフォルトブランチだけに限れず、記録の App の守りが弱くなる。そのときの鍵の置き方は、使う前に人が決める。
 
 ワークフローで使うときは、次を守る。
