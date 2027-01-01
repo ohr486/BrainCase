@@ -285,11 +285,14 @@ defmodule BrainCase.Factory.ActivityTest do
       pull_request(13, "docs/4-x"),
       pull_request(14, "some-branch"),
       pull_request(15, "docs/0-x"),
-      pull_request(16, "docs/99-x")
+      pull_request(16, "docs/99-x"),
+      # 種類でない名前の数字は、作業の Issue と読まない
+      pull_request(18, "release/2027-01-02"),
+      pull_request(19, "dependabot/github_actions/x-1")
     ]
 
     review_comments =
-      for number <- 10..17 do
+      for number <- 10..19 do
         %ReviewComment{id: number, author: @human, number: number, at: at(~T[01:00:00])}
       end
 
@@ -306,7 +309,9 @@ defmodule BrainCase.Factory.ActivityTest do
              15 => {nil, nil},
              16 => {99, nil},
              # PR の一覧にない PR
-             17 => {nil, nil}
+             17 => {nil, nil},
+             18 => {nil, nil},
+             19 => {nil, nil}
            }
   end
 

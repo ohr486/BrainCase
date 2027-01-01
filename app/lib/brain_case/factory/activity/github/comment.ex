@@ -3,7 +3,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Comment do
   Issue と PR の会話へのコメント (REST API の `GET /repos/{owner}/{repo}/issues/comments` の JSON の配列) を読み、
   構造体にする。
 
-  利用状況 (`BrainCase.Factory.Activity`) で、`comment_created` と `factory_review_created` に使う。本文は、最初の行が
+  利用状況 (`BrainCase.Factory.Activity`) で、`comment_created` と `factory_review_created` に使う。本文は、
   工場のレビューの印で始まるかだけを読み、構造体にも記録にも残さない (templates/brain/README.md の「利用状況」)。
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)

@@ -21,7 +21,7 @@ defmodule BrainCase.Factory.Activity do
     工場のレビューの印を読むためだけに、境界 (`BrainCase.Factory.Activity.GitHub.*`) で読み、構造体に残さない
   - 役目 (`actor_role`) は `role/1` で決める
   - 作業の Issue (`work_issue`): Issue の出来事はその Issue。PR の出来事は、工場の PR のブランチの名前
-    (`claude/issue-<番号>-...`)、本文の `Issue: #<番号>` の行、ほかのブランチの名前 (`<type>/<番号>-...`) の順に読む
+    (`claude/issue-<番号>-...`)、本文の `Issue: #<番号>` の行、ほかのブランチの名前 (`<type>/<番号>-...`。type は CLAUDE.md のコミットの種類) の順に読む
   - 作業者 (`worker`): 作業の Issue の、取り込むときの `worker:*` のラベル。1つだけ付いているときに書く
   - 外の人の fork の PR も、ブランチの名前と本文の行から作業の Issue を読む (偽れるが、受け入れる。README の「利用状況」)
   - マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない。2つの時刻は1秒ずれることが
@@ -67,7 +67,9 @@ defmodule BrainCase.Factory.Activity do
   }
 
   @factory_branch ~r/^claude\/issue-(\d+)-/
-  @work_branch ~r/^[a-z]+\/(\d+)-/
+  # 作業ブランチの名前 (<type>/<番号>-...)。type は CLAUDE.md のコミットと PR のタイトルの種類に限る
+  # (release/2027-01-02 のような、種類でない名前の数字を作業の Issue と読まないため)
+  @work_branch ~r/^(?:feat|fix|refactor|docs|test|chore|perf|ci)\/(\d+)-/
 
   @typedoc "書かなかった出来事と理由 (ワークフローがログに出す)"
   @type skipped :: %{required(String.t()) => String.t()}

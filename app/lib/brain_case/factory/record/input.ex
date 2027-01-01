@@ -9,7 +9,8 @@ defmodule BrainCase.Factory.Record.Input do
 
   どの関数も、読めないときは `{:error, 文}` を返す。文の `what` には、入力の名前 (例: `jobs[0]`) を渡す。
 
-  公開の API (同じ ADR の決まり3): 記録のモジュール (`BrainCase.Factory.Record.*`) から呼ぶ。
+  公開の API (同じ ADR の決まり3): 記録のモジュール (`BrainCase.Factory.Record.*`) と、利用状況のモジュール
+  (`BrainCase.Factory.Activity.*`) から呼ぶ。
   """
 
   @type result(value) :: {:ok, value} | {:error, String.t()}
