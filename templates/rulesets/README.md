@@ -106,7 +106,9 @@ ruleset を先に入れ、記録だけのブランチは GitHub Actions に作�
    git switch develop && git branch -D brain-data-try
    ```
 
-3. GitHub Actions がブランチを作り、更新できることを確かめる。次のワークフローを、試しのブランチ (`test/brain-data-ruleset`) にだけ置いて push する (develop には入れない)。1回目の push でブランチを作り、中身のないコミットをもう一度 push して更新する。2回目の実行では、1つ前のコミットへの force push と、ブランチの削除も試し、どちらも拒まれることを確かめる (通ったら実行を失敗にする)。どちらの実行も成功すれば、GitHub Actions を飛ばせるものとして受け付けていて、記録のワークフローも履歴を書き換えられない
+   push が通ったら、ruleset が効いていない。試しはここで止める。できた `brain-data` は、履歴の ruleset (削除の禁止) があるので消せない。`brain-data-history.json` の ruleset を一時的に止めて (`enforcement` を `disabled` にする) ブランチを消し、ruleset を元に戻す。原因を直してから、1 からやり直す
+
+3. GitHub Actions がブランチを作り、更新できることを確かめる。次のワークフローを、試しのブランチ (`test/brain-data-ruleset`) にだけ置いて push する (develop には入れない)。ワークフローのファイルを HTTPS で push するには、トークンに `workflow` の権限が要る (gh の既定のトークンにはないので、`gh auth refresh -s workflow` で足す。SSH で push するなら要らない)。1回目の push でブランチを作り、その実行が終わってから、中身のないコミットをもう一度 push して更新する。続けて push すると、2つの実行が同時に動いてどちらもブランチがないと見るため、後の実行の push は、先にできたブランチを早送りで更新できないので拒まれ、ruleset が正しくても失敗に見える。2回目の実行では、1つ前のコミットへの force push と、ブランチの削除も試し、どちらも拒まれることを確かめる (通ったら実行を失敗にする)。どちらの実行も成功すれば、GitHub Actions を飛ばせるものとして受け付けていて、記録のワークフローも履歴を書き換えられない
 
    ```yaml
    # .github/workflows/try-brain-data-ruleset.yml (試しのブランチにだけ置く)
