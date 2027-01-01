@@ -39,8 +39,8 @@
 
 - 実行の記録と利用状況は、`brain-data` のような記録だけのブランチの `brain/data/` に置く。記録はコードではないので、PR と人の承認が要る develop には置かない
 - 書くのは記録のワークフローだけにし (記録だけを書く GitHub App のトークンで書く。[templates/github-app/](../github-app/README.md) の「記録の App」)、ruleset ([templates/rulesets/](../rulesets/README.md) の「記録だけのブランチを守る ruleset」) で、工場のエージェントが書き換えられないようにする。工場が自分の指標を書き換えると、自律度の昇格の判断が狂うため
-- 人を表すものは、アカウント名ではなく役目 (人、工場、手元のエージェント) だけを残す (constraints.md の A-6)
-- 利用状況 (GitHub の出来事の取り込み) の形は、作るときに決め、ここに書く
+- 人を表すものは、アカウント名ではなく役目 (人のアカウント、工場、ワークフロー、ほかのボット) だけを残す (constraints.md の A-6)。利用状況では、人と手元のエージェントを、作業の Issue の作業者で作業ごとに分ける
+- 利用状況 (GitHub の出来事の取り込み) の形は、下の「利用状況」に書く
 
 ### 工場の実行の記録
 
@@ -99,3 +99,40 @@ PR の記録 (`pull_requests`): 工場の PR が閉じたとき (マージした
 | コスト | エージェントの実行の記録の `cost_usd` の合計 |
 
 BrainCase では、`mix brain_case.factory.count_records` (手元では `make count-records`) が、この表のとおりに期間を決めて数える。PR がまだ閉じていない作業は「結果待ち」として数を別に出し、壊れた行と、記録の形の版が知らない値の行は、数えずにファイルと行の番号を出す。リードタイムは、区間ごとに数と中央値と最大を出す。
+
+### 利用状況
+
+人とエージェントが、そのプロジェクトで GitHub をどう使ったか (起票、実装、レビュー、工場の作業への人の手入れなど) を、GitHub の出来事から取り込む。工場の実行の記録 (工場の作業だけ) では数えられない、人と手元のエージェントの作業を数えるため。
+
+- 取り込むのは、GitHub の出来事のうち、Issue (作った、閉じた、開き直した)、PR (作った、マージした、閉じた、開き直した)、レビューとコメント、ラベルの付け外しだけにする。工場の実行は、工場の実行の記録を使う
+- 自由記述 (タイトル、本文、コメントの本文) とアカウント名は取り込まない。番号、種類、ラベル、時刻、役目だけにする。取り込む時点で個人情報が入らないので、マスクの部品が要らない (constraints.md の A-6)
+- 1日に1回、前の日 (UTC) の出来事をまとめて取り込む。過去の分は、期間を決めて手で取り込む。どちらも、同じ出来事 (`event_id`) がもう書いてあれば書かない (動かし直しても重ならない)
+- 出来事ごとに1行書く。形式、書き足すだけにすること、時刻、記録の形の版 (`schema`) は、工場の実行の記録と同じにする
+- 月ごとのファイルに置く (`brain/data/usage/events/2027-01.jsonl`)。月は、出来事が起きた時刻 (`occurred_at`) の UTC の月にする
+- 後から消された出来事 (消したコメントなど) は、取り込む前に消えていれば入らない
+
+| 項目 | 中身 |
+|---|---|
+| `schema` | 記録の形の版 (今は `1`) |
+| `event_id` | 出来事を見分ける値。作った出来事 (`issue_opened`、`pr_opened`) は `<event>:<番号>`、ほかは `<event>:<GitHub の API の id>` (例: `comment_created:123456`)。同じ値を2回書かない |
+| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、最初の行が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) のもの。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
+| `kind` | 出来事が起きた場所。`issue` か `pull_request` |
+| `number` | Issue か PR の番号 (GitHub の API の `number`) |
+| `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など) |
+| `work_issue` | 出来事が属する作業の Issue の番号。Issue の出来事はその Issue。PR の出来事は、PR がつながる Issue (工場の PR はブランチの名前、ほかの PR は本文の `Issue: #<番号>` の行から読む。本文は番号を読むだけで、書かない)。分からなければ `null` |
+| `worker` | 作業の Issue の作業者 (`factory`、`local-agent`、`human`)。取り込むときに、作業の Issue の作業者のラベル (`worker:*`) から読む。ラベルがないか、作業の Issue が分からなければ `null`。人と手元のエージェントは、この項目で作業ごとに分ける |
+| `label` | ラベルの出来事 (`label_added`、`label_removed`) のときだけ、ラベルの名前。工場と Issue の仕組みのラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) のときだけ名前を書き、ほかは `other`。ほかの出来事では `null` |
+| `review_state` | `review_submitted` のときだけ、レビューの種類 (`approved`、`changes_requested`、`commented`、`dismissed`)。ほかの出来事では `null` |
+| `occurred_at` | 出来事が起きた時刻 |
+
+`worker` は、出来事が起きたときではなく、取り込むときのラベルである。1日に1回取り込むので、ほとんどの出来事では同じになる。作業者を後から直した Issue では、直す前の出来事も直した後の作業者で書く。
+
+数え方 (期間は `occurred_at` で決める):
+
+| 数えるもの | 記録からの数え方 |
+|---|---|
+| 起票 | `issue_opened` の数を、`actor_role` と `worker` ごとに |
+| 実装 | `pr_opened` と `pr_merged` の数を、`worker` ごとに |
+| レビュー | `review_submitted` と `factory_review_created` の数を、`actor_role` ごとに。行へのコメント (`review_comment_created`) は、レビューの中のものなので数に入れない |
+| 工場の作業への人の手入れ (補助) | `worker` が `factory` の作業で、`actor_role` が `human` の出来事の数 (工場の PR への修正の頼みやコメント、工場が実装を始めてよい印 (BrainCase では `factory:ready`) の付け直しなど)。人がすることに決まっている操作 (`issue_opened`、`type:*` と `worker:*` の `label_added`、工場が実装を始めてよい印の `label_added` のうち、Issue ごとに、記録の中で (数える期間の外も含めて) 最初の1回、`review_state` が `approved` の `review_submitted`、`pr_merged`) は数えない。2回目からの印の付け直しは、止まった作業や終わった作業のやり直しなので数える。行へのコメント (`review_comment_created`) は、レビューの中のものなので数えない (`review_submitted` で数える)。昇格の条件の「人の介入」(autonomy.md) は、工場の実行の記録で数える。これは、その中身を見るための補助である |
+| コスト | 利用状況にはない。工場の分は、工場の実行の記録の `cost_usd` で数える。手元のエージェントのコストは取り込まない |
