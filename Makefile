@@ -75,7 +75,7 @@ count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の�
 # git だけでは、Squash でマージしたブランチと、マージせずにリモートで消したブランチを見分けられないので、
 # この操作だけは手元の gh で PR を確かめる (#172)。gh は、ループの標準入力を読まないよう /dev/null をつなぐ。
 # 別の作業ツリーで取り出しているブランチは git branch -D が失敗するので、消さなかったものとして出す。
-prune-branches: ## マージ済みの手元の作業ブランチを消す (gh が要る。PR がマージ済みで、その最後のコミットが手元の先頭と同じものだけ)
+prune-branches: ## マージ済みの手元の作業ブランチを消す (gh が要る。develop への PR がマージ済みで、その最後のコミットが手元の先頭と同じものだけ)
 	@command -v gh >/dev/null || { echo "gh が要る (PR がマージ済みかを確かめるため)"; exit 1; }
 	git fetch --prune --quiet origin
 	@current=$$(git branch --show-current); \

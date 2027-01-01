@@ -134,7 +134,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 - 記録だけのブランチ: `brain-data`。工場の実行の記録などを置く。書くのは記録のワークフロー (記録の App) だけで、人もエージェントも PR を出さず、push もしない。ruleset で守る ([templates/rulesets/](templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
 - マージの方式: 作業の PR (→ `develop`) は Squash、リリースの PR (`develop` → `main`) は Merge commit。Squash は PR 1つをコミット1つにして develop の履歴を読みやすくし、PR ごとに戻せるようにする。リリースを Squash にすると、main に develop にないコミットができ、次のリリースで同じ変更が差分に出続ける。ruleset とリポジトリの設定で守る ([templates/rulesets/](templates/rulesets/README.md)、[templates/repo-settings/](templates/repo-settings/README.md))。マージした作業ブランチは、リモートでは自動で消える
-  - 手元のブランチは自動では消えない。Squash でマージするので、git はマージ済みと見なさず、`git branch -d` でも消えない。手元で動くエージェントは、人が PR をマージしたと伝えたら、develop に移って `make prune-branches` で消す。この操作は、PR がマージ済みであることと、その PR の最後のコミットが手元のブランチの先頭と同じこと (push していないコミットがないこと) を gh で確かめてから消す
+  - 手元のブランチは自動では消えない。Squash でマージするので、git はマージ済みと見なさず、`git branch -d` でも消えない。手元で動くエージェントは、人が PR をマージしたと伝えたら、develop に移って `make prune-branches` で消す。この操作は、develop への PR がマージ済みであることと、その PR の最後のコミットが手元のブランチの先頭と同じこと (push していないコミットがないこと) を gh で確かめてから消す
 - コミットメッセージと PR のタイトルは `<type>: <description>` 形式 (feat, fix, refactor, docs, test, chore, perf, ci)。description は日本語で書く
   - 作業の PR: 作業ブランチのコミットメッセージと PR のタイトルを、この形式で書く。Squash でマージするので、develop に残るコミットの件名は PR のタイトルに、本文は作業ブランチのコミットメッセージになる
   - リリースの PR: タイトルは `chore: <マージする日 (JST)> のリリース` (例: `chore: 2027-01-02 のリリース`) にする。PR を作った日とマージする日がずれたら、マージの前にタイトルの日付を直す (main に残る件名の日付を、main に入った日とそろえる)。Merge commit でマージするので、main に残るコミットの件名は PR のタイトルに、本文は PR の本文になる (リポジトリの設定。[templates/repo-settings/](templates/repo-settings/README.md))。版の付け方を決めたら、タイトルに版を入れる形に直す
