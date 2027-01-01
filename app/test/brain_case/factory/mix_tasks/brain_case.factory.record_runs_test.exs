@@ -123,6 +123,18 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordRunsTest do
     assert reason =~ "agent.num_turns"
   end
 
+  test "申告の実行の種類は、ファイルの名前から読み、中身の job_type は見ない", %{tmp_dir: dir} do
+    write_meta!(dir)
+
+    # 実装のエージェントが、中身をレビューの申告に書き換えても、実装の申告として読む
+    write_json!(Path.join(dir, "meta/implement.agent.json"), %{@agent | "job_type" => "review"})
+
+    RecordRuns.run(args(dir))
+
+    result = dir |> Path.join("records.json") |> File.read!() |> JSON.decode!()
+    assert [%{"job_type" => "implement", "turns" => 17}] = result["records"]
+  end
+
   test "ジョブの情報がなければ、記録の行を作らない", %{tmp_dir: dir} do
     File.mkdir_p!(Path.join(dir, "meta"))
 

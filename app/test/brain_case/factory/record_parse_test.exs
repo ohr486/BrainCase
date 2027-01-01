@@ -133,14 +133,13 @@ defmodule BrainCase.Factory.RecordParseTest do
     test "終わり方、ターン数、見積もりの額、モデルを読む。ないものは nil にする" do
       json =
         encode(%{
-          "job_type" => "review",
           "subtype" => "success",
           "num_turns" => 0,
           "total_cost_usd" => 1,
           "model" => "claude-opus-5-5"
         })
 
-      assert Agent.parse(json) ==
+      assert Agent.parse(json, "review") ==
                {:ok,
                 %Agent{
                   job_type: "review",
@@ -150,31 +149,36 @@ defmodule BrainCase.Factory.RecordParseTest do
                   model: "claude-opus-5-5"
                 }}
 
-      assert Agent.parse(encode(%{"job_type" => "fix"})) ==
+      assert Agent.parse(encode(%{}), "fix") ==
                {:ok, %Agent{job_type: "fix", subtype: nil, turns: nil, cost_usd: nil, model: nil}}
     end
 
+    test "実行の種類は渡されたものを使い、中身の job_type は見ない" do
+      assert {:ok, %Agent{job_type: "implement"}} =
+               Agent.parse(encode(%{"job_type" => "review"}), "implement")
+    end
+
     test "形の違う値は、エラーにする" do
-      assert {:error, _message} = Agent.parse(encode(%{"job_type" => "fix", "num_turns" => -1}))
+      assert {:error, _message} = Agent.parse(encode(%{"num_turns" => -1}), "fix")
 
       assert {:error, _message} =
-               Agent.parse(encode(%{"job_type" => "fix", "total_cost_usd" => -0.1}))
+               Agent.parse(encode(%{"total_cost_usd" => -0.1}), "fix")
 
       assert {:error, _message} =
-               Agent.parse(encode(%{"job_type" => "fix", "total_cost_usd" => "1"}))
+               Agent.parse(encode(%{"total_cost_usd" => "1"}), "fix")
 
-      assert {:error, _message} = Agent.parse(encode(%{"job_type" => "fix", "model" => 1}))
+      assert {:error, _message} = Agent.parse(encode(%{"model" => 1}), "fix")
     end
 
     test "モデルの名前の形でない model は、記録に書かないよう nil にする" do
       for model <- ["claude-opus-5-5[1m]", "claude-haiku-5-5"] do
         assert {:ok, %Agent{model: ^model}} =
-                 Agent.parse(encode(%{"job_type" => "fix", "model" => model}))
+                 Agent.parse(encode(%{"model" => model}), "fix")
       end
 
       for model <- ["", "Claude Opus", "a b", "claude/opus", String.duplicate("a", 65), "-opus"] do
         assert {:ok, %Agent{model: nil, turns: 3}} =
-                 Agent.parse(encode(%{"job_type" => "fix", "model" => model, "num_turns" => 3}))
+                 Agent.parse(encode(%{"model" => model, "num_turns" => 3}), "fix")
       end
     end
   end

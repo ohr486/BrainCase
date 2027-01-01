@@ -3,8 +3,11 @@ defmodule BrainCase.Factory.RunRecord.Agent do
   工場のワークフローが、エージェントを動かした後に、エージェントの実行の結果のファイル (`execution_file`) から
   取り出して書く JSON を読み、構造体にする。
 
-      {"job_type": "implement", "subtype": "success", "num_turns": 17,
-       "total_cost_usd": 0.57, "model": "claude-opus-5-5"}
+      {"subtype": "success", "num_turns": 17, "total_cost_usd": 0.57, "model": "claude-opus-5-5"}
+
+  どの実行の種類 (`implement`、`fix`、`review`) の申告かは、呼ぶ側が、ワークフローが決めたファイルの名前
+  (`<実行の種類>.agent.json`) から読んで渡す。中身に `job_type` があっても見ない。中身はエージェントが書き換えられる
+  ので、ほかの種類の申告になりすませないようにするため。
 
   - `subtype`: 実行の終わり方 (Claude Code の結果のメッセージの `subtype`。`success`、`error_max_turns`、
     `error_max_budget_usd`、`error_during_execution` など)
@@ -36,13 +39,12 @@ defmodule BrainCase.Factory.RunRecord.Agent do
           model: String.t() | nil
         }
 
-  @doc "エージェントの申告の値の JSON を読み、構造体を返す"
-  @spec parse(String.t()) :: {:ok, t()} | {:error, String.t()}
-  def parse(json) do
+  @doc "実行の種類 `job_type` のエージェントの申告の値の JSON を読み、構造体を返す"
+  @spec parse(String.t(), String.t()) :: {:ok, t()} | {:error, String.t()}
+  def parse(json, job_type) do
     what = "agent"
 
     with {:ok, agent} <- RecordInput.object(json, what),
-         {:ok, job_type} <- RecordInput.string(agent, "job_type", what),
          {:ok, subtype} <- RecordInput.optional_string(agent, "subtype", what),
          {:ok, turns} <- RecordInput.optional_non_neg_integer(agent, "num_turns", what),
          {:ok, cost_usd} <- RecordInput.optional_number(agent, "total_cost_usd", what),

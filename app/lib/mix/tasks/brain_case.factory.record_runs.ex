@@ -1,8 +1,8 @@
 defmodule Mix.Tasks.BrainCase.Factory.RecordRuns do
-  @shortdoc "工場のワークフローの1回の実行から、エージェントの実行の記録の行を作る"
+  @shortdoc "工場のワークフローの実行の1回の試行から、エージェントの実行の記録の行を作る"
 
   @moduledoc """
-  工場のワークフローの1回の実行から、エージェントの実行の記録 (`runs`) の行を作る (BrainCase.Factory.RunRecord)。
+  工場のワークフローの実行の1回の試行から、エージェントの実行の記録 (`runs`) の行を作る (BrainCase.Factory.RunRecord)。
 
       mix brain_case.factory.record_runs --run run.json --jobs jobs.json --pulls pulls.json \\
         --meta-dir meta --output records.json
@@ -12,7 +12,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordRuns do
   - `--pulls`: PR の一覧 (`GET .../pulls?state=all`。実装でできた PR を探す)
   - `--meta-dir`: 工場のワークフローが書いたファイルのディレクトリ。エージェントを動かす前に書くジョブの情報
     (`*.meta.json`。BrainCase.Factory.RunRecord.Meta) と、動かした後に書くエージェントの申告の値
-    (`*.agent.json`。BrainCase.Factory.RunRecord.Agent)
+    (`<実行の種類>.agent.json`。BrainCase.Factory.RunRecord.Agent。実行の種類はファイルの名前から読み、中身からは読まない)
 
   結果を `--output` の JSON に書く。記録のファイルに書き足すのは `mix brain_case.factory.append_records` がする。
 
@@ -65,7 +65,8 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordRuns do
   defp read_agents!(dir) do
     results =
       for path <- files!(dir, "*.agent.json") do
-        {path, path |> IssueEventTask.read_file!() |> Agent.parse()}
+        {path,
+         path |> IssueEventTask.read_file!() |> Agent.parse(Path.basename(path, ".agent.json"))}
       end
 
     {
