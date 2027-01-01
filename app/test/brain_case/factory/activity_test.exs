@@ -1,15 +1,15 @@
-defmodule BrainCase.Factory.UsageTest do
+defmodule BrainCase.Factory.ActivityTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.Factory.Usage
-  alias BrainCase.Factory.Usage.GitHub.Actor
-  alias BrainCase.Factory.Usage.GitHub.Comment
-  alias BrainCase.Factory.Usage.GitHub.IssueEvent
-  alias BrainCase.Factory.Usage.GitHub.Item
-  alias BrainCase.Factory.Usage.GitHub.Pull
-  alias BrainCase.Factory.Usage.GitHub.Review
-  alias BrainCase.Factory.Usage.GitHub.ReviewComment
-  alias BrainCase.Factory.Usage.Sources
+  alias BrainCase.Factory.Activity
+  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Comment
+  alias BrainCase.Factory.Activity.GitHub.IssueEvent
+  alias BrainCase.Factory.Activity.GitHub.Item
+  alias BrainCase.Factory.Activity.GitHub.Pull
+  alias BrainCase.Factory.Activity.GitHub.Review
+  alias BrainCase.Factory.Activity.GitHub.ReviewComment
+  alias BrainCase.Factory.Activity.Sources
 
   @human %Actor{login: "someone", type: "User"}
   @factory %Actor{login: "braincase-factory[bot]", type: "Bot"}
@@ -61,7 +61,7 @@ defmodule BrainCase.Factory.UsageTest do
     )
   end
 
-  defp rows(fields), do: fields |> sources() |> Usage.rows(@from, @to)
+  defp rows(fields), do: fields |> sources() |> Activity.rows(@from, @to)
 
   defp events(fields) do
     {records, _skipped} = rows(fields)
@@ -70,14 +70,14 @@ defmodule BrainCase.Factory.UsageTest do
 
   describe "role/1" do
     test "工場の App、ワークフロー、ほかのボット、人、分からないアカウントを見分ける" do
-      assert Usage.role(@factory) == "factory"
-      assert Usage.role(@workflow) == "workflow"
-      assert Usage.role(%Actor{login: "dependabot[bot]", type: "Bot"}) == "bot"
-      assert Usage.role(@human) == "human"
-      assert Usage.role(%Actor{login: "someone", type: nil}) == "human"
+      assert Activity.role(@factory) == "factory"
+      assert Activity.role(@workflow) == "workflow"
+      assert Activity.role(%Actor{login: "dependabot[bot]", type: "Bot"}) == "bot"
+      assert Activity.role(@human) == "human"
+      assert Activity.role(%Actor{login: "someone", type: nil}) == "human"
       # 消えたアカウント (GitHub が ghost という人のアカウントで返す)
-      assert Usage.role(%Actor{login: "ghost", type: "User"}) == "human"
-      assert Usage.role(nil) == nil
+      assert Activity.role(%Actor{login: "ghost", type: "User"}) == "human"
+      assert Activity.role(nil) == nil
     end
   end
 

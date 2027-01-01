@@ -1,17 +1,17 @@
-defmodule BrainCase.Factory.Usage.GitHub.Comment do
+defmodule BrainCase.Factory.Activity.GitHub.Comment do
   @moduledoc """
   Issue と PR の会話へのコメント (REST API の `GET /repos/{owner}/{repo}/issues/comments` の JSON の配列) を読み、
   構造体にする。
 
-  利用状況 (`BrainCase.Factory.Usage`) で、`comment_created` と `factory_review_created` に使う。本文は、最初の行が
+  利用状況 (`BrainCase.Factory.Activity`) で、`comment_created` と `factory_review_created` に使う。本文は、最初の行が
   工場のレビューの印で始まるかだけを読み、構造体にも記録にも残さない (templates/brain/README.md の「利用状況」)。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
 
+  alias BrainCase.Factory.Activity.GitHub.Actor
   alias BrainCase.Factory.Record.Input
-  alias BrainCase.Factory.Usage.GitHub.Actor
 
   # 工場の AI のレビューのコメントの最初の行の印 (brain/policy/constraints-and-settings.md の「工場の AI のレビュー」)。
   # .github/workflows/factory-review.yml がレビューを数えるときと同じく、本文がこの印で始まるかで見る (印の後に同じ行で

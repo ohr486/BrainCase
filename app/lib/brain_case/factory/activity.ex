@@ -1,24 +1,24 @@
-defmodule BrainCase.Factory.Usage do
+defmodule BrainCase.Factory.Activity do
   @moduledoc """
   利用状況 (GitHub の出来事) の行を決める。形と数え方の正本は templates/brain/README.md の「利用状況」である。
 
   ## 取り込みの流れと、モジュールの関係
 
-  取り込みのワークフロー (`.github/workflows/usage-record.yml`) が、1日に1回 (と、人が期間を決めて動かしたとき)、
+  取り込みのワークフロー (`.github/workflows/activity-record.yml`) が、1日に1回 (と、人が期間を決めて動かしたとき)、
   次の順に動かす。Elixir は GitHub に通信しない (工場の判断の ADR)。
 
   1. ワークフローが、GitHub の API の JSON (Issue と PR の一覧、PR の一覧、Issue の出来事、コメント、行へのコメント、
      レビュー) を集めて、ファイルに置く (読むだけのトークン)
-  2. `mix brain_case.factory.record_usage`: JSON を `BrainCase.Factory.Usage.GitHub.*` の構造体にし、このモジュールが、
+  2. `mix brain_case.factory.record_activity`: JSON を `BrainCase.Factory.Activity.GitHub.*` の構造体にし、このモジュールが、
      期間の中に起きた出来事の行を決める
-  3. `mix brain_case.factory.append_records --kind usage_events`: `BrainCase.Factory.Record` が、記録のファイル
-     (`usage/events/<月>.jsonl`) に、まだない行 (`event_id` が同じ行がないもの) だけを決め、タスクが書き足す
+  3. `mix brain_case.factory.append_records --kind activity_events`: `BrainCase.Factory.Record` が、記録のファイル
+     (`activity/events/<月>.jsonl`) に、まだない行 (`event_id` が同じ行がないもの) だけを決め、タスクが書き足す
   4. ワークフローが、記録だけのブランチに commit して push する (記録の App)
 
   ## 決まり
 
   - 自由記述 (タイトル、本文、コメントの本文) とアカウント名は、行に書かない。本文は、PR の `Issue: #<番号>` の行と、
-    工場のレビューの印を読むためだけに、境界 (`BrainCase.Factory.Usage.GitHub.*`) で読み、構造体に残さない
+    工場のレビューの印を読むためだけに、境界 (`BrainCase.Factory.Activity.GitHub.*`) で読み、構造体に残さない
   - 役目 (`actor_role`) は `role/1` で決める
   - 作業の Issue (`work_issue`): Issue の出来事はその Issue。PR の出来事は、工場の PR のブランチの名前
     (`claude/issue-<番号>-...`)、本文の `Issue: #<番号>` の行、ほかのブランチの名前 (`<type>/<番号>-...`) の順に読む
@@ -29,19 +29,19 @@ defmodule BrainCase.Factory.Usage do
     Issue の出来事は期間で絞らずに全部渡す
   - レビューは、取り込むときの状態を書く。下書き (状態が `PENDING` か、出した時刻がないもの) は書かない
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
 
+  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Comment
+  alias BrainCase.Factory.Activity.GitHub.IssueEvent
+  alias BrainCase.Factory.Activity.GitHub.Item
+  alias BrainCase.Factory.Activity.GitHub.Review
+  alias BrainCase.Factory.Activity.GitHub.ReviewComment
+  alias BrainCase.Factory.Activity.Sources
   alias BrainCase.Factory.Record
   alias BrainCase.Factory.Record.Input
-  alias BrainCase.Factory.Usage.GitHub.Actor
-  alias BrainCase.Factory.Usage.GitHub.Comment
-  alias BrainCase.Factory.Usage.GitHub.IssueEvent
-  alias BrainCase.Factory.Usage.GitHub.Item
-  alias BrainCase.Factory.Usage.GitHub.Review
-  alias BrainCase.Factory.Usage.GitHub.ReviewComment
-  alias BrainCase.Factory.Usage.Sources
 
   # GitHub Actions のワークフローのトークン (GITHUB_TOKEN) で動いたときのログイン名
   @workflow_login "github-actions[bot]"

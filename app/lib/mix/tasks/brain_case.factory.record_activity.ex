@@ -1,11 +1,11 @@
-defmodule Mix.Tasks.BrainCase.Factory.RecordUsage do
+defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
   @shortdoc "GitHub の出来事から、利用状況の行を作る"
 
   @moduledoc """
-  GitHub の出来事から、期間の中に起きた出来事の利用状況 (`usage_events`) の行を作る (BrainCase.Factory.Usage)。
-  取り込みの全体の流れは BrainCase.Factory.Usage にある。
+  GitHub の出来事から、期間の中に起きた出来事の利用状況 (`activity_events`) の行を作る (BrainCase.Factory.Activity)。
+  取り込みの全体の流れは BrainCase.Factory.Activity にある。
 
-      mix brain_case.factory.record_usage --issues issues.json --pulls pulls.json --issue-events events.json \\
+      mix brain_case.factory.record_activity --issues issues.json --pulls pulls.json --issue-events events.json \\
         --comments comments.json --review-comments review-comments.json --reviews reviews.json \\
         --from 2027-01-01T00:00:00Z --to 2027-01-02T00:00:00Z --output records.json
 
@@ -28,10 +28,10 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordUsage do
 
   use Mix.Task
 
+  alias BrainCase.Factory.Activity
+  alias BrainCase.Factory.Activity.GitHub
+  alias BrainCase.Factory.Activity.Sources
   alias BrainCase.Factory.MixTask
-  alias BrainCase.Factory.Usage
-  alias BrainCase.Factory.Usage.GitHub
-  alias BrainCase.Factory.Usage.Sources
 
   # 期間の時刻の形 (`2027-01-01T00:00:00Z`)
   @time ~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
@@ -58,7 +58,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordUsage do
     :to,
     :output
   ]
-  @usage "mix brain_case.factory.record_usage --issues <Issue と PR の一覧> --pulls <PR の一覧> " <>
+  @usage "mix brain_case.factory.record_activity --issues <Issue と PR の一覧> --pulls <PR の一覧> " <>
            "--issue-events <Issue の出来事> --comments <コメント> --review-comments <行へのコメント> " <>
            "--reviews <レビュー> --from <始め> --to <終わり> --output <結果の JSON>"
 
@@ -76,12 +76,12 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordUsage do
       reviews: read!(opts[:reviews], &GitHub.Review.parse_list/1)
     }
 
-    {records, skipped} = Usage.rows(sources, from, to)
+    {records, skipped} = Activity.rows(sources, from, to)
 
     MixTask.write_result!(
       opts[:output],
       %{"status" => "ok", "records" => records, "skipped" => skipped},
-      "record usage"
+      "record activity"
     )
   end
 

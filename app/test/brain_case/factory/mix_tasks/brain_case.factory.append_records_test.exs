@@ -126,7 +126,7 @@ defmodule Mix.Tasks.BrainCase.Factory.AppendRecordsTest do
   test "形の違う記録や、知らない種類は、止める", %{tmp_dir: dir} do
     assert_raise Mix.Error, ~r/agent_runs の記録の形ではない/, fn -> run_task(dir, [%{"schema" => 1}]) end
 
-    assert_raise Mix.Error, ~r/agent_runs、pull_requests、usage_events のどれでもない/, fn ->
+    assert_raise Mix.Error, ~r/agent_runs、pull_requests、activity_events のどれでもない/, fn ->
       run_task(dir, [], "other")
     end
   end

@@ -1,11 +1,11 @@
-defmodule BrainCase.Factory.Usage.GitHub.Pull do
+defmodule BrainCase.Factory.Activity.GitHub.Pull do
   @moduledoc """
   PR の一覧 (REST API の `GET /repos/{owner}/{repo}/pulls?state=all` の JSON の配列) を読み、構造体にする。
 
-  利用状況 (`BrainCase.Factory.Usage`) で、PR がつながる作業の Issue を決めるのに使う。本文は、`Issue: #<番号>` の行の
+  利用状況 (`BrainCase.Factory.Activity`) で、PR がつながる作業の Issue を決めるのに使う。本文は、`Issue: #<番号>` の行の
   番号を読むだけで、構造体にも記録にも残さない (templates/brain/README.md の「利用状況」)。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
 

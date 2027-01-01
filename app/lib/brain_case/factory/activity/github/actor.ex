@@ -1,11 +1,11 @@
-defmodule BrainCase.Factory.Usage.GitHub.Actor do
+defmodule BrainCase.Factory.Activity.GitHub.Actor do
   @moduledoc """
   GitHub の API の JSON の、出来事を動かしたアカウント (`user` や `actor` のオブジェクト) を読み、構造体にする。
 
-  ログイン名は、役目 (`BrainCase.Factory.Usage.role/1`) を決めるためだけに読み、記録には書かない
+  ログイン名は、役目 (`BrainCase.Factory.Activity.role/1`) を決めるためだけに読み、記録には書かない
   (templates/brain/README.md の「利用状況」。constraints.md の A-6)。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況のモジュール (`BrainCase.Factory.Usage.*`) から呼ぶ。
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況のモジュール (`BrainCase.Factory.Activity.*`) から呼ぶ。
   """
 
   alias BrainCase.Factory.Record.Input

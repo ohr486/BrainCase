@@ -1,17 +1,17 @@
-defmodule BrainCase.Factory.Usage.GitHub.Item do
+defmodule BrainCase.Factory.Activity.GitHub.Item do
   @moduledoc """
   Issue と PR の一覧 (REST API の `GET /repos/{owner}/{repo}/issues?state=all` の JSON の配列。PR も入る) を読み、
   構造体にする。
 
-  利用状況 (`BrainCase.Factory.Usage`) で、作った出来事 (`issue_opened`、`pr_opened`)、番号が Issue か PR か、
+  利用状況 (`BrainCase.Factory.Activity`) で、作った出来事 (`issue_opened`、`pr_opened`)、番号が Issue か PR か、
   作業の Issue の作業者のラベル (`worker:*`) に使う。タイトルと本文は読まない。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
 
+  alias BrainCase.Factory.Activity.GitHub.Actor
   alias BrainCase.Factory.Record.Input
-  alias BrainCase.Factory.Usage.GitHub.Actor
 
   @enforce_keys [:number, :pull_request?, :author, :labels, :created_at]
   defstruct @enforce_keys

@@ -1,17 +1,17 @@
-defmodule BrainCase.Factory.Usage.GitHub.IssueEvent do
+defmodule BrainCase.Factory.Activity.GitHub.IssueEvent do
   @moduledoc """
   リポジトリの Issue の出来事 (REST API の `GET /repos/{owner}/{repo}/issues/events` の JSON の配列。PR の出来事も入る)
   を読み、構造体にする。
 
-  利用状況 (`BrainCase.Factory.Usage`) で、閉じた、開き直した、マージした、ラベルを付け外しした出来事に使う。
+  利用状況 (`BrainCase.Factory.Activity`) で、閉じた、開き直した、マージした、ラベルを付け外しした出来事に使う。
   ほかの出来事 (`referenced`、`mentioned` など) は、種類だけを読み、利用状況が捨てる。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
 
+  alias BrainCase.Factory.Activity.GitHub.Actor
   alias BrainCase.Factory.Record.Input
-  alias BrainCase.Factory.Usage.GitHub.Actor
 
   # ラベルの名前を読む出来事
   @label_events ~w(labeled unlabeled)

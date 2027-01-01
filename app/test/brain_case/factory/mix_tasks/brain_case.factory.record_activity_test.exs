@@ -1,7 +1,7 @@
-defmodule Mix.Tasks.BrainCase.Factory.RecordUsageTest do
+defmodule Mix.Tasks.BrainCase.Factory.RecordActivityTest do
   use ExUnit.Case, async: false
 
-  alias Mix.Tasks.BrainCase.Factory.RecordUsage
+  alias Mix.Tasks.BrainCase.Factory.RecordActivity
 
   @moduletag :tmp_dir
 
@@ -49,7 +49,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordUsageTest do
 
     output = Path.join(dir, "result.json")
     [from, to] = period
-    RecordUsage.run(files ++ ["--from", from, "--to", to, "--output", output])
+    RecordActivity.run(files ++ ["--from", from, "--to", to, "--output", output])
     output |> File.read!() |> JSON.decode!()
   end
 
@@ -62,7 +62,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordUsageTest do
     assert record["event_id"] == "issue_opened:12"
     assert record["worker"] == "local-agent"
     assert reason =~ "#99"
-    assert_received {:mix_shell, :info, ["record usage: ok"]}
+    assert_received {:mix_shell, :info, ["record activity: ok"]}
   end
 
   test "期間が読めないか、始めが終わりより前でなければ、止める", %{tmp_dir: dir} do
@@ -86,6 +86,6 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordUsageTest do
   end
 
   test "要る引数がなければ、使い方を添えて止める" do
-    assert_raise Mix.Error, ~r/使い方/, fn -> RecordUsage.run(["--issues", "x"]) end
+    assert_raise Mix.Error, ~r/使い方/, fn -> RecordActivity.run(["--issues", "x"]) end
   end
 end

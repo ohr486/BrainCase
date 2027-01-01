@@ -1,13 +1,13 @@
-defmodule BrainCase.Factory.Usage.GitHubTest do
+defmodule BrainCase.Factory.Activity.GitHubTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.Factory.Usage.GitHub.Actor
-  alias BrainCase.Factory.Usage.GitHub.Comment
-  alias BrainCase.Factory.Usage.GitHub.IssueEvent
-  alias BrainCase.Factory.Usage.GitHub.Item
-  alias BrainCase.Factory.Usage.GitHub.Pull
-  alias BrainCase.Factory.Usage.GitHub.Review
-  alias BrainCase.Factory.Usage.GitHub.ReviewComment
+  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Comment
+  alias BrainCase.Factory.Activity.GitHub.IssueEvent
+  alias BrainCase.Factory.Activity.GitHub.Item
+  alias BrainCase.Factory.Activity.GitHub.Pull
+  alias BrainCase.Factory.Activity.GitHub.Review
+  alias BrainCase.Factory.Activity.GitHub.ReviewComment
 
   @user %{"login" => "someone", "type" => "User"}
 

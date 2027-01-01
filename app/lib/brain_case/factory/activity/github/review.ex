@@ -1,17 +1,17 @@
-defmodule BrainCase.Factory.Usage.GitHub.Review do
+defmodule BrainCase.Factory.Activity.GitHub.Review do
   @moduledoc """
   PR のレビュー (REST API の `GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews` の JSON の配列。ワークフローが、
   期間の中に変わった PR の分を1つの配列にまとめる) を読み、構造体にする。本文は読まない。
 
-  利用状況 (`BrainCase.Factory.Usage`) で、`review_submitted` に使う。
+  利用状況 (`BrainCase.Factory.Activity`) で、`review_submitted` に使う。
 
-  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
+  公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_activity`)
   から呼ぶ。
   """
 
+  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Record.Input
-  alias BrainCase.Factory.Usage.GitHub.Actor
-  alias BrainCase.Factory.Usage.GitHub.Comment
 
   @pull_url ~r{/pulls/(\d+)$}
 
