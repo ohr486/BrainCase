@@ -164,7 +164,7 @@ ruleset を先に入れ、記録だけのブランチは記録の App に作ら�
    git switch develop
    ```
 
-5. 工場の App と、ワークフローのトークン (`GITHUB_TOKEN`) が、記録のブランチを書き換えられないことを確かめる。工場のエージェントが使えるトークンは、この2つである。工場の App の秘密鍵がある環境 `factory` もデフォルトブランチからだけ使えるので、試す間だけ、試しのブランチ (`test/factory-brain-data`) も許す (`gh api --method POST repos/OWNER/REPO/environments/factory/deployment-branch-policies -f name=test/factory-brain-data -f type=branch`)。次のワークフローを、試しのブランチにだけ置いて push する (develop には入れない)。ワークフローのトークンには書き込みを許し (`contents: write`)、権限があっても ruleset で拒まれることを見る。どちらのトークンでも、更新 (早送りの push)、履歴の書き換え (force push)、削除、API でのファイルの作成を試し、どれも拒まれれば実行は成功する (通ったら失敗にする)。ログの拒まれた理由が、ruleset (push は `GH013`、API は HTTP 409 の `Repository rule violations found`) であることも確かめる。終わったら、試しのブランチを消し、環境 `factory` で許した試しのブランチを外す (手順 6 と同じやり方)
+5. 工場の App と、ワークフローのトークン (`GITHUB_TOKEN`) が、記録のブランチを書き換えられないことを確かめる。工場のエージェントが、リポジトリに書き込むのに使えるトークンは、この2つである。工場の App の秘密鍵がある環境 `factory` もデフォルトブランチからだけ使えるので、試す間だけ、試しのブランチ (`test/factory-brain-data`) も許す (`gh api --method POST repos/OWNER/REPO/environments/factory/deployment-branch-policies -f name=test/factory-brain-data -f type=branch`)。次のワークフローを、試しのブランチにだけ置いて push する (develop には入れない)。ワークフローのトークンには書き込みを許し (`contents: write`)、権限があっても ruleset で拒まれることを見る。どちらのトークンでも、更新 (早送りの push)、履歴の書き換え (force push)、削除、API でのファイルの作成を試し、どれも拒まれれば実行は成功する (通ったら失敗にする)。ログの拒まれた理由が、ruleset (push は `GH013`、API は HTTP 409 の `Repository rule violations found`) であることも確かめる。終わったら、試しのブランチを消し、環境 `factory` で許した試しのブランチを外す (手順 6 と同じやり方)
 
    ```yaml
    # .github/workflows/try-factory-brain-data.yml (試しのブランチにだけ置く)
