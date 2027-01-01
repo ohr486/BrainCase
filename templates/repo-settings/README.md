@@ -8,7 +8,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 | ファイル | API | 決めること |
 |---|---|---|
-| [repository.json](repository.json) | `PATCH /repos/OWNER/REPO` | マージの方式 (Squash と Merge commit を許し、Rebase を外す)。Squash のコミットの題を PR の題にする。マージした時に作業ブランチを自動で消す |
+| [repository.json](repository.json) | `PATCH /repos/OWNER/REPO` | マージの方式 (Squash と Merge commit を許し、Rebase を外す)。Squash のコミットと Merge commit の題を PR の題にする。マージした時に作業ブランチを自動で消す |
 | [actions-permissions.json](actions-permissions.json) | `PUT /repos/OWNER/REPO/actions/permissions` | 使ってよい Action を限る (`selected`)。Action をコミットの SHA で固定することを必須にする |
 | [actions-selected.json](actions-selected.json) | `PUT /repos/OWNER/REPO/actions/permissions/selected-actions` | 使ってよい Action の一覧 |
 | [actions-workflow.json](actions-workflow.json) | `PUT /repos/OWNER/REPO/actions/permissions/workflow` | ワークフローの `GITHUB_TOKEN` の既定の権限を読むだけにする。GitHub Actions に PR の作成と承認を許さない |
@@ -17,6 +17,7 @@ GitHub はこのファイルを自動では読まない。ファイルを変え�
 
 - マージの方式: 作業の PR は Squash、リリースの PR は Merge commit で入れる (理由は [templates/rulesets/](../rulesets/README.md) の「マージの方式を分ける理由と、ruleset の組み方」)。どちらでも使わない Rebase は外す。ブランチごとの方式は ruleset で守り、リポジトリの設定は、その両方を許す
 - Squash のコミットの題と本文: 題は PR の題 (`PR_TITLE`) にする。既定では、コミットが1つの PR はコミットの題を使うため、develop の履歴の題が PR の題とそろわないことがある。本文は PR のコミットのメッセージ (`COMMIT_MESSAGES`。今までと同じ)
+- Merge commit の題と本文: 題は PR の題 (`merge_commit_title` を `PR_TITLE`)、本文は PR の本文 (`merge_commit_message` を `PR_BODY`) にする。既定の題 (`Merge pull request #番号 from ブランチ`) は英語で type もなく、コミットメッセージの決まり (BrainCase では CLAUDE.md の「ブランチ運用」) に合わない。リリースの PR の本文 (入るものの一覧) が、main の履歴に残る
 - マージ後のブランチの削除: マージした作業ブランチが残り続けないようにする。BrainCase では 2026-12-29 に人が画面で有効にしたものを、このファイルに記録した
 - 使ってよい Action と SHA の固定: 外から入れる Action を、人がレビューして足したものに限り、タグの付け替えで中身が変わらないようにする (BrainCase の [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) の「更新の検出」)
   - `github_owned_allowed`: GitHub の Action を許す。`actions` の組織 (`actions/checkout` など) だけでなく、`github` の組織の Action (`github/codeql-action` など) も入る
@@ -51,6 +52,9 @@ gh api --method PUT repos/OWNER/REPO/actions/permissions/workflow --input templa
 ```sh
 # マージの方式と、ブランチの自動の削除
 gh repo view OWNER/REPO --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed,deleteBranchOnMerge
+
+# Squash のコミットと Merge commit の題と本文
+gh api repos/OWNER/REPO --jq '{squash_merge_commit_title, squash_merge_commit_message, merge_commit_title, merge_commit_message}'
 
 # GitHub Actions の権限
 gh api repos/OWNER/REPO/actions/permissions
