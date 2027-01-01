@@ -2,7 +2,7 @@
 
 工場のエージェントが GitHub で名乗る、専用の GitHub App の作り方 (runbook) と設定の値を置く (どのプロジェクトにも共通)。記録のワークフローが記録だけのブランチに書くための App (記録の App) は、下の「[記録の App](#記録の-app)」に置く。App は人が作る。秘密鍵を作ること、シークレットに置くこと、作り直すことは、エージェントの作業にしない ([constraints.md](../../docs/policy/constraints.md) の A-4)。
 
-専用の App にする理由と、持たせる権限は、BrainCase の [実行基盤の ADR](../../brain/adr/2026-12-28-execution-platform.md) と [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) で決めた。
+工場のエージェントに専用の App を持たせる理由と、持たせる権限は、BrainCase の [実行基盤の ADR](../../brain/adr/2026-12-28-execution-platform.md) と [道具の安全の ADR](../../brain/adr/2026-12-29-tool-safety.md) で決めた。
 
 - 権限を自分で絞れる。ワークフローの書き込み (`workflows`) を持たせないので、エージェントは `.github/workflows` を変えられない (constraints.md の A-2: CI/CD の設定の変更は人がレビューする)
 - App のトークンで作ったコミットや PR では、CI (品質ゲート) が動く (既定の `GITHUB_TOKEN` では動かない)
@@ -135,7 +135,7 @@ jobs:
 
 ## 記録の App
 
-記録のワークフローが、記録だけのブランチ (`brain-data`) に書くための App。工場の App とは別に作る。記録のブランチの ruleset は、この App だけに、ブランチを作ることと更新することを許す ([templates/rulesets/](../rulesets/README.md) の「記録だけのブランチを守る ruleset」)。工場の App と分けるのは、工場が自分の指標を書き換えられないようにするため ([templates/brain/README.md](../brain/README.md) の「データ」)。ワークフローの `GITHUB_TOKEN` (GitHub Actions の App) は、個人のアカウントのリポジトリでは、ruleset の飛ばせるものに入れられなかった (422 で拒まれる)。リポジトリに入れた App は入れられる。
+記録のワークフローが、記録だけのブランチ (`brain-data`) に書くための App。工場の App とは別に作る。記録のブランチの ruleset は、この App だけに、ブランチを作ることと更新することを許す ([templates/rulesets/](../rulesets/README.md) の「記録だけのブランチを守る ruleset」)。工場の App と分けるのは、工場が自分の指標を書き換えられないようにするため ([templates/brain/README.md](../brain/README.md) の「データ」)。ワークフローの `GITHUB_TOKEN` を使わない理由は、[templates/rulesets/](../rulesets/README.md) の同じ節にある。
 
 作り方は、上の「作り方」と同じで、次だけを変える。秘密鍵の作り直しと、App を消すときも、上と同じにする (環境は `brain-data`)。
 
@@ -148,10 +148,13 @@ jobs:
 | 環境 (Environment) | `brain-data`。工場の `factory` とは分け、デフォルトブランチだけを許す | 環境のシークレットは、その環境を書いたジョブにだけ渡る。工場のエージェントが動くジョブ (`environment: factory`) からは、この鍵を使えない |
 | シークレットと変数 | 環境のシークレット `BRAIN_DATA_APP_PRIVATE_KEY` (`.pem` の中身)、環境の変数 `BRAIN_DATA_APP_CLIENT_ID` (Client ID) | — |
 
+環境を使えないとき (無料のプランの private のリポジトリ) は、鍵をデフォルトブランチだけに限れず、記録の App の守りが弱くなる。そのときの鍵の置き方は、使う前に人が決める。
+
 ワークフローで使うときは、次を守る。
 
 - `environment: brain-data` を書くのは、記録のワークフローの記録を書くジョブだけにする。工場のエージェントが動くジョブには書かない
 - 記録を書くジョブは、デフォルトブランチのコードだけを動かす。PR のブランチのコードを checkout して動かさない (`pull_request_target` で PR のコードを動かすことも含む)。記録の App のトークンがあるジョブで PR のコードを動かすと、そのコードが記録を書き換えられる
+- 記録を書くジョブは、デフォルトブランチで動くきっかけで動かす (`pull_request_target`、`workflow_run`、`schedule`、`issues` など)。環境の「使えるブランチ」は実行の `GITHUB_REF` に照らされ、`pull_request` のきっかけでは `refs/pull/<番号>/merge` になるので、環境に拒まれて鍵を受け取れない ([GitHub の文書](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments))。通すために、環境に `refs/pull/*/merge` を足さない。足すと、PR のコードで動くジョブに鍵が渡る
 - トークンは、上の「ワークフローでの使い方」と同じく `create-github-app-token` で作る (`client-id` と `private-key` を、記録の App のものにする)
 
 入れた後に確かめること:
