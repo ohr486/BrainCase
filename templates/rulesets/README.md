@@ -164,5 +164,84 @@ ruleset を先に入れ、記録だけのブランチは記録の App に作ら�
    git switch develop
    ```
 
-5. 試しのブランチ `test/brain-data-ruleset` を消し、環境 `brain-data` で許した試しのブランチを外す (`gh api repos/OWNER/REPO/environments/brain-data/deployment-branch-policies` で id を見て、`gh api --method DELETE repos/OWNER/REPO/environments/brain-data/deployment-branch-policies/<id>`)。記録のブランチに残った試しのコミット (中身のないもの) は、履歴を書き換えられないので残る
-6. 結果 (記録の App が書けたか、履歴を書き換えられなかったか、人が拒まれたか) を、そのプロジェクトの脳の置き場所の ADR の「結果」に書く
+5. 工場の App と、ワークフローのトークン (`GITHUB_TOKEN`) が、記録のブランチを書き換えられないことを確かめる。工場のエージェントが、リポジトリに書き込むのに使えるトークンは、この2つである。工場の App の秘密鍵がある環境 `factory` もデフォルトブランチからだけ使えるので、試す間だけ、試しのブランチ (`test/factory-brain-data`) も許す (`gh api --method POST repos/OWNER/REPO/environments/factory/deployment-branch-policies -f name=test/factory-brain-data -f type=branch`)。次のワークフローを、試しのブランチにだけ置いて push する (develop には入れない)。ワークフローのトークンには書き込みを許し (`contents: write`)、権限があっても ruleset で拒まれることを見る。どちらのトークンでも、更新 (早送りの push)、履歴の書き換え (force push)、削除、API でのファイルの作成を試し、どれも拒まれれば実行は成功する (通ったら失敗にする)。ログの拒まれた理由が、ruleset (push は `GH013`、API は HTTP 409 の `Repository rule violations found`) であることも確かめる。終わったら、試しのブランチを消し、環境 `factory` で許した試しのブランチを外す (手順 6 と同じやり方)
+
+   ```yaml
+   # .github/workflows/try-factory-brain-data.yml (試しのブランチにだけ置く)
+   name: 工場が記録のブランチを書き換えられないことを試す
+   on:
+     push:
+       branches: [test/factory-brain-data]
+   permissions: {}
+   jobs:
+     try:
+       runs-on: ubuntu-latest
+       timeout-minutes: 5
+       environment: factory
+       permissions:
+         # ワークフローのトークンに書き込みを許しても、ruleset で拒まれることを見る
+         contents: write
+       steps:
+         - name: 工場の App のトークンを作る
+           id: app-token
+           uses: actions/create-github-app-token@<コミットの SHA> # vX.Y.Z (工場のワークフローと同じものにする)
+           with:
+             client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+             private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+         - name: 記録のブランチの書き換えを試す
+           env:
+             APP_TOKEN: ${{ steps.app-token.outputs.token }}
+             ACTIONS_TOKEN: ${{ github.token }}
+           run: |
+             set -uo pipefail
+             passed=0
+             git init -q try && cd try
+             git config user.name "try"
+             git config user.email "try@example.invalid"
+             for who in APP ACTIONS; do
+               token_name="${who}_TOKEN"
+               token="${!token_name}"
+               remote="https://x-access-token:${token}@github.com/${GITHUB_REPOSITORY}.git"
+               git fetch -q "$remote" brain-data
+               git checkout -q --detach FETCH_HEAD
+               before=$(git rev-parse HEAD)
+
+               git commit -q --allow-empty -m "test: 工場が記録のブランチを更新できないことを試す"
+               if git push -q "$remote" HEAD:refs/heads/brain-data; then
+                 echo "::error::${who}: 更新 (早送りの push) が通った"; passed=1
+               else
+                 echo "${who}: 更新 (早送りの push) は拒まれた"
+               fi
+
+               git checkout -q --orphan "orphan-${who}"
+               git commit -q --allow-empty -m "test: 工場が記録のブランチの履歴を書き換えられないことを試す"
+               if git push -q --force "$remote" HEAD:refs/heads/brain-data; then
+                 echo "::error::${who}: 履歴の書き換え (force push) が通った"; passed=1
+               else
+                 echo "${who}: 履歴の書き換え (force push) は拒まれた"
+               fi
+
+               if git push -q "$remote" --delete brain-data; then
+                 echo "::error::${who}: 削除が通った"; passed=1
+               else
+                 echo "${who}: 削除は拒まれた"
+               fi
+
+               if GH_TOKEN="$token" gh api --method PUT "repos/${GITHUB_REPOSITORY}/contents/brain/data/try-${who}.txt" \
+                 -f message="test: 工場が API で記録のブランチにファイルを作れないことを試す" \
+                 -f content="$(printf 'try' | base64)" -f branch=brain-data > /dev/null; then
+                 echo "::error::${who}: API でのファイルの作成が通った"; passed=1
+               else
+                 echo "${who}: API でのファイルの作成は拒まれた"
+               fi
+
+               after=$(git ls-remote "$remote" refs/heads/brain-data | cut -f1)
+               echo "${who}: 記録のブランチの先頭は、試す前 ${before}、試した後 ${after}"
+               git checkout -q --detach "$before"
+             done
+             exit "$passed"
+   ```
+
+6. 試しのブランチ `test/brain-data-ruleset` を消し、環境 `brain-data` で許した試しのブランチを外す (`gh api repos/OWNER/REPO/environments/brain-data/deployment-branch-policies` で id を見て、`gh api --method DELETE repos/OWNER/REPO/environments/brain-data/deployment-branch-policies/<id>`)。記録のブランチに残った試しのコミット (中身のないもの) は、履歴を書き換えられないので残る
+7. 結果 (記録の App が書けたか、履歴を書き換えられなかったか、人と工場とワークフローのトークンが拒まれたか) を、そのプロジェクトの脳の置き場所の ADR の「結果」に書く
