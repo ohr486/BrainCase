@@ -58,32 +58,32 @@
 | 項目 | 中身 |
 |---|---|
 | `schema` | 記録の形の版 (今は `1`) |
+| `issue_number` | Issue の番号 (GitHub の API の `number`。`id` ではない) |
+| `pr_number` | PR の番号 (GitHub の API の `number`。`id` ではない)。実装で PR ができなかったときは `null` |
 | `run_id` | ワークフローの実行の ID (GitHub Actions の `github.run_id`) |
 | `run_attempt` | そのワークフローの実行の試行の番号 (`github.run_attempt`。動かし直すと増える) |
 | `job_type` | エージェントの実行の種類。`implement` (実装)、`fix` (修正)、`review` (レビュー)。1つのワークフローの実行に、実装とレビューのように複数の種類があるので、`run_id`、`run_attempt`、`job_type` の組で1回の実行を見分ける。同じ組を2回書かない |
-| `issue_number` | Issue の番号 (GitHub の API の `number`。`id` ではない) |
-| `pr_number` | PR の番号 (GitHub の API の `number`。`id` ではない)。実装で PR ができなかったときは `null` |
-| `started_at` | エージェントの実行が始まった時刻 |
-| `finished_at` | エージェントの実行が終わった時刻 |
 | `result` | 実行がどう終わったか。`success` (終わった)、`no_pr` (実装が終わったが PR ができなかった)、`max_turns`、`max_budget`、`timeout` (1回の実行の上限に当たった)、`error` (失敗した)、`cancelled` (取り消された) |
 | `turns` | ターン数。分からないときは `null` |
 | `cost_usd` | AI のツールが出す見積もりの額 (請求の額ではない)。分からないときは `null` |
 | `model` | 使ったモデル |
+| `started_at` | エージェントの実行が始まった時刻 |
+| `finished_at` | エージェントの実行が終わった時刻 |
 
 PR の記録 (`prs`): 工場の PR が閉じたとき (マージしたときと、マージせずに閉じたとき) に1行書く。
 
 | 項目 | 中身 |
 |---|---|
 | `schema` | 記録の形の版 (今は `1`) |
-| `pr_number` | PR の番号 (GitHub の API の `number`。`id` ではない) |
 | `issue_number` | Issue の番号 (GitHub の API の `number`。`id` ではない) |
+| `pr_number` | PR の番号 (GitHub の API の `number`。`id` ではない) |
+| `merged` | マージしたか (`true` か `false`) |
+| `fix_requests` | 人が工場に修正を頼んだ回数 (BrainCase では `@braincase-factory` で始まるコメント) |
+| `human_pushes` | 工場の App のほかが、PR のブランチに足したコミットの数 |
 | `ready_at` | Issue に、工場が実装を始めてよい印 (BrainCase では `factory:ready`) を最後に付けた時刻 |
 | `opened_at` | PR を作った時刻 |
 | `checks_passed_at` | 閉じたときの PR の先頭のコミットで、必須のチェックがすべて通った時刻。通っていなければ `null` |
 | `closed_at` | PR を閉じた時刻 (マージした時刻を含む) |
-| `merged` | マージしたか (`true` か `false`) |
-| `fix_requests` | 人が工場に修正を頼んだ回数 (BrainCase では `@braincase-factory` で始まるコメント) |
-| `human_pushes` | 工場の App のほかが、PR のブランチに足したコミットの数 |
 
 数え方:
 
