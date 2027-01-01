@@ -2,6 +2,7 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.Record.AgentRun
+  alias BrainCase.Factory.Record.GitHub.Artifact
   alias BrainCase.Factory.Record.GitHub.Job
   alias BrainCase.Factory.Record.GitHub.PullRequest
   alias BrainCase.Factory.Record.GitHub.Step
@@ -12,6 +13,9 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
   @run %WorkflowRun{id: 100, attempt: 1, started_at: ~U[2026-12-31 23:59:00Z]}
   @started ~U[2027-01-01 00:00:00Z]
   @finished ~U[2027-01-01 00:20:00Z]
+  # ジョブが始まった時刻と、ジョブの情報の artifact ができた時刻 (ジョブの始まりとエージェントの step の始まりの間)
+  @job_started ~U[2026-12-31 23:59:30Z]
+  @uploaded ~U[2026-12-31 23:59:50Z]
 
   defp info(job_type, overrides \\ []) do
     struct!(
@@ -37,6 +41,7 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
     %Job{
       name: name,
       conclusion: Keyword.get(overrides, :conclusion, "success"),
+      started_at: Keyword.get(overrides, :job_started_at, @job_started),
       completed_at: Keyword.get(overrides, :job_completed_at, ~U[2027-01-01 00:25:00Z]),
       steps: [
         %Step{
@@ -73,8 +78,18 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
     )
   end
 
+  # ジョブの情報の artifact (工場のワークフローが、エージェントを動かす前に上げたもの)
+  defp uploaded(job_type, overrides \\ []) do
+    attempt = Keyword.get(overrides, :attempt, 1)
+
+    %Artifact{
+      name: "factory-record-#{attempt}-#{job_type}-job-info",
+      created_at: Keyword.get(overrides, :created_at, @uploaded)
+    }
+  end
+
   defp build_one(info, job, reports \\ [], pulls \\ []) do
-    AgentRun.build(@run, [job], [info], reports, pulls)
+    AgentRun.build(@run, [job], [info], reports, pulls, [uploaded(info.job_type)])
   end
 
   test "実装で PR ができたら success にし、ジョブの情報、申告の値、GitHub の時刻から行を作る" do
@@ -207,7 +222,7 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
     ]
 
     for {jobs, reason} <- cases do
-      result = AgentRun.build(@run, jobs, [info("implement")], [], [])
+      result = AgentRun.build(@run, jobs, [info("implement")], [], [], [uploaded("implement")])
       assert result.records == []
       assert [%{"job_type" => "implement", "reason" => message}] = result.skipped
       assert message =~ reason
@@ -223,12 +238,19 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
       job("implement"),
       job("review / review",
         step_name: "Review the pull request",
+        job_started_at: ~U[2027-01-01 01:00:30Z],
         started_at: ~U[2027-01-01 01:01:00Z],
         completed_at: ~U[2027-01-01 01:05:00Z]
       )
     ]
 
-    result = AgentRun.build(rerun, jobs, [info("implement"), review], [], [pull(34)])
+    # 実装のジョブの情報の artifact は、前の試行の名前 (試行の番号が 1) のもの
+    artifacts = [
+      uploaded("implement"),
+      uploaded("review", attempt: 2, created_at: ~U[2027-01-01 01:00:50Z])
+    ]
+
+    result = AgentRun.build(rerun, jobs, [info("implement"), review], [], [pull(34)], artifacts)
 
     assert [%{"job_type" => "review", "run_attempt" => 2, "started_at" => "2027-01-01T01:01:00Z"}] =
              result.records
@@ -245,10 +267,51 @@ defmodule BrainCase.Factory.Record.AgentRunTest do
       job("review / review", step_name: "Review the pull request")
     ]
 
+    artifacts = [uploaded("implement"), uploaded("review")]
+
     result =
-      AgentRun.build(@run, jobs, [info("implement"), review], [report("review")], [pull(34)])
+      AgentRun.build(
+        @run,
+        jobs,
+        [info("implement"), review],
+        [report("review")],
+        [pull(34)],
+        artifacts
+      )
 
     assert Enum.map(result.records, &{&1["job_type"], &1["pr_number"], &1["turns"]}) ==
              [{"implement", 34, nil}, {"review", 34, 17}]
+  end
+
+  test "ジョブの情報の artifact が、ジョブが始まってからエージェントの step が始まるまでにできていなければ、行を作らない" do
+    # エージェントが後から上げ直したもの (消して作り直すと、できた時刻が新しくなる) や、前のジョブのエージェントが
+    # 前もって作ったものを、偽物として使わない
+    cases = [
+      {[], "ジョブの情報の artifact がない"},
+      {[uploaded("implement", attempt: 2)], "ジョブの情報の artifact がない"},
+      {[uploaded("review")], "ジョブの情報の artifact がない"},
+      {[uploaded("implement", created_at: ~U[2027-01-01 00:00:01Z])], "の間にできていない"},
+      {[uploaded("implement", created_at: ~U[2026-12-31 23:59:29Z])], "の間にできていない"},
+      {[uploaded("implement"), uploaded("implement")], "同じ名前のジョブの情報の artifact が2つ以上ある"}
+    ]
+
+    for {artifacts, reason} <- cases do
+      result = AgentRun.build(@run, [job("implement")], [info("implement")], [], [], artifacts)
+      assert result.records == []
+      assert [%{"job_type" => "implement", "reason" => message}] = result.skipped
+      assert message =~ reason
+    end
+
+    job = job("implement", job_started_at: nil)
+    result = AgentRun.build(@run, [job], [info("implement")], [], [], [uploaded("implement")])
+    assert [%{"reason" => "ジョブの始まった時刻がない"}] = result.skipped
+  end
+
+  test "ジョブの情報の artifact が、ジョブの始まりやエージェントの step の始まりと同じ時刻にできたものは使う" do
+    for created_at <- [@job_started, @started] do
+      artifacts = [uploaded("implement", created_at: created_at)]
+      result = AgentRun.build(@run, [job("implement")], [info("implement")], [], [], artifacts)
+      assert [%{"job_type" => "implement"}] = result.records
+    end
   end
 end

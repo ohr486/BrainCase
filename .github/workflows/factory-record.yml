@@ -1,0 +1,330 @@
+# 工場の実行の記録 (templates/brain/README.md の「工場の実行の記録」) を、記録だけのブランチ (brain-data) に書き足す
+# - エージェントの実行の記録 (agent_runs): 工場のワークフロー (Factory、factory fix) の実行が終わったとき
+# - PR の記録 (pull_requests): 工場の PR が閉じたとき (factory merged の実行が終わったとき)
+# 何を書くかは Elixir (app/lib/brain_case/factory/record*。BrainCase.Factory.Record) が決める。Elixir は GitHub に
+# 通信しないので、この step が GitHub の JSON を集めてファイルで渡す (工場の判断の ADR)
+# 工場のエージェントのジョブとは別のワークフローで、develop のコードだけを動かす (脳の置き場所の ADR)。集めるジョブは
+# 読むだけの GITHUB_TOKEN で動き、書くジョブだけが記録の App のトークンを使う (環境 brain-data)
+# このファイルの変更は人がレビューする (constraints.md の A-2)
+# Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
+name: factory record
+
+on:
+  workflow_run:
+    workflows: [Factory, factory fix, factory merged]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  agent-runs:
+    name: agent runs
+    # 全部のジョブが飛ばされた実行 (工場に関係のないラベルの付け外しなど) は、結論が skipped になるので見ない
+    # 既定のブランチの定義で動く工場のワークフロー (issues と issue_comment で起動するもの) だけを見る
+    if: >-
+      github.event.workflow_run.conclusion != 'skipped'
+      && ((github.event.workflow_run.path == '.github/workflows/factory.yml'
+          && github.event.workflow_run.event == 'issues')
+        || (github.event.workflow_run.path == '.github/workflows/factory-fix.yml'
+          && github.event.workflow_run.event == 'issue_comment'))
+    # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # 実行、ジョブ、artifact を読む
+      actions: read
+      # 実装でできた PR を探す
+      pull-requests: read
+    outputs:
+      records: ${{ steps.records.outputs.records }}
+    env:
+      # 依存のキャッシュを、elixir.yml のジョブと共有する
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      # キャッシュは読むだけにする (保存は elixir.yml の develop のジョブに任せる)
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # 実行の試行、その試行のジョブ、PR の一覧、artifact の一覧を取る
+      # PR の一覧は、新しいものから 100 件だけ取る (実装でできた PR は、その実行の間にできたものなので、新しい)
+      - name: Fetch the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/record-input"
+          mkdir -p "$input/workflow"
+          gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}" > "$input/run.json"
+          gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}/jobs?per_page=100" \
+            --jq '.jobs[]' | jq -s '{jobs: .}' > "$input/jobs.json"
+          gh api "repos/${GH_REPO}/pulls?state=all&sort=created&direction=desc&per_page=100" > "$input/pulls.json"
+          gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts?per_page=100" \
+            --jq '.artifacts[]' | jq -s '{artifacts: .}' > "$input/artifacts.json"
+
+      # 工場のワークフローが上げた、ジョブの情報とエージェントの申告の artifact を取り、決まった名前のファイルだけを取り出す
+      # - artifact は、決まった名前のもの (factory-record-<試行の番号>-<実行の種類>-job-info と -agent-report。工場の
+      #   ワークフローの「Upload the ... for the record」と同じ名前) だけを取る。名前の型でまとめて取らない
+      # - 1つの artifact からは、その名前に当たるファイル (<実行の種類>.job_info.json か .agent_report.json) だけを取り出す。
+      #   エージェントが上げた artifact に、ほかの実行の種類のファイルを入れても拾わない
+      # - 同じ名前の artifact が2つ以上あれば、どれが本物か分からないので取らない。大きすぎるものも取らない
+      # ジョブの情報の artifact ができた時刻は、Elixir が確かめる (BrainCase.Factory.Record.AgentRun)
+      - name: Download the job info and the agent reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/record-input"
+          # ジョブの情報と申告は、どちらも数百バイトの JSON。大きなものは読まない
+          max_bytes=65536
+          for job_type in implement fix review; do
+            for kind in job_info agent_report; do
+              name="factory-record-${ATTEMPT}-${job_type}-${kind//_/-}"
+              file="${job_type}.${kind}.json"
+              found=$(jq -c --arg name "$name" \
+                '[.artifacts[] | select(.name == $name and (.expired | not)) | {id, size_in_bytes}]' "$input/artifacts.json")
+              count=$(jq 'length' <<< "$found")
+              if [ "$count" -eq 0 ]; then
+                continue
+              fi
+              if [ "$count" -gt 1 ]; then
+                echo "::warning::同じ名前の artifact が2つ以上あるので、取らない (${name})"
+                continue
+              fi
+              read -r id size < <(jq -r '.[0] | "\(.id) \(.size_in_bytes)"' <<< "$found")
+              if [ "$size" -gt "$max_bytes" ]; then
+                echo "::warning::artifact が大きすぎるので、取らない (${name}: ${size} バイト)"
+                continue
+              fi
+              gh api "repos/${GH_REPO}/actions/artifacts/${id}/zip" > "$RUNNER_TEMP/artifact.zip"
+              # 中身を決まった名前で取り出す。広げると大きくなるものは、上限で切って捨てる
+              if unzip -p "$RUNNER_TEMP/artifact.zip" "$file" | head -c "$((max_bytes + 1))" > "$input/workflow/$file" \
+                && [ "$(wc -c < "$input/workflow/$file")" -le "$max_bytes" ]; then
+                :
+              else
+                echo "::warning::artifact から ${file} を取り出せなかった (${name})"
+                rm -f "$input/workflow/$file"
+              fi
+              rm -f "$RUNNER_TEMP/artifact.zip"
+            done
+          done
+
+      # 行を作る (トークンを置かない)。行を作らなかったジョブと、使わなかったファイル (形の違うジョブの情報と申告) は、
+      # 理由をログに出す。使わなかったファイルは、ワークフローの書き誤りか偽物なので、警告にする
+      # 理由には、artifact の中身 (エージェントが書ける) の値が入ることがあるので、改行を消し、長さを切ってから出す
+      - name: Build the records
+        id: records
+        working-directory: app
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/record-input"
+          mix brain_case.factory.record_agent_runs --run "$input/run.json" --jobs "$input/jobs.json" \
+            --pulls "$input/pulls.json" --artifacts "$input/artifacts.json" --workflow-dir "$input/workflow" \
+            --output "$RUNNER_TEMP/records.json"
+          jq -r 'def line: gsub("[\\r\\n]"; " ") | .[0:300];
+            (.skipped[] | "::notice::" + ("記録しなかったジョブ (\(.job_type)): \(.reason)" | line)),
+            (.ignored[] | "::warning::" + ("使わなかったファイル (\(.file)): \(.reason)" | line))' "$RUNNER_TEMP/records.json"
+          if [ "$(jq '.records | length' "$RUNNER_TEMP/records.json")" -gt 0 ]; then
+            echo "records=$(jq -c '.records' "$RUNNER_TEMP/records.json")" >> "$GITHUB_OUTPUT"
+          fi
+
+  pull-request:
+    name: pull request
+    # 工場の PR のブランチ (claude/issue-<番号>-...) が閉じたときの factory merged の実行だけを見る。工場の PR かどうか
+    # (作ったのが工場の App か) は Elixir が確かめる。工場の PR でなければ factory merged のジョブは飛ばされる (結論が skipped)
+    if: >-
+      github.event.workflow_run.conclusion != 'skipped'
+      && github.event.workflow_run.path == '.github/workflows/factory-merged.yml'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && startsWith(github.event.workflow_run.head_branch, 'claude/issue-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # PR、PR のコミット
+      pull-requests: read
+      # つないだ Issue の出来事、PR のコメント
+      issues: read
+      # PR の先頭のコミットのチェック
+      checks: read
+    outputs:
+      records: ${{ steps.records.outputs.records }}
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # PR の番号は、実行の情報にない (pull_request で起動した実行の pull_requests は空)。ブランチの名前と先頭のコミットで探す
+      # ブランチの名前は、式 (${{ }}) で run に埋め込まず、環境変数で渡し、URL に入れるときは符号化する
+      - name: Fetch the pull request
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/record-input"
+          mkdir -p "$input"
+          head=$(jq -rn --arg head "${GH_REPO%%/*}:${HEAD_BRANCH}" '$head | @uri')
+          pr=$(gh api "repos/${GH_REPO}/pulls?state=closed&head=${head}&per_page=100" \
+            --jq '[.[] | select(.head.sha == env.HEAD_SHA)] | .[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "::warning::閉じた PR が見つからない (ブランチ: ${HEAD_BRANCH})"
+            exit 0
+          fi
+          echo "pr=${pr}" >> "$GITHUB_OUTPUT"
+          gh api "repos/${GH_REPO}/pulls/${pr}" > "$input/pull.json"
+          base=$(jq -r '.base.ref | @uri' "$input/pull.json")
+          sha=$(jq -r '.head.sha' "$input/pull.json")
+          gh api --paginate "repos/${GH_REPO}/issues/${pr}/comments?per_page=100" --jq '.[]' | jq -s . > "$input/comments.json"
+          gh api --paginate "repos/${GH_REPO}/pulls/${pr}/commits?per_page=100" --jq '.[]' | jq -s . > "$input/commits.json"
+          gh api --paginate "repos/${GH_REPO}/rules/branches/${base}?per_page=100" --jq '.[]' | jq -s . > "$input/rules.json"
+          gh api --paginate "repos/${GH_REPO}/commits/${sha}/check-runs?per_page=100" \
+            --jq '.check_runs[]' | jq -s . > "$input/check-runs.json"
+          # つないだ Issue は、ブランチの名前 (claude/issue-<番号>-...) から読む (factory-merged.yml と同じ)
+          if [[ "$HEAD_BRANCH" =~ ^claude/issue-([0-9]+)- ]]; then
+            gh api --paginate "repos/${GH_REPO}/issues/${BASH_REMATCH[1]}/events?per_page=100" \
+              --jq '.[]' | jq -s . > "$input/issue-events.json"
+          else
+            echo '[]' > "$input/issue-events.json"
+          fi
+
+      # 行を作る (トークンを置かない)。工場の PR でないなどで記録しないときは、理由をログに出す
+      - name: Build the records
+        id: records
+        if: steps.fetch.outputs.pr != ''
+        working-directory: app
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/record-input"
+          mix brain_case.factory.record_pull_request --pull "$input/pull.json" \
+            --issue-events "$input/issue-events.json" --comments "$input/comments.json" \
+            --commits "$input/commits.json" --rules "$input/rules.json" --check-runs "$input/check-runs.json" \
+            --output "$RUNNER_TEMP/records.json"
+          if [ "$(jq -r '.status' "$RUNNER_TEMP/records.json")" = "skipped" ]; then
+            echo "::notice::記録しなかった PR: $(jq -r '.reason' "$RUNNER_TEMP/records.json")"
+          fi
+          if [ "$(jq '.records | length' "$RUNNER_TEMP/records.json")" -gt 0 ]; then
+            echo "records=$(jq -c '.records' "$RUNNER_TEMP/records.json")" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 記録だけのブランチに書き足す。記録の App のトークンは、このジョブだけが使う (環境 brain-data。develop からだけ使える)
+  write:
+    name: write
+    needs: [agent-runs, pull-request]
+    if: >-
+      always()
+      && (needs.agent-runs.outputs.records != '' || needs.pull-request.outputs.records != '')
+    # 記録のブランチへの書き込みは、1つずつ順に動かす (同時に書くと、後の push が早送りにならず拒まれる)
+    # queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる (既定の single は、待ちを1つだけ残す)
+    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    concurrency:
+      group: factory-record-write
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    environment: brain-data
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-elixir
+        with:
+          save-cache: "false"
+
+      # 前のジョブが作った行を、ファイルに置く。1回の実行で動くのは、どちらか1つのジョブだけ
+      - name: Write the records to a file
+        id: records
+        env:
+          AGENT_RUNS: ${{ needs.agent-runs.outputs.records }}
+          PULL_REQUEST: ${{ needs.pull-request.outputs.records }}
+        run: |
+          set -euo pipefail
+          if [ -n "$AGENT_RUNS" ]; then
+            kind=agent_runs
+            records=$AGENT_RUNS
+          else
+            kind=pull_requests
+            records=$PULL_REQUEST
+          fi
+          jq -n --argjson records "$records" '{records: $records}' > "$RUNNER_TEMP/records.json"
+          echo "kind=${kind}" >> "$GITHUB_OUTPUT"
+
+      - name: 記録の App のトークンを作る
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BRAIN_DATA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRAIN_DATA_APP_PRIVATE_KEY }}
+
+      # 記録のブランチを、作業の場所の外に取り出す。トークンは、git の設定に残さず、コマンドごとに渡す
+      - name: Fetch the record branch
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git init -q "$RUNNER_TEMP/brain-data"
+          cd "$RUNNER_TEMP/brain-data"
+          git fetch -q --depth=1 "$remote" brain-data
+          git checkout -q FETCH_HEAD
+
+      # 記録のファイルに、まだない行だけを書き足す (トークンを置かない)
+      - name: Append the records
+        id: append
+        working-directory: app
+        env:
+          KIND: ${{ steps.records.outputs.kind }}
+        run: |
+          set -euo pipefail
+          mix brain_case.factory.append_records --kind "$KIND" --records "$RUNNER_TEMP/records.json" \
+            --data-dir "$RUNNER_TEMP/brain-data/brain/data" --output "$RUNNER_TEMP/append.json"
+          echo "status=$(jq -r '.status' "$RUNNER_TEMP/append.json")" >> "$GITHUB_OUTPUT"
+
+      # 書き足した行があれば、記録の App の名前で commit して push する (動かし直して同じ行しかないときは、何もしない)
+      - name: Push the records
+        if: steps.append.outputs.status == 'appended'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          KIND: ${{ steps.records.outputs.kind }}
+          SOURCE: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          user_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          cd "$RUNNER_TEMP/brain-data"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git add brain/data
+          git commit -q -m "data: 工場の実行の記録 (${KIND}) を書き足す" -m "元の実行: ${SOURCE}"
+          git push -q "$remote" HEAD:refs/heads/brain-data
+          jq -r '"書き足した行: \(.appended)、ファイル: \(.files | join("、"))"' "$RUNNER_TEMP/append.json"

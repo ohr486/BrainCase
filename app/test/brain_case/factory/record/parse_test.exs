@@ -3,6 +3,7 @@ defmodule BrainCase.Factory.Record.ParseTest do
   # 記録の入力 (GitHub の REST API の JSON と、工場のワークフローが書く JSON) を、境界で構造体にするテスト
   use ExUnit.Case, async: true
 
+  alias BrainCase.Factory.Record.GitHub.Artifact
   alias BrainCase.Factory.Record.GitHub.CheckRun
   alias BrainCase.Factory.Record.GitHub.Comment
   alias BrainCase.Factory.Record.GitHub.Commit
@@ -53,6 +54,7 @@ defmodule BrainCase.Factory.Record.ParseTest do
             %{
               "name" => "review / review",
               "conclusion" => "success",
+              "started_at" => "2026-12-31T23:59:30Z",
               "completed_at" => "2027-01-01T00:25:00Z",
               "steps" => [
                 %{
@@ -69,6 +71,7 @@ defmodule BrainCase.Factory.Record.ParseTest do
 
       assert {:ok, [review, implement]} = Job.parse_list(json)
       assert review.name == "review / review"
+      assert review.started_at == ~U[2026-12-31 23:59:30Z]
       assert review.completed_at == ~U[2027-01-01 00:25:00Z]
 
       assert review.steps == [
@@ -80,7 +83,13 @@ defmodule BrainCase.Factory.Record.ParseTest do
                }
              ]
 
-      assert implement == %Job{name: "implement", conclusion: nil, completed_at: nil, steps: []}
+      assert implement == %Job{
+               name: "implement",
+               conclusion: nil,
+               started_at: nil,
+               completed_at: nil,
+               steps: []
+             }
     end
 
     test "形の違うジョブは、どこが違うかを示してエラーにする" do
@@ -95,6 +104,46 @@ defmodule BrainCase.Factory.Record.ParseTest do
       bad_step = %{"name" => "a", "steps" => [%{"name" => "s", "started_at" => "yesterday"}]}
       assert {:error, message} = Job.parse_list(encode(%{"jobs" => [bad_step]}))
       assert message =~ "jobs[0].steps[0].started_at"
+
+      assert {:error, message} =
+               Job.parse_list(encode(%{"jobs" => [%{"name" => "a", "started_at" => 1}]}))
+
+      assert message =~ "jobs[0].started_at"
+    end
+  end
+
+  describe "artifact の一覧" do
+    test "名前とできた時刻を読む" do
+      json =
+        encode(%{
+          "artifacts" => [
+            %{
+              "id" => 1,
+              "name" => "factory-record-1-implement-job-info",
+              "created_at" => "2026-12-31T23:59:50Z",
+              "expired" => false
+            }
+          ]
+        })
+
+      assert Artifact.parse_list(json) ==
+               {:ok,
+                [
+                  %Artifact{
+                    name: "factory-record-1-implement-job-info",
+                    created_at: ~U[2026-12-31 23:59:50Z]
+                  }
+                ]}
+    end
+
+    test "形の違う artifact は、どこが違うかを示してエラーにする" do
+      assert {:error, message} = Artifact.parse_list(encode(%{"artifacts" => nil}))
+      assert message =~ "artifacts.artifacts が配列ではない"
+
+      assert {:error, message} =
+               Artifact.parse_list(encode(%{"artifacts" => [%{"name" => "a"}]}))
+
+      assert message =~ "artifacts[0].created_at"
     end
   end
 
@@ -323,7 +372,7 @@ defmodule BrainCase.Factory.Record.ParseTest do
     }
 
     test "実行の種類、Issue と PR の番号、エージェントの step と時間の上限を読む" do
-      assert JobInfo.parse(encode(@job_info)) ==
+      assert JobInfo.parse(encode(@job_info), "implement") ==
                {:ok,
                 %JobInfo{
                   job_type: "implement",
@@ -334,17 +383,30 @@ defmodule BrainCase.Factory.Record.ParseTest do
                 }}
 
       assert {:ok, %JobInfo{issue_number: nil}} =
-               JobInfo.parse(encode(Map.delete(@job_info, "issue_number")))
+               JobInfo.parse(encode(Map.delete(@job_info, "issue_number")), "implement")
+    end
+
+    test "中身の実行の種類が、ファイルの名前の実行の種類と違えば、エラーにする" do
+      # 修正のジョブの情報のファイルに、実装のジョブの情報を入れても、実装のジョブの情報にならない
+      assert {:error, message} = JobInfo.parse(encode(@job_info), "fix")
+      assert message =~ "job_info.job_type"
+      assert message =~ "fix"
     end
 
     test "知らない種類や、形の違う値は、エラーにする" do
-      assert {:error, message} = JobInfo.parse(encode(%{@job_info | "job_type" => "deploy"}))
-      assert message =~ "job_info.job_type"
-      assert {:error, _message} = JobInfo.parse(encode(%{@job_info | "job_type" => 1}))
-      assert {:error, _message} = JobInfo.parse(encode(%{@job_info | "issue_number" => "12"}))
+      assert {:error, message} =
+               JobInfo.parse(encode(%{@job_info | "job_type" => "deploy"}), "deploy")
+
+      assert message =~ "deploy"
 
       assert {:error, _message} =
-               JobInfo.parse(encode(%{@job_info | "agent_timeout_minutes" => nil}))
+               JobInfo.parse(encode(%{@job_info | "job_type" => 1}), "implement")
+
+      assert {:error, _message} =
+               JobInfo.parse(encode(%{@job_info | "issue_number" => "12"}), "implement")
+
+      assert {:error, _message} =
+               JobInfo.parse(encode(%{@job_info | "agent_timeout_minutes" => nil}), "implement")
     end
   end
 
