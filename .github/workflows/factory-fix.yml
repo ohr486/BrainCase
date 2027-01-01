@@ -140,9 +140,37 @@ jobs:
         with:
           role: writer
 
+      # 工場の実行の記録のために、ジョブの情報を書いて、artifact に上げる (factory.yml の実装のジョブの同じ step と同じ形)
+      # agent_step と agent_timeout_minutes は、エージェントを動かす step の名前と timeout-minutes と同じにする
+      - name: Write the job info for the record
+        id: job-info
+        continue-on-error: true
+        env:
+          ISSUE: ${{ steps.pr.outputs.issue }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq -n --arg issue "$ISSUE" --arg pr "$PR" \
+            'def number: if . == "" then null else tonumber end;
+            {job_type: "fix", issue_number: ($issue | number), pr_number: ($pr | number),
+             agent_step: "Run the agent", agent_timeout_minutes: 30}' > "$dir/fix.job_info.json"
+          echo "file=$dir/fix.job_info.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the job info for the record
+        if: steps.job-info.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-fix-job-info
+          path: ${{ steps.job-info.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run the agent
         id: agent
         # 1回の実行の上限 (時間): 30 分
+        # 変えるときは、記録のジョブの情報 (agent_timeout_minutes) も同じ値にする。step の名前を変えるときは agent_step も変える
         timeout-minutes: 30
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -159,6 +187,33 @@ jobs:
             --max-turns 30
             --max-budget-usd 3
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
+
+      # 工場の実行の記録のために、エージェントの申告を書いて、artifact に上げる (factory.yml の実装のジョブの同じ step と同じ中身)
+      - name: Write the agent report for the record
+        id: agent-report
+        if: always() && steps.agent.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "result")] | last) as $result
+            | ([$messages[] | select(.type? == "system" and .subtype? == "init")] | first) as $init
+            | {subtype: $result.subtype, num_turns: $result.num_turns, total_cost_usd: $result.total_cost_usd, model: $init.model}' \
+            "$EXECUTION_FILE" > "$dir/fix.agent_report.json"
+          echo "file=$dir/fix.agent_report.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the agent report for the record
+        if: always() && steps.agent-report.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-fix-agent-report
+          path: ${{ steps.agent-report.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
 
       # 止められた操作のまとめ (factory.yml の実装のジョブの同じ step と同じ中身)
       # エージェントの後の step は、作業の場所の Action を使わず、ここに直接書く (factory.yml の同じ step のコメント)

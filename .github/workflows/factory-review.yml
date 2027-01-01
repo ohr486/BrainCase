@@ -95,9 +95,37 @@ jobs:
           fi
           git fetch --no-tags origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
 
+      # 工場の実行の記録のために、ジョブの情報を書いて、artifact に上げる (factory.yml の実装のジョブの同じ step と同じ形)
+      # agent_step と agent_timeout_minutes は、エージェントを動かす step の名前と timeout-minutes と同じにする
+      - name: Write the job info for the record
+        id: job-info
+        continue-on-error: true
+        env:
+          ISSUE: ${{ inputs.issue }}
+          PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq -n --arg issue "$ISSUE" --arg pr "$PR" \
+            'def number: if . == "" then null else tonumber end;
+            {job_type: "review", issue_number: ($issue | number), pr_number: ($pr | number),
+             agent_step: "Review the pull request", agent_timeout_minutes: 15}' > "$dir/review.job_info.json"
+          echo "file=$dir/review.job_info.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the job info for the record
+        if: steps.job-info.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-review-job-info
+          path: ${{ steps.job-info.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Review the pull request
         id: review
         # 1回の実行の上限 (時間): 15 分
+        # 変えるときは、記録のジョブの情報 (agent_timeout_minutes) も同じ値にする。step の名前を変えるときは agent_step も変える
         timeout-minutes: 15
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
@@ -118,6 +146,33 @@ jobs:
             --append-system-prompt-file ${{ runner.temp }}/factory-prompt.md
           prompt: |
             PR #${{ inputs.pr }} (Issue #${{ inputs.issue }} の実装。ブランチは origin/${{ inputs.branch }}。修正の後なら、PR 全体をもう一度) をレビューし、意見を PR に1つのコメントで書いてください。
+
+      # 工場の実行の記録のために、エージェントの申告を書いて、artifact に上げる (factory.yml の実装のジョブの同じ step と同じ中身)
+      - name: Write the agent report for the record
+        id: agent-report
+        if: always() && steps.review.outputs.execution_file != ''
+        continue-on-error: true
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d "$RUNNER_TEMP/factory-record.XXXXXX")
+          jq '[(if type == "array" then .[] else . end)] as $messages
+            | ([$messages[] | select(.type? == "result")] | last) as $result
+            | ([$messages[] | select(.type? == "system" and .subtype? == "init")] | first) as $init
+            | {subtype: $result.subtype, num_turns: $result.num_turns, total_cost_usd: $result.total_cost_usd, model: $init.model}' \
+            "$EXECUTION_FILE" > "$dir/review.agent_report.json"
+          echo "file=$dir/review.agent_report.json" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the agent report for the record
+        if: always() && steps.agent-report.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-record-${{ github.run_attempt }}-review-agent-report
+          path: ${{ steps.agent-report.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
 
       # 止められた操作のまとめ (実装のジョブの同じ step と同じ中身)
       - name: Summarize permission denials
