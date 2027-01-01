@@ -118,12 +118,14 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 | `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、最初の行が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) のもの。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
 | `kind` | 出来事が起きた場所。`issue` か `pull_request` |
 | `number` | Issue か PR の番号 (GitHub の API の `number`) |
-| `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など)。動かしたものが分からない (消えたアカウントなど) ときは `null` |
+| `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など)。GitHub の API が動かしたものを返さないときは `null` (消えたアカウントは、GitHub が多くの場合 `ghost` という人のアカウントで返すので `human` になる) |
 | `work_issue` | 出来事が属する作業の Issue の番号。Issue の出来事はその Issue。PR の出来事は、PR がつながる Issue (工場の PR はブランチの名前、ほかの PR は本文の `Issue: #<番号>` の行から読み、その行がなければブランチの名前 (`<type>/<番号>-...`) から読む。本文は番号を読むだけで、書かない)。分からなければ `null` |
-| `worker` | 作業の Issue の作業者 (`factory`、`local-agent`、`human`)。取り込むときに、作業の Issue の作業者のラベル (`worker:*`) から読む。ラベルがないか、作業の Issue が分からなければ `null`。人と手元のエージェントは、この項目で作業ごとに分ける |
+| `worker` | 作業の Issue の作業者 (`factory`、`local-agent`、`human`)。取り込むときに、作業の Issue の作業者のラベル (`worker:*`) から読む。ラベルがないか、2つ以上あるか、作業の Issue が分からなければ `null`。人と手元のエージェントは、この項目で作業ごとに分ける |
 | `label` | ラベルの出来事 (`label_added`、`label_removed`) のときだけ、ラベルの名前。工場と Issue の仕組みのラベル (`type:*`、`needs:*`、`factory:*`、`worker:*`) のときだけ名前を書き、ほかは `other`。ほかの出来事では `null` |
 | `review_state` | `review_submitted` のときだけ、レビューの種類 (`approved`、`changes_requested`、`commented`、`dismissed`)。取り込むときの状態で、後で取り下げた (`dismissed`) レビューは、元の種類が分からない。下書きのレビューは取り込まない。ほかの出来事では `null` |
 | `occurred_at` | 出来事が起きた時刻 |
+
+公開のリポジトリでは、外の人の fork の PR も、ブランチの名前と本文の行から作業の Issue を読むので、別の Issue の作業を名乗れる。外の人の操作は、もともと `human` として入るので、数の誤差として受け入れる (外からの PR が増えたら見直す)。
 
 `worker` は、出来事が起きたときではなく、取り込むときのラベルである。1日に1回取り込むので、ほとんどの出来事では同じになる。作業者を後から直した Issue では、直す前の出来事も直した後の作業者で書く。
 

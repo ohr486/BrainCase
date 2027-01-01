@@ -75,6 +75,8 @@ defmodule BrainCase.Factory.UsageTest do
       assert Usage.role(%Actor{login: "dependabot[bot]", type: "Bot"}) == "bot"
       assert Usage.role(@human) == "human"
       assert Usage.role(%Actor{login: "someone", type: nil}) == "human"
+      # 消えたアカウント (GitHub が ghost という人のアカウントで返す)
+      assert Usage.role(%Actor{login: "ghost", type: "User"}) == "human"
       assert Usage.role(nil) == nil
     end
   end

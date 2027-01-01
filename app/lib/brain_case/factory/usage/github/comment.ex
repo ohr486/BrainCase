@@ -4,7 +4,7 @@ defmodule BrainCase.Factory.Usage.GitHub.Comment do
   構造体にする。
 
   利用状況 (`BrainCase.Factory.Usage`) で、`comment_created` と `factory_review_created` に使う。本文は、最初の行が
-  工場のレビューの印かだけを読み、構造体にも記録にも残さない (templates/brain/README.md の「利用状況」)。
+  工場のレビューの印で始まるかだけを読み、構造体にも記録にも残さない (templates/brain/README.md の「利用状況」)。
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 利用状況の Mix のタスク (`mix brain_case.factory.record_usage`)
   から呼ぶ。
@@ -13,8 +13,9 @@ defmodule BrainCase.Factory.Usage.GitHub.Comment do
   alias BrainCase.Factory.Record.Input
   alias BrainCase.Factory.Usage.GitHub.Actor
 
-  # 工場の AI のレビューのコメントの最初の行 (brain/policy/constraints-and-settings.md の「工場の AI のレビュー」。
-  # .github/workflows/factory-review.yml が書く)
+  # 工場の AI のレビューのコメントの最初の行の印 (brain/policy/constraints-and-settings.md の「工場の AI のレビュー」)。
+  # .github/workflows/factory-review.yml がレビューを数えるときと同じく、本文がこの印で始まるかで見る (印の後に同じ行で
+  # 文が続いても、工場のレビューにする)
   @factory_review_marker "<!-- braincase:factory-review -->"
 
   # コメントがつながる Issue か PR の番号 (issue_url の終わり)
@@ -25,7 +26,7 @@ defmodule BrainCase.Factory.Usage.GitHub.Comment do
 
   @typedoc """
   id: コメントの id。author: 書いたアカウント (分からなければ nil)。number: Issue か PR の番号。
-  factory_review_marker?: 最初の行が工場のレビューの印なら true。at: 書いた時刻
+  factory_review_marker?: 本文が工場のレビューの印で始まるなら true。at: 書いた時刻
   """
   @type t :: %__MODULE__{
           id: pos_integer(),
@@ -58,13 +59,11 @@ defmodule BrainCase.Factory.Usage.GitHub.Comment do
          id: id,
          author: author,
          number: number,
-         factory_review_marker?: first_line(body || "") == @factory_review_marker,
+         factory_review_marker?: String.starts_with?(body || "", @factory_review_marker),
          at: at
        }}
     end
   end
-
-  defp first_line(body), do: body |> String.split("\n", parts: 2) |> hd() |> String.trim()
 
   @doc false
   # URL の終わりの番号を読む (レビューと行へのコメントの pull_request_url も同じ読み方)

@@ -160,7 +160,7 @@ defmodule BrainCase.Factory.Usage.GitHubTest do
   end
 
   describe "Comment" do
-    test "番号を issue_url から読み、最初の行が工場のレビューの印かだけを見る" do
+    test "番号を issue_url から読み、本文が工場のレビューの印で始まるかだけを見る" do
       comment = fn id, body ->
         %{
           "id" => id,
@@ -174,11 +174,19 @@ defmodule BrainCase.Factory.Usage.GitHubTest do
       comments = [
         comment.(1, Comment.factory_review_marker() <> "\n## レビュー"),
         comment.(2, "前の行\n" <> Comment.factory_review_marker()),
-        comment.(3, nil)
+        comment.(3, nil),
+        # 印の後に同じ行で文が続いても、改行が CRLF でも、印で始まれば工場のレビューの印とみなす
+        # (factory-review.yml がレビューを数えるときと同じ)
+        comment.(4, Comment.factory_review_marker() <> " 続きの文"),
+        comment.(5, Comment.factory_review_marker() <> "\r\n## レビュー")
       ]
 
-      assert {:ok, [marked, not_marked, empty]} = Comment.parse_list(json(comments))
+      assert {:ok, [marked, not_marked, empty, same_line, crlf]} =
+               Comment.parse_list(json(comments))
+
       assert marked.factory_review_marker? == true
+      assert same_line.factory_review_marker? == true
+      assert crlf.factory_review_marker? == true
       assert marked.number == 34
       assert not_marked.factory_review_marker? == false
       assert empty.factory_review_marker? == false

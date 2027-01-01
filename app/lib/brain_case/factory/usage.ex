@@ -23,6 +23,7 @@ defmodule BrainCase.Factory.Usage do
   - 作業の Issue (`work_issue`): Issue の出来事はその Issue。PR の出来事は、工場の PR のブランチの名前
     (`claude/issue-<番号>-...`)、本文の `Issue: #<番号>` の行、ほかのブランチの名前 (`<type>/<番号>-...`) の順に読む
   - 作業者 (`worker`): 作業の Issue の、取り込むときの `worker:*` のラベル。1つだけ付いているときに書く
+  - 外の人の fork の PR も、ブランチの名前と本文の行から作業の Issue を読む (偽れるが、受け入れる。README の「利用状況」)
   - マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない。2つの時刻は1秒ずれることが
     あるので、時刻では組にせず、マージした PR の最後の `closed` を組とみなす (マージした PR は開き直せない)。そのため、
     Issue の出来事は期間で絞らずに全部渡す
@@ -99,8 +100,8 @@ defmodule BrainCase.Factory.Usage do
   @doc """
   アカウントの役目。工場の App のログイン名 (`BrainCase.Factory.Record.factory_login/0`) は `factory`、
   `github-actions[bot]` は `workflow`、ほかの種類が `Bot` のアカウントは `bot`、ほかは `human`
-  (人と手元のエージェントは、同じ人のアカウントで操作するので分けない)。アカウントが分からない (消えたアカウントなどで
-  `null`) ときは nil
+  (人と手元のエージェントは、同じ人のアカウントで操作するので分けない)。アカウントが分からない (API が動かしたものを
+  `null` で返す) ときは nil。消えたアカウントは、GitHub が多くの場合 `ghost` (種類は `User`) で返すので `human` になる
   """
   @spec role(Actor.t() | nil) :: String.t() | nil
   def role(nil), do: nil

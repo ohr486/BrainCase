@@ -17,7 +17,8 @@ defmodule BrainCase.Factory.Usage.GitHub.Actor do
   @type t :: %__MODULE__{login: String.t(), type: String.t() | nil}
 
   @doc """
-  `map` の `key` のアカウントを読む。アカウントが `null` (消えたアカウントなど) なら nil を返す。
+  `map` の `key` のアカウントを読む。アカウントが `null` (API が動かしたものを返さないとき) なら nil を返す。
+  消えたアカウントは、GitHub が多くの場合 `ghost` (種類は `User`) で返すので、nil ではなく、そのアカウントとして読む。
   """
   @spec field(map(), String.t(), String.t()) :: Input.result(t() | nil)
   def field(map, key, what) do

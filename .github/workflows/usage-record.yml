@@ -109,7 +109,8 @@ jobs:
           fetch "pulls/comments?since=${FROM}&per_page=100" review-comments.json
           jq -r --arg from "$FROM" '.[] | select(.updated_at >= $from) | .number' "$input/pulls.json" \
             | while read -r number; do
-                gh api --paginate "repos/${GH_REPO}/pulls/${number}/reviews?per_page=100" --jq '.[]'
+                # ループの標準入力 (PR の番号) を読ませない
+                gh api --paginate "repos/${GH_REPO}/pulls/${number}/reviews?per_page=100" --jq '.[]' < /dev/null
               done | jq -s . > "$input/reviews.json"
           for f in "$input"/*.json; do
             echo "$(basename "$f"): $(jq length "$f") 件"
