@@ -39,7 +39,7 @@
 
 - 実行の記録と利用状況は、`brain-data` のような記録だけのブランチの `brain/data/` に置く。記録はコードではないので、PR と人の承認が要る develop には置かない
 - 書くのは記録のワークフローだけにし (記録だけを書く GitHub App のトークンで書く。[templates/github-app/](../github-app/README.md) の「記録の App」)、ruleset ([templates/rulesets/](../rulesets/README.md) の「記録だけのブランチを守る ruleset」) で、工場のエージェントが書き換えられないようにする。工場が自分の指標を書き換えると、自律度の昇格の判断が狂うため
-- 人を表すものは、アカウント名ではなく役目 (人、工場、手元のエージェント) だけを残す (constraints.md の A-6)
+- 人を表すものは、アカウント名ではなく役目 (人のアカウント、工場、ワークフロー、ほかのボット) だけを残す (constraints.md の A-6)。利用状況では、人と手元のエージェントを、作業の Issue の作業者で作業ごとに分ける
 - 利用状況 (GitHub の出来事の取り込み) の形は、下の「利用状況」に書く
 
 ### 工場の実行の記録
@@ -102,7 +102,7 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 
 ### 利用状況
 
-人とエージェントが、そのプロジェクトで GitHub をどう使ったか (起票、実装、レビュー、介入など) を、GitHub の出来事から取り込む。工場の実行の記録 (工場の作業だけ) では数えられない、人と手元のエージェントの作業を数えるため。
+人とエージェントが、そのプロジェクトで GitHub をどう使ったか (起票、実装、レビュー、工場の作業への人の手入れなど) を、GitHub の出来事から取り込む。工場の実行の記録 (工場の作業だけ) では数えられない、人と手元のエージェントの作業を数えるため。
 
 - 取り込むのは、GitHub の出来事のうち、Issue (作った、閉じた、開き直した)、PR (作った、マージした、閉じた、開き直した)、レビューとコメント、ラベルの付け外しだけにする。工場の実行は、工場の実行の記録を使う
 - 自由記述 (タイトル、本文、コメントの本文) とアカウント名は取り込まない。番号、種類、ラベル、時刻、役目だけにする。取り込む時点で個人情報が入らないので、マスクの部品が要らない (constraints.md の A-6)
@@ -115,7 +115,7 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 |---|---|
 | `schema` | 記録の形の版 (今は `1`) |
 | `event_id` | 出来事を見分ける値。作った出来事 (`issue_opened`、`pr_opened`) は `<event>:<番号>`、ほかは `<event>:<GitHub の API の id>` (例: `comment_created:123456`)。同じ値を2回書かない |
-| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`comment_created` (Issue と PR の会話へのコメント)、`label_added`、`label_removed` |
+| `event` | 出来事の種類。`issue_opened`、`issue_closed`、`issue_reopened`、`pr_opened`、`pr_merged`、`pr_closed` (マージせずに閉じた。マージした PR に GitHub が付ける `closed` の出来事は、`pr_merged` と組になるので書かない)、`pr_reopened`、`review_submitted` (PR のレビュー)、`review_comment_created` (PR の行へのコメント)、`factory_review_created` (工場の AI のレビュー。工場の App の会話へのコメントのうち、最初の行が工場のレビューの印 (BrainCase では `<!-- braincase:factory-review -->`) のもの。印があるかだけを読み、本文は書かない)、`comment_created` (Issue と PR の会話へのコメント。工場の AI のレビューを除く)、`label_added`、`label_removed` |
 | `kind` | 出来事が起きた場所。`issue` か `pull_request` |
 | `number` | Issue か PR の番号 (GitHub の API の `number`) |
 | `actor_role` | 出来事を動かしたものの役目。`human` (人のアカウント。人と手元のエージェントは、同じ人のアカウントで操作するので分けない)、`factory` (工場の App)、`workflow` (GitHub Actions のワークフローのトークン)、`bot` (ほかの App とボット。Dependabot など) |
@@ -133,6 +133,6 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 |---|---|
 | 起票 | `issue_opened` の数を、`actor_role` と `worker` ごとに |
 | 実装 | `pr_opened` と `pr_merged` の数を、`worker` ごとに |
-| レビュー | `review_submitted` と `review_comment_created` の数を、`actor_role` ごとに |
-| 介入 | `worker` が `factory` の作業で、`actor_role` が `human` の出来事の数 (工場の PR への修正の頼みやレビュー、ラベルの付け直しなど) |
+| レビュー | `review_submitted` と `factory_review_created` の数を、`actor_role` ごとに。行へのコメント (`review_comment_created`) は、レビューの中のものなので数に入れない |
+| 工場の作業への人の手入れ (補助) | `worker` が `factory` の作業で、`actor_role` が `human` の出来事の数 (工場の PR への修正の頼みやコメント、ラベルの付け直しなど)。人がすることに決まっている操作 (`issue_opened`、`type:*` と `worker:*` と工場が実装を始めてよい印 (BrainCase では `factory:ready`) の `label_added`、`review_state` が `approved` の `review_submitted`、`pr_merged`) は数えない。昇格の条件の「人の介入」(autonomy.md) は、工場の実行の記録で数える。これは、その中身を見るための補助である |
 | コスト | 利用状況にはない。工場の分は、工場の実行の記録の `cost_usd` で数える。手元のエージェントのコストは取り込まない |
