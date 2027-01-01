@@ -1,0 +1,2 @@
+{"schema":1,"issue_number":156,"pr_number":157,"run_id":53112027648,"run_attempt":1,"job_type":"implement","result":"success","turns":16,"cost_usd":0.7851570999999999,"model":"claude-opus-5-5","started_at":"2027-01-01T08:18:05Z","finished_at":"2027-01-01T08:19:34Z"}
+{"schema":1,"issue_number":156,"pr_number":157,"run_id":53112027648,"run_attempt":1,"job_type":"review","result":"success","turns":7,"cost_usd":0.5208968,"model":"claude-opus-5-5","started_at":"2027-01-01T08:19:57Z","finished_at":"2027-01-01T08:20:49Z"}
