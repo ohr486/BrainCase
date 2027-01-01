@@ -9,7 +9,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Review do
   から呼ぶ。
   """
 
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Record.Input
 
@@ -25,7 +25,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Review do
   """
   @type t :: %__MODULE__{
           id: pos_integer(),
-          author: Actor.t() | nil,
+          author: Account.t() | nil,
           number: pos_integer(),
           state: String.t(),
           submitted_at: DateTime.t() | nil
@@ -41,7 +41,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Review do
 
   defp parse_review(review, what) do
     with {:ok, id} <- Input.pos_integer(review, "id", what),
-         {:ok, author} <- Actor.field(review, "user", what),
+         {:ok, author} <- Account.field(review, "user", what),
          {:ok, number} <- Comment.url_number(review, "pull_request_url", @pull_url, what),
          {:ok, state} <- Input.string(review, "state", what),
          {:ok, submitted_at} <- Input.optional_time(review, "submitted_at", what) do

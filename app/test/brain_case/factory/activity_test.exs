@@ -2,7 +2,7 @@ defmodule BrainCase.Factory.ActivityTest do
   use ExUnit.Case, async: true
 
   alias BrainCase.Factory.Activity
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
   alias BrainCase.Factory.Activity.GitHub.Item
@@ -11,9 +11,9 @@ defmodule BrainCase.Factory.ActivityTest do
   alias BrainCase.Factory.Activity.GitHub.ReviewComment
   alias BrainCase.Factory.Activity.Sources
 
-  @human %Actor{login: "someone", type: "User"}
-  @factory %Actor{login: "braincase-factory[bot]", type: "Bot"}
-  @workflow %Actor{login: "github-actions[bot]", type: "Bot"}
+  @human %Account{login: "someone", type: "User"}
+  @factory %Account{login: "braincase-factory[bot]", type: "Bot"}
+  @workflow %Account{login: "github-actions[bot]", type: "Bot"}
 
   @from ~U[2027-01-01 00:00:00Z]
   @to ~U[2027-01-02 00:00:00Z]
@@ -43,7 +43,7 @@ defmodule BrainCase.Factory.ActivityTest do
     %IssueEvent{
       id: id,
       event: event,
-      actor: Keyword.get(opts, :actor, @human),
+      account: Keyword.get(opts, :account, @human),
       number: number,
       pull_request?: Keyword.get(opts, :pull_request?, false),
       label: Keyword.get(opts, :label),
@@ -72,11 +72,11 @@ defmodule BrainCase.Factory.ActivityTest do
     test "工場の App、ワークフロー、ほかのボット、人、分からないアカウントを見分ける" do
       assert Activity.role(@factory) == "factory"
       assert Activity.role(@workflow) == "workflow"
-      assert Activity.role(%Actor{login: "dependabot[bot]", type: "Bot"}) == "bot"
+      assert Activity.role(%Account{login: "dependabot[bot]", type: "Bot"}) == "bot"
       assert Activity.role(@human) == "human"
-      assert Activity.role(%Actor{login: "someone", type: nil}) == "human"
+      assert Activity.role(%Account{login: "someone", type: nil}) == "human"
       # 消えたアカウント (GitHub が ghost という人のアカウントで返す)
-      assert Activity.role(%Actor{login: "ghost", type: "User"}) == "human"
+      assert Activity.role(%Account{login: "ghost", type: "User"}) == "human"
       assert Activity.role(nil) == nil
     end
   end
@@ -133,7 +133,7 @@ defmodule BrainCase.Factory.ActivityTest do
       issue_event(3, "merged", 34, pull_request?: true, at: at(~T[03:00:00])),
       issue_event(4, "closed", 34, pull_request?: true, at: at(~T[03:00:01])),
       # マージせずに閉じた PR
-      issue_event(5, "closed", 35, pull_request?: true, actor: @workflow),
+      issue_event(5, "closed", 35, pull_request?: true, account: @workflow),
       # Issue
       issue_event(6, "closed", 12),
       issue_event(7, "reopened", 12),
@@ -164,7 +164,7 @@ defmodule BrainCase.Factory.ActivityTest do
   test "ラベルは、工場と Issue の仕組みのラベルだけ名前を書き、ほかは other にする" do
     events = [
       issue_event(1, "labeled", 12, label: "factory:ready"),
-      issue_event(2, "unlabeled", 12, label: "needs:template", actor: @workflow),
+      issue_event(2, "unlabeled", 12, label: "needs:template", account: @workflow),
       issue_event(3, "labeled", 12, label: "good first issue"),
       issue_event(4, "labeled", 12, label: "type:bug"),
       issue_event(5, "labeled", 12, label: "worker:human")

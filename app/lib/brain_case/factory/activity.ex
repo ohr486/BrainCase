@@ -33,7 +33,7 @@ defmodule BrainCase.Factory.Activity do
   から呼ぶ。
   """
 
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
   alias BrainCase.Factory.Activity.GitHub.Item
@@ -103,10 +103,10 @@ defmodule BrainCase.Factory.Activity do
   (人と手元のエージェントは、同じ人のアカウントで操作するので分けない)。アカウントが分からない (API が動かしたものを
   `null` で返す) ときは nil。消えたアカウントは、GitHub が多くの場合 `ghost` (種類は `User`) で返すので `human` になる
   """
-  @spec role(Actor.t() | nil) :: String.t() | nil
+  @spec role(Account.t() | nil) :: String.t() | nil
   def role(nil), do: nil
 
-  def role(%Actor{login: login, type: type}) do
+  def role(%Account{login: login, type: type}) do
     cond do
       login == Record.factory_login() -> "factory"
       login == @workflow_login -> "workflow"
@@ -151,7 +151,7 @@ defmodule BrainCase.Factory.Activity do
   defp issue_event(%IssueEvent{}, _paired), do: []
 
   defp from_issue_event(e, name) do
-    event(name, "#{name}:#{e.id}", e.pull_request?, e.number, e.actor, at: e.at, label: e.label)
+    event(name, "#{name}:#{e.id}", e.pull_request?, e.number, e.account, at: e.at, label: e.label)
   end
 
   defp prefix(%IssueEvent{pull_request?: true}, name), do: "pr_" <> name
@@ -240,14 +240,14 @@ defmodule BrainCase.Factory.Activity do
     end)
   end
 
-  defp event(name, event_id, pull_request?, number, actor, opts) do
+  defp event(name, event_id, pull_request?, number, account, opts) do
     {:ok,
      %{
        event: name,
        event_id: event_id,
        kind: if(pull_request?, do: "pull_request", else: "issue"),
        number: number,
-       actor: actor,
+       account: account,
        label: Keyword.get(opts, :label),
        review_state: Keyword.get(opts, :review_state),
        at: Keyword.fetch!(opts, :at)
@@ -271,7 +271,7 @@ defmodule BrainCase.Factory.Activity do
       "event" => event.event,
       "kind" => event.kind,
       "number" => event.number,
-      "actor_role" => role(event.actor),
+      "actor_role" => role(event.account),
       "work_issue" => work_issue,
       "worker" => worker(work_issue, context),
       "label" => label(event.label),

@@ -10,7 +10,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Item do
   から呼ぶ。
   """
 
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Record.Input
 
   @enforce_keys [:number, :pull_request?, :author, :labels, :created_at]
@@ -23,7 +23,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Item do
   @type t :: %__MODULE__{
           number: pos_integer(),
           pull_request?: boolean(),
-          author: Actor.t() | nil,
+          author: Account.t() | nil,
           labels: [String.t()],
           created_at: DateTime.t()
         }
@@ -38,7 +38,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Item do
 
   defp parse_item(item, what) do
     with {:ok, number} <- Input.pos_integer(item, "number", what),
-         {:ok, author} <- Actor.field(item, "user", what),
+         {:ok, author} <- Account.field(item, "user", what),
          {:ok, labels} <- labels(item, what),
          {:ok, created_at} <- Input.time(item, "created_at", what) do
       {:ok,

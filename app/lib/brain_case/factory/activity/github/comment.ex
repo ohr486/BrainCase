@@ -10,7 +10,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Comment do
   から呼ぶ。
   """
 
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Record.Input
 
   # 工場の AI のレビューのコメントの最初の行の印 (brain/policy/constraints-and-settings.md の「工場の AI のレビュー」)。
@@ -30,7 +30,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Comment do
   """
   @type t :: %__MODULE__{
           id: pos_integer(),
-          author: Actor.t() | nil,
+          author: Account.t() | nil,
           number: pos_integer(),
           factory_review_marker?: boolean(),
           at: DateTime.t()
@@ -50,7 +50,7 @@ defmodule BrainCase.Factory.Activity.GitHub.Comment do
 
   defp parse_comment(comment, what) do
     with {:ok, id} <- Input.pos_integer(comment, "id", what),
-         {:ok, author} <- Actor.field(comment, "user", what),
+         {:ok, author} <- Account.field(comment, "user", what),
          {:ok, number} <- url_number(comment, "issue_url", @issue_url, what),
          {:ok, body} <- Input.optional_string(comment, "body", what),
          {:ok, at} <- Input.time(comment, "created_at", what) do

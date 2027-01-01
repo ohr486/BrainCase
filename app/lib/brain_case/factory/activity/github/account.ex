@@ -1,6 +1,9 @@
-defmodule BrainCase.Factory.Activity.GitHub.Actor do
+defmodule BrainCase.Factory.Activity.GitHub.Account do
   @moduledoc """
   GitHub の API の JSON の、出来事を動かしたアカウント (`user` や `actor` のオブジェクト) を読み、構造体にする。
+
+  名前は、GitHub の API の `actor` ではなく `Account` にする (Elixir では、actor はプロセス (アクターモデル) と読めるため)。
+  記録の項目 `actor_role` は、GitHub の出来事の言葉なので、そのままにする。
 
   ログイン名は、役目 (`BrainCase.Factory.Activity.role/1`) を決めるためだけに読み、記録には書かない
   (templates/brain/README.md の「利用状況」。constraints.md の A-6)。

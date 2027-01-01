@@ -9,7 +9,7 @@ defmodule BrainCase.Factory.Activity.GitHub.ReviewComment do
   から呼ぶ。
   """
 
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Record.Input
 
@@ -21,7 +21,7 @@ defmodule BrainCase.Factory.Activity.GitHub.ReviewComment do
   @typedoc "id: コメントの id。author: 書いたアカウント (分からなければ nil)。number: PR の番号。at: 書いた時刻"
   @type t :: %__MODULE__{
           id: pos_integer(),
-          author: Actor.t() | nil,
+          author: Account.t() | nil,
           number: pos_integer(),
           at: DateTime.t()
         }
@@ -36,7 +36,7 @@ defmodule BrainCase.Factory.Activity.GitHub.ReviewComment do
 
   defp parse_comment(comment, what) do
     with {:ok, id} <- Input.pos_integer(comment, "id", what),
-         {:ok, author} <- Actor.field(comment, "user", what),
+         {:ok, author} <- Account.field(comment, "user", what),
          {:ok, number} <- Comment.url_number(comment, "pull_request_url", @pull_url, what),
          {:ok, at} <- Input.time(comment, "created_at", what) do
       {:ok, %__MODULE__{id: id, author: author, number: number, at: at}}

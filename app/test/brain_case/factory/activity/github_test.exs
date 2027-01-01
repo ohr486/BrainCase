@@ -1,7 +1,7 @@
 defmodule BrainCase.Factory.Activity.GitHubTest do
   use ExUnit.Case, async: true
 
-  alias BrainCase.Factory.Activity.GitHub.Actor
+  alias BrainCase.Factory.Activity.GitHub.Account
   alias BrainCase.Factory.Activity.GitHub.Comment
   alias BrainCase.Factory.Activity.GitHub.IssueEvent
   alias BrainCase.Factory.Activity.GitHub.Item
@@ -38,7 +38,7 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
                   %Item{
                     number: 12,
                     pull_request?: false,
-                    author: %Actor{login: "someone", type: "User"},
+                    author: %Account{login: "someone", type: "User"},
                     labels: ["worker:factory"],
                     created_at: ~U[2027-01-01 00:00:00Z]
                   },
@@ -141,7 +141,7 @@ defmodule BrainCase.Factory.Activity.GitHubTest do
       assert labeled.label == "factory:ready"
       assert labeled.pull_request? == false
       assert closed.label == nil
-      assert closed.actor == nil
+      assert closed.account == nil
       assert closed.pull_request? == true
     end
 
