@@ -163,13 +163,20 @@ defmodule BrainCase.Factory.Activity.CountTest do
       assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 1
     end
 
-    test "PR に付けた印は、最初の1回でも数え、同じ番号の Issue の最初の1回も変えない" do
+    test "PR に付けた印は、最初の1回でも数える" do
+      rows = [event("label_added", kind: "pull_request", number: 5, label: "factory:ready")]
+
+      assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 1
+    end
+
+    test "最初の1回は Issue に付けた印だけから決め、前に同じ番号の PR に付けた印があっても変えない" do
       rows = [
+        # 期間の前に、同じ番号の PR に付けた印がある
         event("label_added",
           kind: "pull_request",
           number: 5,
           label: "factory:ready",
-          occurred_at: ~U[2027-01-10 00:00:00Z]
+          occurred_at: ~U[2026-12-20 00:00:00Z]
         ),
         event("label_added",
           kind: "issue",
@@ -179,7 +186,7 @@ defmodule BrainCase.Factory.Activity.CountTest do
         )
       ]
 
-      assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 1
+      assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 0
     end
 
     test "人が付けると決まっていないラベル (needs:* など) は、付けても数える" do

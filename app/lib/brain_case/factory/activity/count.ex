@@ -10,8 +10,7 @@ defmodule BrainCase.Factory.Activity.Count do
   - レビュー (`review_submitted`) は、役目ごとに加えて、レビューの種類 (`review_state`) ごとにも分ける。
     行へのコメントを1つ付けただけでも、GitHub は種類が `commented` のレビューを作るので、その分を見分けるため
   - 工場の作業への人の手入れの、工場が実装を始めてよい印の「Issue ごとの最初の1回」は、期間の外も含めて、
-    渡した記録のすべての行から決める (行は `occurred_at` と `event_id` の順に見る)。印は Issue に付けるものなので、
-    最初の1回は Issue (`kind` が `issue`) の行だけから決め、PR に付けた印は、最初でも手入れに数える
+    渡した記録のすべての行から決める (行は `occurred_at` と `event_id` の順に見る)
 
   判断は純粋な関数に置き、ファイルは読まない (ソフトウェアアーキテクチャの ADR の決まり2)。
   記録のファイルを読むのは、Mix のタスク (`mix brain_case.factory.count_activity`) である。

@@ -42,7 +42,7 @@ defmodule BrainCase.Factory.Record.Row do
   # 名前を書くラベルの接頭辞と、ほかのラベルを書く値 (利用状況の表の label)
   @label_prefixes ~w(type: needs: factory: worker:)
   @other_label "other"
-  # この出来事の行では、値を必ず書く項目 (利用状況の表の label と review_state)
+  # ラベルを必ず書く出来事 (利用状況の表の label)
   @label_events ~w(label_added label_removed)
 
   defmodule AgentRun do
