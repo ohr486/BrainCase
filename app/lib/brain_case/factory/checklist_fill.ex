@@ -1,9 +1,11 @@
 defmodule BrainCase.Factory.ChecklistFill do
   @moduledoc """
-  工場の PR がマージされたときに、PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める (#54)。
+  工場の PR と人の PR がマージされたときに、PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める
+  (工場の PR は #54、人の PR は #201)。
 
-  人がその PR を確かめて承認し、マージしたことを、確かめた印とみなす (templates/issue/README.md)。
+  人がその PR を確かめてマージしたことを、確かめた印とみなす (templates/issue/README.md)。
   埋めるのはワークフロー (.github/workflows/factory-merged.yml) で、エージェントは Issue の本文を書き換えない。
+  どちらの PR も同じ決まりで埋める (PR とつなぐ Issue の決め方だけが違い、それはワークフローが決める)。
 
   埋める決まり:
 
@@ -18,7 +20,7 @@ defmodule BrainCase.Factory.ChecklistFill do
     項目の下とは、次のチェックボックス、見出し、字下げのないほかのリストの項目の前まで (引用の中も同じ)。
     同じ文の項目が本文のほかの場所にあっても使わない。エージェントが、満たすか分からなくなったと知らせた項目なので、
     人が確かめてその行を消すか、`[ ]` に戻すまで埋めない。迷う場合は埋めない側に倒す (#91)
-  - PR の本文の HTML のコメント (`<!-- -->`) の中の項目は使わない。画面に出ないので、人が承認のときに読めないため。
+  - PR の本文の HTML のコメント (`<!-- -->`) の中の項目は使わない。画面に出ないので、人がマージの前に読めないため。
     閉じていないコメントは、本文の終わりまでをコメントとみなす (GitHub の画面と同じく、残りは出ない)
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
@@ -59,7 +61,7 @@ defmodule BrainCase.Factory.ChecklistFill do
           remaining: non_neg_integer()
         }
 
-  @doc "工場が付けたコメントを見つけるための印 (HTML のコメントなので、画面には出ない)"
+  @doc "ワークフローが付けたコメントを見つけるための印 (HTML のコメントなので、画面には出ない)"
   @spec marker() :: String.t()
   def marker, do: @marker
 
@@ -102,9 +104,9 @@ defmodule BrainCase.Factory.ChecklistFill do
   def comment(%{pr: pr, filled: filled, not_applicable: not_applicable, remaining: remaining}) do
     """
     #{@marker}
-    ### 工場がチェックボックスを埋めました
+    ### ワークフローがチェックボックスを埋めました
 
-    PR ##{pr} がマージされたので、PR の本文で満たしたとした項目のうち、文がこの Issue の項目と同じものを埋めました。人がその PR を確かめて承認し、マージしたことを、確かめた印とみなします (templates/issue/README.md)。
+    PR ##{pr} がマージされたので、PR の本文で満たしたとした項目のうち、文がこの Issue の項目と同じものを埋めました。人がその PR を確かめてマージしたことを、確かめた印とみなします (templates/issue/README.md)。
 
     - 埋めた項目: #{filled} (うち該当なし: #{not_applicable})
     - 残りの項目: #{remaining}

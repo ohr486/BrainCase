@@ -1,6 +1,6 @@
 defmodule BrainCase.Factory.ChecklistFill.PullRequest do
   @moduledoc """
-  工場の PR が閉じたときの pull_request のイベント (GITHUB_EVENT_PATH の JSON) から、
+  工場の PR と人の PR が閉じたときの pull_request のイベント (GITHUB_EVENT_PATH の JSON) から、
   チェックボックスを埋めること (`BrainCase.Factory.ChecklistFill`) に使うものを読み、構造体にする。
 
   使うのは `pull_request.number`、`pull_request.body`、`pull_request.merged` だけ。外のデータを境界で一度だけ読み、
@@ -15,7 +15,7 @@ defmodule BrainCase.Factory.ChecklistFill.PullRequest do
 
   @typedoc """
   - number: PR の番号
-  - body: PR の本文 (エージェントが書いたもの。null なら nil)
+  - body: PR の本文 (工場の PR はエージェント、人の PR は人か手元のエージェントが書いたもの。null なら nil)
   - merged: マージされたか (`merged` が true のときだけ true)
   """
   @type t :: %__MODULE__{

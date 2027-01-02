@@ -146,7 +146,7 @@ jobs:
   pull-request:
     name: pull request
     # 工場の PR のブランチ (claude/issue-<番号>-...) が閉じたときの factory merged の実行だけを見る。工場の PR かどうか
-    # (作ったのが工場の App か) は Elixir が確かめる。工場の PR でなければ factory merged のジョブは飛ばされる (結論が skipped)
+    # (作ったのが工場の App か) は Elixir が確かめる。factory merged は人の PR でも動く (#201) ので、ブランチの名前で工場の PR に絞る
     if: >-
       github.event.workflow_run.conclusion != 'skipped'
       && github.event.workflow_run.path == '.github/workflows/factory-merged.yml'

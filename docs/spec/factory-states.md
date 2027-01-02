@@ -100,6 +100,7 @@ stateDiagram-v2
 | 上限に当たった、失敗した、PR ができなかった | 実装中 | 止まった (`factory:stopped` とコメント) | ワークフロー | `factory.yml` の `Report a stopped run` |
 | 工場の PR がマージされた | レビュー中、止まった (止まる前に PR ができていた) | 終わった (`factory:review` と `factory:stopped` を外し、`factory:done` を付ける) | ワークフロー | `factory-merged.yml` の `Relabel the linked issue` |
 | 工場の PR がマージされた (チェックボックス) | 終わった | PR の本文で満たしたとした項目に当たるチェックボックスを埋め、埋めた数と残りの数をコメントする。残りがなければ完了で閉じ、`needs:checklist` が付いていれば外す。残りがあれば開いたまま | ワークフロー (人のマージを、確かめた印とみなす) | `factory-merged.yml` の `Fill the checkboxes of the linked issue` |
+| 人の PR がマージされた (チェックボックス) | (Issue の状態は問わない) | 工場の PR と同じく埋め、コメントし、残りがなければ完了で閉じる (閉じた Issue は閉じ直さない)。Issue とは、PR の本文の `Issue: #<番号>` の行 (1つのときだけ) でつなぐ。番号が PR のものなら埋めない。工場のラベルは付け替えない (工場の Issue でも、ラベルはそのまま)。対象は、このリポジトリのブランチから書き込み権限のある人が作った PR だけ | ワークフロー (人のマージを、確かめた印とみなす) | `factory-merged.yml` の `Fill the checkboxes of the linked issue` |
 | 工場の PR がマージされずに閉じた | レビュー中、止まった | レビュー中なら待ち (`factory:review` を外す)。止まったなら、止まった印を残す | ワークフロー | `factory-merged.yml` |
 | 完了で閉じたのに、チェックボックスが残っている | (閉じた Issue) | 開き直し、`needs:checklist` とコメント (工場のラベルはそのまま) | ワークフロー | `issue-checklist.yml` |
 | チェックボックスをすべて埋めて、完了で閉じた | (閉じた Issue) | `needs:checklist` を外し、コメントを書き換える | ワークフロー | `issue-checklist.yml` |
