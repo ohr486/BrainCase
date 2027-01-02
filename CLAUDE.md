@@ -114,7 +114,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | 操作の一覧 | `make help` |
 | 最初に一度だけ (コンテナを作り、依存を入れる) | `make setup` |
 | iex を開く | `make iex` |
-| テスト | `make test` |
+| テスト (`mix test` の引数は `ARGS`。例: `make test ARGS="--seed 123"`) | `make test` |
 | BrainCase の版を出す (`mix brain_case.version`。使い方は `mix brain_case.version --help`) | `make version` |
 | CI (`elixir.yml`) と同じ品質ゲート (format、`--warnings-as-errors`、`credo --strict`、Dialyzer、依存の脆弱性、テストとカバレッジ) | `make check` |
 | 依存するライブラリの脆弱性 (Hex のセキュリティ勧告) と、取り下げられた依存 | `make audit` |
@@ -126,6 +126,8 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | コンテナと、依存とビルドの結果を消す | `make clean` |
 
 人と、手元で動くエージェント (Claude Code など) は、PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
+
+性質のテスト (プロパティベーステスト。StreamData の `property`) は、値を乱数で作るので、変更と関係なく、前からあった不具合で落ちることがある。再実行で通して済ませず、CI のログの乱数の種 (`Running ExUnit with seed: <種>`) と、縮めた入力 (失敗の表示にある) を添えて Issue にする。手元では `make test ARGS="--seed <種>"` で再現する。値を作る部品は `app/test/brain_case/factory/support/generators.ex` にある
 
 手元で動くエージェントは、PR を出したら、人に渡す前に、書いた文脈を持たないレビューに PR を読ませる。書いたときの考えに引きずられて見落とさないためである。
 

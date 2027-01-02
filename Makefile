@@ -39,8 +39,8 @@ compile: ## コンパイルする (警告はエラー)
 format: ## コードの書式を直す
 	$(RUN) mix format
 
-test: ## テストを動かす (テストのコードの警告もエラー)
-	$(RUN) mix test --warnings-as-errors
+test: ## テストを動かす (テストのコードの警告もエラー。mix test の引数は ARGS。例: ARGS="--seed 123")
+	$(RUN) mix test --warnings-as-errors $(ARGS)
 
 version: ## BrainCase の版を出す (mix brain_case.version。使い方は mix brain_case.version --help)
 	$(RUN) mix brain_case.version

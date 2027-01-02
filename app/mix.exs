@@ -50,6 +50,10 @@ defmodule BrainCase.MixProject do
       # Issue テンプレート (.github/ISSUE_TEMPLATE/*.yml) を読む (BrainCase.Factory.IssueCheck.Template)。
       # Elixir と OTP には YAML を読む機能がない。Elixir で広く使われている yaml_elixir (MIT。中身は yamerl、BSD-2-Clause) にする
       {:yaml_elixir, "~> 2.14"},
+      # プロパティベーステスト (入力を作り、どの入力でも成り立つ性質を確かめる)。テストだけで使う。
+      # Apache-2.0。調べた結果と選んだ理由は brain/adr/research/2027-01-02-property-based-testing.md (#101)。
+      # dev にも入れるのは、mix format が check all と gen all の書式を知るため (.formatter.exs の import_deps)
+      {:stream_data, "~> 1.4", only: [:dev, :test]},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]

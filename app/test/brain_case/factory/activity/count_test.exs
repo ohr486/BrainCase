@@ -2,9 +2,13 @@ defmodule BrainCase.Factory.Activity.CountTest do
   @moduledoc false
   # 利用状況の記録から、期間を決めて数えるテスト (templates/brain/README.md の「利用状況」の「数え方」の表)
   use ExUnit.Case, async: true
+  use ExUnitProperties
 
   alias BrainCase.Factory.Activity.Count
+  alias BrainCase.Factory.Record
+  alias BrainCase.Factory.Record.Row
   alias BrainCase.Factory.Record.Row.ActivityEvent
+  alias BrainCase.Factory.Test.Generators
 
   @from ~U[2027-01-01 00:00:00Z]
   @to ~U[2027-02-01 00:00:00Z]
@@ -234,6 +238,29 @@ defmodule BrainCase.Factory.Activity.CountTest do
                "factory_interventions"
              ]["total"] ==
                0
+    end
+  end
+
+  describe "性質 (プロパティベーステスト)" do
+    property "数えた結果は、行の並びによらない" do
+      check all records <-
+                  uniq_list_of(Generators.activity_record(),
+                    uniq_fun: & &1["event_id"],
+                    max_length: 40
+                  ),
+                keys <- list_of(integer(), length: length(records)),
+                max_run_time: Generators.max_run_time() do
+        content = Enum.map_join(records, "\n", &Record.encode(:activity_events, &1))
+        {rows, []} = Row.parse(:activity_events, "f", content)
+
+        reordered =
+          rows
+          |> Enum.zip(keys)
+          |> Enum.sort_by(fn {_row, key} -> key end)
+          |> Enum.map(fn {row, _key} -> row end)
+
+        assert Count.count(reordered, @from, @to) == Count.count(rows, @from, @to)
+      end
     end
   end
 end
