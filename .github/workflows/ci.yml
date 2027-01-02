@@ -169,7 +169,7 @@ jobs:
     # shellcheck は、イメージの中のもの (0.11.0) を使う。run の中のシェルとスクリプトを、同じ版で見るため
     # actionlint は、呼ぶ Action の入力と出力だけを読み、Action の中の run を見ない。そこで yq で run を取り出して shellcheck にかける
     # (.github/scripts/check-action-scripts.sh。run をスクリプトに移さない理由も、そこに書いた)
-    # 無視する指摘は .github/actionlint.yaml (足すのは、品質ゲートを緩める変更)
+    # 無視する指摘は .github/actionlint.yaml (足すのは、品質ゲートを緩める変更)。Action の run には効かないので、run の中に shellcheck の disable の指示を書く
     name: actionlint
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
