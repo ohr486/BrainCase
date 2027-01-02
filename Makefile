@@ -11,7 +11,7 @@ LYCHEE_IMAGE       := lycheeverse/lychee:0.24.2
 GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 # 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数の上限 (ci.yml の docs size とそろえる)
-STARTUP_DOCS_LIMIT := 25000
+PRELOADED_DOCS_LIMIT := 25000
 
 .DEFAULT_GOAL := help
 .PHONY: help setup build deps iex shell compile format test version audit check count-records count-activity fetch-brain-data prune-branches docs-check docs-size docs-lint links links-external secrets clean
@@ -118,7 +118,7 @@ docs-check: docs-lint links secrets docs-size ## 文書のチェックをまと�
 
 docs-size: ## 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数が、上限の中かを確かめる
 	# コンテナは app/ だけを見るので、リポジトリの直下を読み取り専用でつなぐ
-	$(COMPOSE) run --rm -v "$(CURDIR)":/repo:ro app mix brain_case.docs.check_startup_size --root /repo --limit $(STARTUP_DOCS_LIMIT)
+	$(COMPOSE) run --rm -v "$(CURDIR)":/repo:ro app mix brain_case.docs.check_preloaded_size --root /repo --limit $(PRELOADED_DOCS_LIMIT)
 
 docs-lint: ## Markdown の書式を確かめる
 	docker run --rm -v "$(CURDIR)":/workdir $(MARKDOWNLINT_IMAGE)

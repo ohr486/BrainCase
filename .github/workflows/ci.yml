@@ -182,8 +182,8 @@ jobs:
       - name: Report numbers without their source
         run: .github/scripts/report-untraced-ids.sh >> "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/setup-elixir
-      - name: Check the size of documents read at every startup
-        # 上限の値は、工場のエージェントが緩められないここに置く (Makefile の STARTUP_DOCS_LIMIT とそろえる)。
+      - name: Check the size of preloaded documents
+        # 上限の値は、工場のエージェントが緩められないここに置く (Makefile の PRELOADED_DOCS_LIMIT とそろえる)。
         # 上げるのは、品質ゲートを緩める変更 (quality.md)。結果は、超えたときもジョブのまとめに出す
         working-directory: app
         # Elixir のジョブと同じ環境にして、同じキャッシュを使う
@@ -191,4 +191,4 @@ jobs:
           MIX_ENV: test
         run: |
           set -o pipefail
-          mix brain_case.docs.check_startup_size --root .. --limit 25000 | tee -a "$GITHUB_STEP_SUMMARY"
+          mix brain_case.docs.check_preloaded_size --root .. --limit 25000 | tee -a "$GITHUB_STEP_SUMMARY"

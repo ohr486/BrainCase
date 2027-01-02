@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 正本の文書の大きさと、経緯の印の数を、Markdown で出す (.github/workflows/ci.yml の docs size から呼ぶ)
 # 正本と記録の分け方は docs/policy/quality.md の「文書の正本と記録」
-# 知らせるだけで、止めない。起動のたびに読む文書の上限は、app/ の Elixir (mix brain_case.docs.check_startup_size) が確かめて止める。
+# 知らせるだけで、止めない。起動のたびに読む文書の上限は、app/ の Elixir (mix brain_case.docs.check_preloaded_size) が確かめて止める。
 # 数え方 (字数、取り込む行) を変えるときは、そちらとそろえる
 # 引数: 比べる元のコミット (省略すると、増減を出さない)
 set -euo pipefail
@@ -39,7 +39,7 @@ chars() { content "$1" "$2" | wc -m | tr -d ' '; }
 count() { { content "$2" "" | grep -oE "$1" || true; } | wc -l | tr -d ' '; }
 
 # 起動のたびに読む文書: CLAUDE.md と、その中の `@パス` の行で取り込むファイル
-startup_chars() {
+preloaded_chars() {
   local ref=$1 total=0 f n
   for f in CLAUDE.md $(content CLAUDE.md "$ref" | sed -nE 's/^@([^[:space:]]+)$/\1/p'); do
     # 取り込むファイルがなければ 0 として数える
@@ -88,17 +88,17 @@ done < <(printf '%s\n%s\n' "$now_list" "$base_list" | sort -u)
 header=$'| ファイル | 字数 | 増減 | 日付 | 番号 | 人が決めた |\n|---|---:|---:|---:|---:|---:|'
 table() { printf '%s\n' "$header"; printf '%s' "$1" | sort -t$'\t' -k1,1nr | cut -f2-; }
 
-startup_now=$(startup_chars "")
+preloaded_now=$(preloaded_chars "")
 echo "## 正本の文書の大きさ"
 echo
 echo "この表は知らせるだけで、マージは止めない (docs/policy/quality.md の「文書の正本と記録」)。起動のたびに読む文書の上限は、このジョブの後の確かめで止める。記録 (\`brain/adr/\`、\`brain/policy/draft/\`、\`brain/data/\`) は数えない。経緯の印は、日付、Issue と PR の番号 (\`#数字\`)、「人が決めた」「人が確かめた」の数。"
 echo
 if [ -n "$base" ]; then
-  startup_base=$(startup_chars "$base")
-  echo "- 起動のたびに読む文書 (CLAUDE.md と、取り込むファイル): ${startup_now} 字 ($(signed $((startup_now - startup_base))))"
+  preloaded_base=$(preloaded_chars "$base")
+  echo "- 起動のたびに読む文書 (CLAUDE.md と、取り込むファイル): ${preloaded_now} 字 ($(signed $((preloaded_now - preloaded_base))))"
   echo "- 正本の合計: ${total_now} 字 ($(signed $((total_now - total_base))))"
 else
-  echo "- 起動のたびに読む文書 (CLAUDE.md と、取り込むファイル): ${startup_now} 字"
+  echo "- 起動のたびに読む文書 (CLAUDE.md と、取り込むファイル): ${preloaded_now} 字"
   echo "- 正本の合計: ${total_now} 字"
 fi
 echo

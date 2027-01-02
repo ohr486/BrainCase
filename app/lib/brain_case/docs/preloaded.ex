@@ -1,4 +1,4 @@
-defmodule BrainCase.Docs.StartupSize do
+defmodule BrainCase.Docs.Preloaded do
   @moduledoc """
   起動のたびに読む文書 (`CLAUDE.md` と、その中の `@パス` の行で取り込むファイル) の字数を数え、上限の中に
   収まっているかを決める (docs/policy/quality.md の「文書の正本と記録」。上限の値は
@@ -15,7 +15,7 @@ defmodule BrainCase.Docs.StartupSize do
   工場の守りのコードに含める (工場のエージェントは編集しない。必須のチェックの判断をするため)。
 
   判断だけを置き、ファイルは読まない (ソフトウェアアーキテクチャの ADR の決まり4)。読むのは
-  `mix brain_case.docs.check_startup_size` である。
+  `mix brain_case.docs.check_preloaded_size` である。
 
   公開の API (同じ ADR の決まり3): 文書の機能 (`BrainCase.Docs`) の外から呼んでよい。
   """
@@ -36,7 +36,7 @@ defmodule BrainCase.Docs.StartupSize do
   @doc """
   起点のファイルの名前 (リポジトリの直下からのパス) を返す。
 
-      iex> BrainCase.Docs.StartupSize.entry()
+      iex> BrainCase.Docs.Preloaded.entry()
       "CLAUDE.md"
   """
   @spec entry() :: String.t()
@@ -45,7 +45,7 @@ defmodule BrainCase.Docs.StartupSize do
   @doc """
   起点のファイルの中身から、取り込むファイルのパスを、書いた順に返す。
 
-      iex> BrainCase.Docs.StartupSize.includes("# 見出し\\n\\n@brain/policy/a.md\\n本文の @b.md は数えない\\n")
+      iex> BrainCase.Docs.Preloaded.includes("# 見出し\\n\\n@brain/policy/a.md\\n本文の @b.md は数えない\\n")
       ["brain/policy/a.md"]
   """
   @spec includes(String.t()) :: [String.t()]
@@ -58,11 +58,11 @@ defmodule BrainCase.Docs.StartupSize do
   @doc """
   取り込むパスが、リポジトリの中を指しているかを返す。直下からの相対のパスで、`..` を含まないものだけを認める。
 
-      iex> BrainCase.Docs.StartupSize.safe_path?("brain/policy/a.md")
+      iex> BrainCase.Docs.Preloaded.safe_path?("brain/policy/a.md")
       true
-      iex> BrainCase.Docs.StartupSize.safe_path?("../secret.md")
+      iex> BrainCase.Docs.Preloaded.safe_path?("../secret.md")
       false
-      iex> BrainCase.Docs.StartupSize.safe_path?("/etc/passwd")
+      iex> BrainCase.Docs.Preloaded.safe_path?("/etc/passwd")
       false
   """
   @spec safe_path?(String.t()) :: boolean()
@@ -73,7 +73,7 @@ defmodule BrainCase.Docs.StartupSize do
   @doc """
   文字 (Unicode のコードポイント) の数を返す。
 
-      iex> BrainCase.Docs.StartupSize.chars("文書\\n")
+      iex> BrainCase.Docs.Preloaded.chars("文書\\n")
       3
   """
   @spec chars(String.t()) :: non_neg_integer()
@@ -83,7 +83,7 @@ defmodule BrainCase.Docs.StartupSize do
   数えるファイルの中身 (パスと、中身か `:missing` の組。起点のファイルを先頭にする) と上限から、結果を返す。
   合計が上限と同じときは、収まっているとする。
 
-      iex> BrainCase.Docs.StartupSize.check([{"CLAUDE.md", "ab"}, {"a.md", :missing}], 2)
+      iex> BrainCase.Docs.Preloaded.check([{"CLAUDE.md", "ab"}, {"a.md", :missing}], 2)
       %{
         total: 2,
         limit: 2,

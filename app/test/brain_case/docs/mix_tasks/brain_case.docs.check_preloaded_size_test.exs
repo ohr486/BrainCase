@@ -1,7 +1,7 @@
-defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSizeTest do
+defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSizeTest do
   use ExUnit.Case, async: false
 
-  alias Mix.Tasks.BrainCase.Docs.CheckStartupSize
+  alias Mix.Tasks.BrainCase.Docs.CheckPreloadedSize
 
   @moduletag :tmp_dir
 
@@ -17,7 +17,7 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSizeTest do
     File.write!(full, content)
   end
 
-  defp run(dir, limit), do: CheckStartupSize.run(["--root", dir, "--limit", to_string(limit)])
+  defp run(dir, limit), do: CheckPreloadedSize.run(["--root", dir, "--limit", to_string(limit)])
 
   test "CLAUDE.md と取り込むファイルを数え、上限の中なら結果を出して成功で終わる", %{tmp_dir: dir} do
     # CLAUDE.md は "本文\n@brain/a.md\n" の 15 字、a.md は 4 字
@@ -69,8 +69,8 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSizeTest do
 
   describe "引数" do
     test "--root か --limit がなければ失敗で終わる", %{tmp_dir: dir} do
-      assert_raise Mix.Error, ~r/--limit がない/, fn -> CheckStartupSize.run(["--root", dir]) end
-      assert_raise Mix.Error, ~r/--root がない/, fn -> CheckStartupSize.run(["--limit", "1"]) end
+      assert_raise Mix.Error, ~r/--limit がない/, fn -> CheckPreloadedSize.run(["--root", dir]) end
+      assert_raise Mix.Error, ~r/--root がない/, fn -> CheckPreloadedSize.run(["--limit", "1"]) end
     end
 
     test "--limit が 0 以上の整数でなければ失敗で終わる", %{tmp_dir: dir} do
@@ -81,16 +81,16 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSizeTest do
 
     test "知らない引数があれば失敗で終わる", %{tmp_dir: dir} do
       assert_raise Mix.Error, ~r/知らない引数がある/, fn ->
-        CheckStartupSize.run(["--root", dir, "--limit", "1", "--max", "2"])
+        CheckPreloadedSize.run(["--root", dir, "--limit", "1", "--max", "2"])
       end
 
       assert_raise Mix.Error, ~r/知らない引数がある/, fn ->
-        CheckStartupSize.run(["--root", dir, "--limit", "1", "extra"])
+        CheckPreloadedSize.run(["--root", dir, "--limit", "1", "extra"])
       end
     end
   end
 
   test "mix help に出る短い説明 (@shortdoc) がある" do
-    assert Mix.Task.shortdoc(CheckStartupSize) == "起動のたびに読む文書の字数が、上限の中に収まっているかを確かめる"
+    assert Mix.Task.shortdoc(CheckPreloadedSize) == "起動のたびに読む文書の字数が、上限の中に収まっているかを確かめる"
   end
 end

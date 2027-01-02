@@ -1,12 +1,12 @@
-defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSize do
+defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSize do
   @shortdoc "起動のたびに読む文書の字数が、上限の中に収まっているかを確かめる"
 
   @moduledoc """
   起動のたびに読む文書 (`CLAUDE.md` と、その中の `@パス` の行で取り込むファイル) の字数を数え、上限を超えたら
-  失敗で終わる (BrainCase.Docs.StartupSize)。CI の `docs size` のジョブ (`.github/workflows/ci.yml`) と、
+  失敗で終わる (BrainCase.Docs.Preloaded)。CI の `docs size` のジョブ (`.github/workflows/ci.yml`) と、
   手元の `make docs-size` が動かす。
 
-      mix brain_case.docs.check_startup_size --root .. --limit 25000
+      mix brain_case.docs.check_preloaded_size --root .. --limit 25000
 
   - `--root`: リポジトリの直下のディレクトリ (`CLAUDE.md` がある所)
   - `--limit`: 上限の字数 (0 以上の整数)。値の正本は CI のワークフローに置く (工場のエージェントが緩められない場所)
@@ -18,10 +18,10 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSize do
 
   use Mix.Task
 
-  alias BrainCase.Docs.StartupSize
+  alias BrainCase.Docs.Preloaded
 
   @switches [root: :string, limit: :string]
-  @usage "mix brain_case.docs.check_startup_size --root <リポジトリの直下> --limit <上限の字数>"
+  @usage "mix brain_case.docs.check_preloaded_size --root <リポジトリの直下> --limit <上限の字数>"
 
   @impl Mix.Task
   def run(args) do
@@ -29,11 +29,11 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSize do
     entry_content = read_entry!(root)
 
     contents = [
-      {StartupSize.entry(), entry_content}
+      {Preloaded.entry(), entry_content}
       | Enum.map(includes!(entry_content), &read_include(root, &1))
     ]
 
-    result = StartupSize.check(contents, limit)
+    result = Preloaded.check(contents, limit)
 
     Mix.shell().info(report(result))
 
@@ -64,7 +64,7 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSize do
   end
 
   defp read_entry!(root) do
-    path = Path.join(root, StartupSize.entry())
+    path = Path.join(root, Preloaded.entry())
 
     case File.read(path) do
       {:ok, content} -> content
@@ -73,9 +73,9 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckStartupSize do
   end
 
   defp includes!(entry_content) do
-    paths = StartupSize.includes(entry_content)
+    paths = Preloaded.includes(entry_content)
 
-    case Enum.reject(paths, &StartupSize.safe_path?/1) do
+    case Enum.reject(paths, &Preloaded.safe_path?/1) do
       [] -> paths
       unsafe -> Mix.raise("取り込むパスが、リポジトリの外を指している (#{Enum.join(unsafe, "、")})")
     end

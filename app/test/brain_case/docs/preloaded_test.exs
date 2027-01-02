@@ -1,12 +1,12 @@
-defmodule BrainCase.Docs.StartupSizeTest do
+defmodule BrainCase.Docs.PreloadedTest do
   @moduledoc false
   # 起動のたびに読む文書の字数と、上限の中に収まっているかの判断のテスト
   use ExUnit.Case, async: true
   use ExUnitProperties
 
-  alias BrainCase.Docs.StartupSize
+  alias BrainCase.Docs.Preloaded
 
-  doctest StartupSize
+  doctest Preloaded
 
   describe "includes/1" do
     test "行の全体が @パス のものだけを、書いた順に返す" do
@@ -20,32 +20,32 @@ defmodule BrainCase.Docs.StartupSizeTest do
       @a.md
       """
 
-      assert StartupSize.includes(content) == ["brain/policy/b.md", "a.md"]
+      assert Preloaded.includes(content) == ["brain/policy/b.md", "a.md"]
     end
 
     test "同じパスが2回あれば、2回返す (知らせるだけの表の数え方とそろえる)" do
-      assert StartupSize.includes("@a.md\n@a.md\n") == ["a.md", "a.md"]
+      assert Preloaded.includes("@a.md\n@a.md\n") == ["a.md", "a.md"]
     end
 
     test "最後の行に改行がなくても読む" do
-      assert StartupSize.includes("本文\n@a.md") == ["a.md"]
+      assert Preloaded.includes("本文\n@a.md") == ["a.md"]
     end
 
     test "取り込む行がなければ空" do
-      assert StartupSize.includes("本文だけ\n") == []
+      assert Preloaded.includes("本文だけ\n") == []
     end
   end
 
   describe "safe_path?/1" do
     test "リポジトリの外を指すパスを認めない" do
       for path <- ["../a.md", "brain/../../a.md", "/etc/passwd"] do
-        refute StartupSize.safe_path?(path), path
+        refute Preloaded.safe_path?(path), path
       end
     end
 
     test "リポジトリの中の相対のパスを認める" do
       for path <- ["a.md", "brain/policy/a.md", "./a.md", "a..b.md"] do
-        assert StartupSize.safe_path?(path), path
+        assert Preloaded.safe_path?(path), path
       end
     end
   end
@@ -53,24 +53,24 @@ defmodule BrainCase.Docs.StartupSizeTest do
   describe "chars/1" do
     test "書記素ではなく、コードポイントを数える (wc -m と同じ)" do
       # 「が」を、「か」と結合する濁点の2つのコードポイントで書いたもの
-      assert StartupSize.chars("か\u3099") == 2
-      assert StartupSize.chars("が") == 1
+      assert Preloaded.chars("か\u3099") == 2
+      assert Preloaded.chars("が") == 1
     end
 
     test "改行も数える" do
-      assert StartupSize.chars("a\nb\n") == 4
-      assert StartupSize.chars("") == 0
+      assert Preloaded.chars("a\nb\n") == 4
+      assert Preloaded.chars("") == 0
     end
   end
 
   describe "check/2" do
     test "合計が上限と同じなら収まっていて、1つ超えたら収まっていない" do
-      assert StartupSize.check([{"CLAUDE.md", "abc"}], 3).within
-      refute StartupSize.check([{"CLAUDE.md", "abcd"}], 3).within
+      assert Preloaded.check([{"CLAUDE.md", "abc"}], 3).within
+      refute Preloaded.check([{"CLAUDE.md", "abcd"}], 3).within
     end
 
     test "ないファイルは 0 字として数え、ないことを出す" do
-      result = StartupSize.check([{"CLAUDE.md", "ab"}, {"a.md", :missing}, {"b.md", "c"}], 10)
+      result = Preloaded.check([{"CLAUDE.md", "ab"}, {"a.md", :missing}, {"b.md", "c"}], 10)
 
       assert result.total == 3
 
@@ -87,11 +87,11 @@ defmodule BrainCase.Docs.StartupSizeTest do
               limit <- non_negative_integer()
             ) do
         contents = texts |> Enum.with_index() |> Enum.map(fn {text, i} -> {"f#{i}.md", text} end)
-        result = StartupSize.check(contents, limit)
+        result = Preloaded.check(contents, limit)
 
         expected =
           texts
-          |> Enum.map(fn t -> if t == :missing, do: 0, else: StartupSize.chars(t) end)
+          |> Enum.map(fn t -> if t == :missing, do: 0, else: Preloaded.chars(t) end)
           |> Enum.sum()
 
         assert result.total == expected
