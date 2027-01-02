@@ -105,3 +105,4 @@
 {"schema":1,"event_id":"label_added:41475728419","event":"label_added","kind":"issue","number":179,"actor_role":"human","work_issue":179,"worker":"local-agent","label":"type:task","review_state":null,"occurred_at":"2027-01-01T16:56:26Z"}
 {"schema":1,"event_id":"label_added:41475728678","event":"label_added","kind":"issue","number":179,"actor_role":"human","work_issue":179,"worker":"local-agent","label":"worker:local-agent","review_state":null,"occurred_at":"2027-01-01T16:56:26Z"}
 {"schema":1,"event_id":"pr_merged:41476205557","event":"pr_merged","kind":"pull_request","number":178,"actor_role":"human","work_issue":176,"worker":"local-agent","label":null,"review_state":null,"occurred_at":"2027-01-01T17:03:02Z"}
+{"schema":1,"event_id":"pr_opened:180","event":"pr_opened","kind":"pull_request","number":180,"actor_role":"human","work_issue":176,"worker":"local-agent","label":null,"review_state":null,"occurred_at":"2027-01-01T17:16:52Z"}
