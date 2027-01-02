@@ -114,6 +114,16 @@ defmodule BrainCase.Factory.MarkdownTextTest do
                visible(["- a"]) ++ uncertain(["    ```", "    b"])
     end
 
+    test "字下げして開いたコードブロックの中の、字下げを外すと閉じる印になる行 (画面では、リストの中で閉じる)" do
+      body = "- [x] 条件A\n  ```\n  x\n    ```\n  - 要確認: テスト"
+
+      assert MarkdownText.lines(body) ==
+               visible(["- [x] 条件A"]) ++ uncertain(["    ```", "  - 要確認: テスト"])
+
+      assert MarkdownText.lines("1. [x] A\n   ```\n   x\n\n     ```\n   - 要確認: x") ==
+               visible(["1. [x] A"]) ++ uncertain(["     ```", "   - 要確認: x"])
+    end
+
     test "字下げして開いたコードブロックの中の、浅い字下げの行" do
       body = "- [x] A\n  ```\ncode\n  ```\n- [x] B"
 
