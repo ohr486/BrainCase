@@ -73,7 +73,7 @@ defmodule BrainCase.Factory.LinkedIssue do
         found(false, number)
 
       [{:uncertain, _number}] ->
-        none(false, "PR の本文の `Issue: #<番号>` の行が、画面で見えるか分からない所にある (コメントやコードの近く)")
+        none(false, "PR の本文の `Issue: #<番号>` の行が、見え方が簡単に決まらない書き方 (コメントやコードの近く、HTML など) の後にある")
 
       [] ->
         none(false, "PR の本文に `Issue: #<番号>` の行がない")

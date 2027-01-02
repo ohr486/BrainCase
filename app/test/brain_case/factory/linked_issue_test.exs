@@ -74,7 +74,7 @@ defmodule BrainCase.Factory.LinkedIssueTest do
 
     test "画面で見えるか分からない行は、数えるが、つなぐのには使わない" do
       assert %{number: nil, reason: reason} = LinkedIssue.find(human("<details>\nIssue: #5"))
-      assert reason =~ "見えるか分からない"
+      assert reason =~ "見え方が簡単に決まらない"
 
       assert %{number: nil, reason: reason} =
                LinkedIssue.find(human("Issue: #5\n<details>\nIssue: #6"))

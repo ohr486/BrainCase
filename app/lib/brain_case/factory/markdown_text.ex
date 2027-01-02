@@ -5,50 +5,45 @@ defmodule BrainCase.Factory.MarkdownText do
   PR の本文の、満たしたとした項目 (`BrainCase.Factory.ChecklistFill`) と、つなぐ Issue の行
   (`BrainCase.Factory.LinkedIssue`) を、人がマージの前に画面で読むのと同じ見え方で読むため、ここの1か所に置く (#203)。
 
-  見分け方は、GitHub の画面 (CommonMark / GFM) に近づけてある (#205)。
+  画面の仕組み (CommonMark / GFM) をすべて写すと、大きな部品になり、写し漏れが穴になる。そこで、見え方が
+  はっきり決まる簡単な形だけを読み、それ以外の形が出たら、その行から本文の終わりまでを、画面で見えるか
+  分からない行 (`:uncertain`) にする (#205)。読む側は、見えるか分からない行を、埋めたりつないだりする根拠には
+  使わず、止める根拠 (要確認の行、2つ目の `Issue:` の行) には使う。見分けを誤っても、使わない側に倒れる。
 
-  - 行の頭 (引用の印とリストの印の後) の `<!--` から、`-->` のある行までは、コメントの塊として外す。
-    閉じていなければ、本文の終わりまで外す (画面では、閉じていない `<!--` が、その後をすべて隠す)
-  - 行の途中の `<!--` は、同じ行の `-->` までを外す。インラインのコード (`` ` ``) の中の `<!--` は、コメントにしない
-  - コードブロックの中の行は外す (見分け方は `BrainCase.Factory.CodeFence`)
+  読む簡単な形:
 
-  ただし、この読み方は画面の仕組みをすべては写していない。リストの字下げの幅などは、本文だけでは決まらない
-  (写すと、大きな Markdown の部品を持つことになる)。そこで、画面で見えるか分からない行は、外さずに
-  `:uncertain` の印を付けて返す。読む側は、見えるか分からない行を、埋めたりつないだりする根拠には使わず、
-  止める根拠 (要確認の行、2つ目の `Issue:` の行) には使う。こうして、見分けを誤っても、使わない側に倒れる。
-  見えるか分からない行にするのは、次のとき。
+  - コードブロック: 字下げが3つまでの印で開き、閉じる行まで外す (見分け方は `BrainCase.Factory.CodeFence`)
+  - コメントの塊: 引用とリストの外の、行の頭 (字下げなし) の `<!--` から、`-->` で終わる行まで外す。
+    閉じていなければ、本文の終わりまで外す (画面でも、閉じていない `<!--` がその後をすべて隠す)
+  - 1行のコメント: `<!--` と、その後の `-->` が1つずつの行。行の頭 (引用とリストの印の後) から `-->` で
+    終わるなら、行を外す。行の途中なら、コメントだけを外す (その行と、同じ段落の前の行に、` と \\ と、
+    ほかの `<` がないときだけ。インラインのコードや、無効にした印で、画面の見え方が変わるため)
+  - ほかの行は、そのまま見える行にする
 
-  - 行の途中の `<!--` が、その行で閉じず、空の行までの後の行に `-->` があるとき (間にリストの項目などがあると、
-    画面では段落が終わり、コメントにならないことがある)
-  - 引用やリストの中で始まったコメントの塊が、`-->` の前に、引用の印の少ない行か、字下げの浅い行をはさむとき
-    (画面では、塊が引用やリストと一緒に終わり、閉じていない `<!--` が本文の終わりまでを隠すことがある)。
-    その行から本文の終わりまでを、見えるか分からない行にする
-  - コメントの塊の `-->` の後ろに文がある行 (画面では、チェックボックスにならない文として出る)
-  - 4つ以上の字下げのコードブロック (画面では、リストの続きのこともある) と、ほかの HTML の塊 (`<details>` など)
-  - 前の行から続くかもしれないインラインのコードと、`<!--` が同じ行にあるとき
+  それ以外の形 (行をまたぐ行の途中のコメント、`-->` の後ろに文がある行、引用やリストの中の行をまたぐコメント、
+  リストの印と同じ行のコードブロックの印、4つ以上の字下げで開くコードブロック、空の行の後の4つ以上の字下げ、
+  HTML の塊など) が出たら、その行から本文の終わりまでを、見えるか分からない行にする。
 
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
   """
 
   alias BrainCase.Factory.CodeFence
-  alias BrainCase.Factory.MarkdownText.Inline
 
   @typedoc "画面で見える (`:visible`) か、見えるか分からない (`:uncertain`) か"
   @type visibility :: :visible | :uncertain
 
-  @typedoc "行。見える行は、行の途中のコメントを外した文。見えるか分からない行は、元の行"
+  @typedoc "行。見える行は、1行のコメントを外した文。見えるか分からない行は、元の行"
   @type line :: {visibility(), String.t()}
 
   @comment_open "<!--"
   @comment_close "-->"
   @indented_code 4
   @list_marker ~r/^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/
-  @raw_html ~r/^<(script|pre|style|textarea)(?:[\s>]|$)/i
-  @html_tag ~r/^<\/?[A-Za-z][A-Za-z0-9-]*(?:[\s\/>]|$)/
-  # 段落を終わらせるかもしれない行 (見出し、リストの項目、コードブロック、HTML、区切りの線、見出しの下線)
-  @block_start ~r/^(?:\#{1,6}(?:\s|$)|(?:[-*+]|\d{1,9}[.)])(?:\s|$)|`{3,}|~{3,}|<|(?:[-*_][ \t]*){3,}$|=+[ \t]*$)/
+  @fence_mark ~r/^(?:`{3,}|~{3,})/
+  # 行の途中のコメントのそばにあると、画面の見え方が変わる字 (インラインのコード、無効にした印、HTML)
+  @risky ~r/[`\\<]/
 
-  @initial %{mode: :normal, fence: nil, blank_before: true, tick: nil}
+  @initial %{mode: :normal, fence: nil, blank_before: true, risky_paragraph: false}
 
   @doc """
   本文の行を、元の順で返す。画面で見えない行 (コメントとコードブロック) は外す。行の終わりの CR は残す。
@@ -61,74 +56,77 @@ defmodule BrainCase.Factory.MarkdownText do
 
   defp walk([], _state, acc), do: acc |> Enum.reverse() |> List.flatten()
 
+  defp walk([line | rest], %{mode: :uncertain} = state, acc),
+    do: walk(rest, state, [{:uncertain, line} | acc])
+
   defp walk([line | rest], state, acc) do
-    {emitted, rest, state} = step(line, rest, state)
-    walk(rest, state, [emitted | acc])
-  end
-
-  # 画面で見えるか分からなくなった後 (閉じていない `<!--` が、その後をすべて隠すかもしれない)
-  defp step(line, rest, %{mode: :uncertain_rest} = state), do: {[{:uncertain, line}], rest, state}
-
-  # コメントの塊の中
-  defp step(line, rest, %{mode: :comment} = state) do
-    if String.contains?(line, @comment_close),
-      do: {comment_end(line), rest, %{state | mode: :normal, blank_before: false}},
-      else: {[], rest, state}
-  end
-
-  # HTML の塊 (<details> など) の中で、閉じていない `<!--` があれば、その後をすべて隠すかもしれない
-  defp step(line, rest, %{mode: {:html, _close}} = state) do
-    if unclosed_comment?(line),
-      do: {[{:uncertain, line}], rest, %{state | mode: :uncertain_rest}},
-      else: html_line(line, rest, state)
-  end
-
-  # 4つ以上の字下げのコードブロック。字下げの少ない行で終わる
-  defp step(line, rest, %{mode: :indented} = state) do
-    {_depth, content} = CodeFence.strip_quotes(line, :all)
-
-    cond do
-      blank?(content) -> {[{:visible, line}], rest, state}
-      CodeFence.indent_width(content) >= @indented_code -> {[{:uncertain, line}], rest, state}
-      true -> step(line, rest, %{state | mode: :normal})
+    case step(line, state) do
+      :uncertain -> walk(rest, %{state | mode: :uncertain}, [{:uncertain, line} | acc])
+      {emitted, state} -> walk(rest, state, [emitted | acc])
     end
   end
 
-  defp step(line, rest, %{fence: %CodeFence{} = fence} = state) do
-    if shallower?(fence, line),
-      do: {[{:uncertain, line}], rest, %{state | fence: nil, mode: :uncertain_rest}},
-      else: fence_line(line, rest, state, fence)
+  # コメントの塊の中。`-->` で終わる行で閉じる
+  defp step(line, %{mode: :comment} = state) do
+    cond do
+      not String.contains?(line, @comment_close) -> {[], state}
+      ends_after_close?(line) -> {[], %{state | mode: :normal, blank_before: false}}
+      true -> :uncertain
+    end
   end
 
-  defp step(line, rest, state) do
+  defp step(line, %{fence: %CodeFence{} = fence} = state) do
+    case CodeFence.next(fence, line) do
+      {:code, next} ->
+        if shallower?(fence, line), do: :uncertain, else: {[], %{state | fence: next}}
+
+      {:text, nil} ->
+        step(line, %{state | fence: nil})
+    end
+  end
+
+  defp step(line, state) do
     {depth, content} = CodeFence.strip_quotes(line, :all)
-    block = block_text(content)
+    {has_marker, block} = block_text(content)
+    indent = CodeFence.indent_width(content)
 
     cond do
       blank?(content) ->
-        {[{:visible, line}], rest, %{state | blank_before: true, tick: nil}}
+        {[{:visible, line}], %{state | blank_before: true, risky_paragraph: false}}
 
-      fence = opening_fence(line) ->
-        {code(fence, line), rest, %{state | fence: fence, blank_before: false, tick: nil}}
+      Regex.match?(@fence_mark, block) ->
+        fence(line, state, has_marker)
 
-      state.blank_before and CodeFence.indent_width(content) >= @indented_code ->
-        {[{:uncertain, line}], rest, %{state | mode: :indented, blank_before: false, tick: nil}}
-
-      String.starts_with?(block, @comment_open) ->
-        comment_start(line, rest, state, {depth, String.length(content) - String.length(block)})
-
-      Regex.match?(@raw_html, block) or Regex.match?(@html_tag, block) ->
-        html_start(line, rest, state, block)
+      state.blank_before and indent >= @indented_code ->
+        :uncertain
 
       true ->
-        inline(line, rest, state, content)
+        content_line(line, block, state, depth == 0 and not has_marker and indent == 0)
     end
   end
 
-  defp fence_line(line, rest, state, fence) do
-    case CodeFence.next(fence, line) do
-      {:code, next} -> {code(fence, line), rest, %{state | fence: next, blank_before: false}}
-      {:text, nil} -> step(line, rest, %{state | fence: nil})
+  # 引用とリストの印の後の中身で分ける
+  defp content_line(line, block, state, top_level) do
+    cond do
+      String.starts_with?(block, @comment_open) -> comment_block(line, state, top_level)
+      String.starts_with?(block, "<") -> :uncertain
+      String.contains?(line, @comment_open) -> inline_comment(line, state)
+      true -> text(line, line, state)
+    end
+  end
+
+  # コードブロックを開く行。リストの印と同じ行のものと、4つ以上の字下げのものは読まない
+  defp fence(_line, _state, true), do: :uncertain
+
+  defp fence(line, state, false) do
+    case CodeFence.next(nil, line) do
+      {:code, fence} ->
+        if CodeFence.indented?(fence),
+          do: :uncertain,
+          else: {[], %{state | fence: fence, blank_before: false, risky_paragraph: false}}
+
+      {:text, nil} ->
+        text(line, line, state)
     end
   end
 
@@ -139,171 +137,63 @@ defmodule BrainCase.Factory.MarkdownText do
     indent > 0 and not blank?(content) and CodeFence.indent_width(content) < indent
   end
 
-  defp opening_fence(line) do
-    case CodeFence.next(nil, line) do
-      {:code, fence} -> fence
-      {:text, nil} -> nil
-    end
-  end
-
-  # コードブロックの行。4つ以上の字下げで開いたものは、見えるか分からない行にする
-  defp code(fence, line), do: hidden(not CodeFence.indented?(fence), line)
-
-  # コメントの塊の始まり。container は、始まった所の引用の深さと、`<!--` の前の幅 (リストの中なら、その字下げ)
-  defp comment_start(line, rest, state, container) do
-    state = %{state | blank_before: false, tick: nil}
+  # 行の頭の `<!--`。1行で `-->` で終わるものか、引用とリストの外の字下げなしの塊だけを読む
+  defp comment_block(line, state, top_level) do
+    state = %{state | blank_before: false, risky_paragraph: false}
 
     cond do
-      String.contains?(line, @comment_close) -> {comment_end(line), rest, state}
-      inside_until_close?(rest, container) -> {[], rest, %{state | mode: :comment}}
-      true -> {[{:uncertain, line}], rest, %{state | mode: :uncertain_rest}}
+      count(line, @comment_open) != 1 -> :uncertain
+      String.contains?(line, @comment_close) -> closed_block(line, state)
+      top_level -> {[], %{state | mode: :comment}}
+      true -> :uncertain
     end
   end
 
-  # `-->` のある行 (なければ本文の終わり) まで、どの行も、始まった所の引用とリストの中にあるか。
-  # 引用の印が減った行と、字下げの浅い行は、引用やリストを終わらせる (空の行は、引用の外のときだけ続く)
-  defp inside_until_close?([], _container), do: true
+  defp closed_block(line, state),
+    do: if(ends_after_close?(line), do: {[], state}, else: :uncertain)
 
-  defp inside_until_close?([line | rest], {depth, width} = container) do
-    {line_depth, content} = CodeFence.strip_quotes(line, :all)
-
-    inside =
-      line_depth >= depth and
-        ((blank?(content) and depth == 0) or CodeFence.indent_width(content) >= width)
-
-    cond do
-      not inside -> false
-      String.contains?(line, @comment_close) -> true
-      true -> inside_until_close?(rest, container)
+  # 行の途中の `<!--`。同じ行で閉じる1つだけを外す。`<!-->` と `<!--->` は、そこで閉じる
+  # (`-->` は `<!--` の `--` から探す)
+  defp inline_comment(line, state) do
+    with false <- state.risky_paragraph,
+         1 <- count(line, @comment_open),
+         [before, after_open] <- String.split(line, @comment_open, parts: 2),
+         [_comment, after_close] <- String.split("--" <> after_open, @comment_close, parts: 2),
+         false <- Regex.match?(@risky, before <> after_close) do
+      text(before <> after_close, line, state)
+    else
+      _other -> :uncertain
     end
   end
 
-  # コメントの塊の終わりの行。`-->` の後ろに文があれば、画面ではその文が出るので、見えるか分からない行にする
-  defp comment_end(line) do
-    after_close = line |> String.split(@comment_close) |> List.last() |> String.trim()
-    if after_close == "", do: [], else: [{:uncertain, line}]
+  defp text(shown, line, state) do
+    risky = state.risky_paragraph or Regex.match?(@risky, line)
+    {[{:visible, shown}], %{state | blank_before: false, risky_paragraph: risky}}
   end
 
-  defp unclosed_comment?(line) do
-    case :binary.match(line, @comment_open) do
-      {at, _len} ->
-        not String.contains?(binary_part(line, at, byte_size(line) - at), @comment_close)
-
-      :nomatch ->
-        false
-    end
+  # 最初の `-->` の後ろが空白だけか (後ろに文があると、画面ではその文が出る)
+  defp ends_after_close?(line) do
+    [_comment, after_close] = String.split(line, @comment_close, parts: 2)
+    blank?(after_close)
   end
 
-  # HTML の塊 (<details> など) は空の行で、<pre> などは閉じるタグの行で終わる
-  defp html_line(line, rest, %{mode: {:html, :blank}} = state) do
-    if blank?(line),
-      do: {[{:visible, line}], rest, %{state | mode: :normal, blank_before: true}},
-      else: {[{:uncertain, line}], rest, state}
-  end
+  defp count(line, pattern), do: length(String.split(line, pattern)) - 1
 
-  defp html_line(line, rest, %{mode: {:html, close}} = state) do
-    state =
-      if Regex.match?(close, line), do: %{state | mode: :normal, blank_before: false}, else: state
-
-    {[{:uncertain, line}], rest, state}
-  end
-
-  defp html_start(line, rest, state, block) do
-    state = %{state | blank_before: false, tick: nil}
-
-    if unclosed_comment?(line),
-      do: {[{:uncertain, line}], rest, %{state | mode: :uncertain_rest}},
-      else: html_block(line, rest, state, block)
-  end
-
-  defp html_block(line, rest, state, block) do
-    case Regex.run(@raw_html, block, capture: :all_but_first) do
-      [tag] ->
-        close = Regex.compile!("</#{tag}>", "i")
-        mode = if Regex.match?(close, line), do: :normal, else: {:html, close}
-        {[{:uncertain, line}], rest, %{state | mode: mode}}
-
-      nil ->
-        {[{:uncertain, line}], rest, %{state | mode: {:html, :blank}}}
-    end
-  end
-
-  defp inline(line, rest, state, content) do
-    {text, cr} = split_cr(line)
-    tick = if block_start?(content), do: nil, else: state.tick
-    state = %{state | blank_before: false}
-
-    case Inline.scan(text, tick) do
-      {:visible, kept, tick} -> {[{:visible, kept <> cr}], rest, %{state | tick: tick}}
-      {:uncertain, tick} -> {[{:uncertain, line}], rest, %{state | tick: tick}}
-      {:open, prefix, tail} -> open_comment(line, rest, state, {prefix, tail, cr})
-    end
-  end
-
-  # 行の途中の `<!--` が、その行で閉じないとき。空の行までの後の行を見る
-  defp open_comment(line, rest, state, {prefix, tail, cr}) do
-    case find_close(rest, 0, false) do
-      {:closed, index, false} ->
-        {closing, rest} = consume(rest, index)
-        {[{:visible, prefix <> cr}, {:uncertain, closing}], rest, %{state | tick: nil}}
-
-      {:closed, index, true} ->
-        {consumed, rest} = Enum.split(rest, index + 1)
-        {Enum.map([line | consumed], &{:uncertain, &1}), rest, %{state | tick: nil}}
-
-      :literal ->
-        {[{:visible, prefix <> tail <> cr}], rest, %{state | tick: Inline.ticks(tail, nil)}}
-    end
-  end
-
-  # 画面で隠れる間の行を外し、閉じる行を返す
-  defp consume(rest, index) do
-    {_hidden, [closing | rest]} = Enum.split(rest, index)
-    {closing, rest}
-  end
-
-  # `-->` のある行を探す。空の行か、コードブロックを開く行 (段落が必ず終わる) で止める。
-  # 途中に段落を終わらせるかもしれない行があったかも返す
-  defp find_close([], _index, _block_seen), do: :literal
-
-  defp find_close([line | rest], index, block_seen) do
-    {_depth, content} = CodeFence.strip_quotes(line, :all)
-
-    cond do
-      blank?(content) or opening_fence(line) != nil ->
-        :literal
-
-      String.contains?(line, @comment_close) ->
-        {:closed, index, block_seen or block_start?(content)}
-
-      true ->
-        find_close(rest, index + 1, block_seen or block_start?(content))
-    end
-  end
-
-  defp block_start?(content), do: Regex.match?(@block_start, String.trim_leading(content))
-
-  # リストの印を外した、行の中身
+  # リストの印を外した、行の中身。リストの印があったかも返す
   defp block_text(content) do
     case Regex.run(@list_marker, content) do
       [marker] ->
-        block_text(
-          binary_part(content, byte_size(marker), byte_size(content) - byte_size(marker))
-        )
+        {_marker, block} =
+          block_text(
+            binary_part(content, byte_size(marker), byte_size(content) - byte_size(marker))
+          )
+
+        {true, block}
 
       nil ->
-        String.trim_leading(content)
+        {false, String.trim_leading(content)}
     end
   end
 
-  defp hidden(true, _line), do: []
-  defp hidden(false, line), do: [{:uncertain, line}]
-
   defp blank?(line), do: String.trim(line) == ""
-
-  defp split_cr(line) do
-    if String.ends_with?(line, "\r"),
-      do: {String.slice(line, 0..-2//1), "\r"},
-      else: {line, ""}
-  end
 end

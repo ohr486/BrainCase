@@ -186,12 +186,10 @@ defmodule BrainCase.Factory.ChecklistFillTest do
       assert ChecklistFill.fill(@issue, pr, 70).filled == 0
     end
 
-    test "PR の本文のインラインのコードの中の `<!--` で、下の要確認の行を消さない" do
+    test "PR の本文のインラインのコードのそばの `<!--` から後は、埋める根拠に使わない" do
       pr = "- [x] 一つ目の条件 → 根拠 `<!--` を数えない\n  - 要確認: x\n- [x] 二つ目の条件"
 
-      result = ChecklistFill.fill(@issue, pr, 70)
-      assert result.filled == 1
-      assert result.body =~ "- [x] 二つ目の条件"
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
     end
 
     test "PR の本文の、画面でコードブロックの中にある項目は、`-->` の後でも使わない" do
@@ -209,7 +207,7 @@ defmodule BrainCase.Factory.ChecklistFillTest do
     end
 
     test "PR の本文の、画面で見えるか分からない項目は使わないが、その下の要確認の行は効かせる" do
-      pr = "text\n\n    - [x] 一つ目の条件\n      - 要確認: x\n\n- [x] 一つ目の条件\n- [x] 二つ目の条件"
+      pr = "- [x] 一つ目の条件\n- [x] 二つ目の条件\n\n<details>\n- [x] 一つ目の条件\n  - 要確認: x"
 
       result = ChecklistFill.fill(@issue, pr, 70)
       assert result.filled == 1
