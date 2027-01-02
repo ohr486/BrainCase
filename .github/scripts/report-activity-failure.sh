@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # 利用状況の取り込み (定期の実行) が2回続けて落ちたときに、Issue で知らせる
-# (.github/workflows/activity-record.yml の report-failure から呼ぶ。#179)
+# (.github/workflows/activity-record.yml の report-activity-failure から呼ぶ。#179)
 # - 1回目の失敗は知らせない。前の3日分を重ねて取り込むので、次の実行で埋まる
 # - 2回続けて落ちたら知らせる。3回続けて落ちると、取り込めない日ができる (その前に、人が手で取り込めるようにする)
 # - 知らせる Issue がもう開いていれば、回数によらず、コメントを足す
 # Issue の本文は、作業のテンプレート (templates/issue/task.yml) と同じ見出しで書く (CLI や API で作るときの決まり)
-# 必要な環境変数: GH_TOKEN (actions: read、issues: write)、GH_REPO、RUN_ID (この実行の id)、RUN_URL (この実行の URL)
+# - 定期の実行を人が手で動かし直したもの (2回目からの試み) は、動かした人が結果を見るので知らせない
+# 必要な環境変数: GH_TOKEN (actions: read、issues: write)、GH_REPO、RUN_ID (この実行の id)、RUN_ATTEMPT (この実行の試みの回数)、
+# RUN_URL (この実行の URL)
 set -euo pipefail
+
+if [ "${RUN_ATTEMPT}" != "1" ]; then
+  echo "::notice::手で動かし直した実行 (試みの ${RUN_ATTEMPT} 回目) なので、知らせない"
+  exit 0
+fi
 
 title="利用状況の取り込みが続けて落ちている (activity record)"
 
@@ -30,7 +37,7 @@ fi
 body=$(cat <<EOF
 ### 目的
 
-利用状況の取り込み (\`.github/workflows/activity-record.yml\` の定期の実行) が、2回続けて落ちた。毎日、前の3日分を重ねて取り込むので、もう1回落ちると、取り込めない日ができる。原因を確かめて直し、落ちていた期間を取り込む。
+利用状況の取り込み (\`.github/workflows/activity-record.yml\` の定期の実行) が、2回以上続けて落ちた。毎日、前の3日分を重ねて取り込むので、3回続けて落ちていれば、もう取り込めない日がある (2回なら、次にもう1回落ちると、取り込めない日ができる)。原因を確かめて直し、落ちていた期間を取り込む。
 
 落ちた実行: ${RUN_URL} (前の定期の実行も、結果が \`${previous}\` だった)
 

@@ -2,7 +2,7 @@
 # - 1日に1回 (JST 5:00)、前の3日分 (UTC の日) の GitHub の出来事を取り込む。同じ出来事 (event_id) はもう書いてあれば
 #   書かないので、重ねても増えない。2日続けて落ちても、次の実行で埋まる
 # - それより長く落ちたときと、過去の分は、人が期間を決めて手で動かす (workflow_dispatch。develop から)
-# - 定期の実行が2回続けて落ちたら、Issue で知らせる (report-failure。#179)
+# - 定期の実行が2回続けて落ちたら、Issue で知らせる (report-activity-failure。#179)
 # 何を書くかは Elixir (app/lib/brain_case/factory/activity*。BrainCase.Factory.Activity) が決める。Elixir は GitHub に
 # 通信しないので、この step が GitHub の JSON を集めてファイルで渡す (工場の判断の ADR)
 # 集めるジョブは読むだけの GITHUB_TOKEN で動き、書くジョブだけが記録の App のトークンを使う (環境 brain-data)。
@@ -237,9 +237,9 @@ jobs:
 
   # 定期の実行が2回続けて落ちたら、Issue で知らせる (#179)。1回目は、次の実行が前の3日分を取り込んで埋めるので知らせない。
   # 3回続けて落ちると取り込めない日ができるので、その前に人が気づけるようにする。判断は .github/scripts/report-activity-failure.sh
-  # 手で動かした実行 (workflow_dispatch) は、動かした人が結果を見るので知らせない
-  report-failure:
-    name: report failure
+  # 手で動かした実行 (workflow_dispatch) と、定期の実行を手で動かし直したもの (スクリプトで見る) は、動かした人が結果を見るので知らせない
+  report-activity-failure:
+    name: report activity failure
     needs: [collect, write]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
@@ -259,5 +259,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/report-activity-failure.sh
