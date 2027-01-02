@@ -16,7 +16,8 @@ label="needs:checklist"
 status=$(jq -r '.status' "${result}")
 
 if [ "${status}" = "skipped" ]; then
-  echo "埋めない: $(jq -r '.reason' "${result}")"
+  # つないだ番号が PR のもの (人の PR の本文の書き間違い) などで埋めないときは、警告で知らせる
+  echo "::warning::埋めない: $(jq -r '.reason' "${result}")"
   exit 0
 fi
 

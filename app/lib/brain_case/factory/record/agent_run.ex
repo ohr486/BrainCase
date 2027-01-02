@@ -43,7 +43,7 @@ defmodule BrainCase.Factory.Record.AgentRun do
   実装の PR は、PR の一覧から、工場の App が作り、ブランチの名前が `claude/issue-<Issue の番号>-` で始まり、
   エージェントの step が始まってからジョブが終わるまでに作ったものを探す。
   ブランチの名前は、工場のワークフローの Claude Code の Action が、起動した Issue の番号から作る
-  (`factory-merged.yml` と同じ読み方)。
+  (工場の PR のときの `factory-merged.yml` (`BrainCase.Factory.LinkedIssue`) と同じ読み方)。
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
   記録の Mix のタスク (`mix brain_case.factory.record_agent_runs`) から呼ぶ。

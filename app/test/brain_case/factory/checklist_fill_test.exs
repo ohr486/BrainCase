@@ -233,6 +233,16 @@ defmodule BrainCase.Factory.ChecklistFillTest do
 
       assert reason =~ "マージされていない"
     end
+
+    test "つないだ番号が PR のものなら埋めない (PR の本文を書き換えず、PR を閉じない)" do
+      assert {:skipped, reason} =
+               ChecklistFill.run(pull_request(true), %Issue{
+                 body: "- [ ] 一つ目の条件",
+                 pull_request: true
+               })
+
+      assert reason =~ "PR のもの"
+    end
   end
 
   describe "comment/1" do

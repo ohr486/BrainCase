@@ -5,7 +5,7 @@ defmodule BrainCase.Factory.Record.PullRequest do
 
   1行は、閉じた PR 1つの記録である。値は PR のほかに、PR とつないだ Issue のラベルの出来事 (工場が実装を始めてよい
   印を付けた時刻) からも作る。Issue の番号は、PR のブランチの名前 (`claude/issue-<番号>-`) から読む
-  (`factory-merged.yml` と同じ読み方。エージェントが書く本文からは読まない)。
+  (工場の PR のときの `factory-merged.yml` (`BrainCase.Factory.LinkedIssue`) と同じ読み方。エージェントが書く本文からは読まない)。
   どの値も GitHub が付けるもの (`BrainCase.Factory.Record.GitHub.*`) から作るので、工場のエージェントは書き換えられない。
 
   - 工場の PR (作ったのが工場の App) で、閉じていて、ブランチの名前から Issue の番号が読めるものだけを記録する。

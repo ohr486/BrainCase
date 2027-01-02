@@ -11,7 +11,8 @@ defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
   埋めた後の Issue の本文を `--output-body` のファイルに、結果を `--output` の JSON に書く。
   Issue の本文の書き換え、コメント、閉じることは .github/scripts/report-factory-checklist.sh が行う。
 
-  - `{"status": "skipped", "reason": "..."}`: マージされていない PR (本文のファイルは書かない)
+  - `{"status": "skipped", "reason": "..."}`: マージされていない PR か、つないだ番号が PR のもの (Issue ではない)
+    (本文のファイルは書かない)
   - `{"status": "complete" | "incomplete", "filled": 数, "not_applicable": 数, "remaining": 数, "comment": "..."}`:
     埋めた。complete は残りがないこと
 
