@@ -48,6 +48,10 @@ defmodule BrainCase.Factory.IssueChecklistTest do
       assert IssueChecklist.unchecked("```\n```elixir\n- [ ] 例\n```\n- [ ] 外") == [{nil, 1}]
     end
 
+    test "リストの中のコードブロックを深い字下げの印で閉じた後のチェックボックスも数える (画面で見える)" do
+      assert IssueChecklist.unchecked("- [ ] A\n  ```\n  x\n    ```\n- [ ] B") == [{nil, 2}]
+    end
+
     test "本文が空か null なら、空のリストを返す" do
       assert IssueChecklist.unchecked("") == []
       assert IssueChecklist.unchecked(nil) == []

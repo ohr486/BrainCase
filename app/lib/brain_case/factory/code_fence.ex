@@ -9,10 +9,11 @@ defmodule BrainCase.Factory.CodeFence do
   見分け方は、GitHub の画面 (CommonMark / GFM) に近づけてある (#205)。
 
   - 開く行: 引用の印 (`>`) と字下げの後に、同じ印が3つ以上。``` で開く行の後ろ (言語の名前など) には ` を書けない
-  - 閉じる行: 字下げが3つまでで、開いたときと同じ印が、開いたときの数以上あり、後ろは空白だけ
-    (```` で開いたら ``` では閉じない。```elixir の行と、4つ以上の字下げの行では閉じない)。リストの中では、画面は
-    項目の中身の位置から字下げを数えるので、画面と違うことがある (読む側の `BrainCase.Factory.MarkdownText` が、
-    そういう行から後を見えるか分からない行にする)
+  - 閉じる行: 開いたときと同じ印が、開いたときの数以上あり、後ろは空白だけ (```` で開いたら ``` では閉じない。
+    ```elixir の行では閉じない)。字下げなしで開いたものは、字下げが3つまでの行だけで閉じる。字下げして開いたもの
+    (リストの中かもしれない) は、字下げを見ずに閉じる。画面は、リストの中では項目の中身の位置から字下げを数えるが、
+    本文だけでは中身の位置が決まらないため。深い字下げの行で閉じると、画面と違うことがある (PR の本文を読む
+    `BrainCase.Factory.MarkdownText` は、そういう行から後を見えるか分からない行にする)
   - 引用の中で開いたコードブロックは、引用が終わる (印が減る) と閉じる
   - 字下げは、いくつでも開く行とみなす (リストの中のコードブロックを見分けるため)。4つ以上の字下げは、画面では
     字下げのコードブロックや、段落の続きのこともあるので、`indented?/1` で知らせる (読む側が、見えるか分からない行として扱う)
@@ -24,6 +25,7 @@ defmodule BrainCase.Factory.CodeFence do
   @quote_marker ~r/^ {0,3}> ?/
   @opening ~r/^([ \t]*)(`{3,}|~{3,})(.*)$/
   @closing ~r/^ {0,3}(`{3,}|~{3,})[ \t]*\r?$/
+  @closing_any_indent ~r/^[ \t]*(`{3,}|~{3,})[ \t]*\r?$/
   @indented_code 4
 
   @enforce_keys [:char, :length, :depth, :indent]
@@ -117,7 +119,9 @@ defmodule BrainCase.Factory.CodeFence do
   end
 
   defp closing?(fence, rest) do
-    case Regex.run(@closing, rest, capture: :all_but_first) do
+    pattern = if fence.indent == 0, do: @closing, else: @closing_any_indent
+
+    case Regex.run(pattern, rest, capture: :all_but_first) do
       [marks] -> String.first(marks) == fence.char and String.length(marks) >= fence.length
       nil -> false
     end

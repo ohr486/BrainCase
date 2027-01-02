@@ -124,9 +124,37 @@ defmodule BrainCase.Factory.MarkdownTextTest do
                visible(["1. [x] A"]) ++ uncertain(["     ```", "   - 要確認: x"])
     end
 
-    test "リストの中で開いたコードブロックを、開いたときと同じ字下げの印で閉じれば、後ろは見える" do
+    test "リストの中で開いたコードブロックを、開いたときと同じか、3つまでの字下げの印で閉じれば、後ろは見える" do
       assert MarkdownText.lines("- [x] A\n  ```\n  x\n  ```\n- [x] B") ==
                visible(["- [x] A", "- [x] B"])
+
+      assert MarkdownText.lines("- [x] A\n  ```\n  x\n   ```\n- 要確認: y") ==
+               visible(["- [x] A", "- 要確認: y"])
+    end
+
+    test "すぐ前が段落の文ではない4つ以上の字下げの行 (画面では、字下げのコードブロック)" do
+      for before <- ["## 見出し", "```\nx\n```", "<!-- c -->", "***", "| a |\n| - |"] do
+        body = before <> "\n    - [x] 条件A"
+
+        assert {:uncertain, "    - [x] 条件A"} in MarkdownText.lines(body), body
+        refute {:visible, "    - [x] 条件A"} in MarkdownText.lines(body), body
+      end
+
+      assert MarkdownText.lines("本文\n>     - [x] 条件A") ==
+               visible(["本文"]) ++ uncertain([">     - [x] 条件A"])
+    end
+
+    test "字下げのある引用の印と、リストの印の後の引用の印 (リストと引用が重なる所)" do
+      assert MarkdownText.lines("- > ```\n  > - [x] A\n  > ```\n- [x] B") ==
+               uncertain(["- > ```", "  > - [x] A", "  > ```", "- [x] B"])
+
+      assert MarkdownText.lines("- a\n  - b\n    > ```\n    > - [x] A\n    > ```") ==
+               visible(["- a", "  - b"]) ++ uncertain(["    > ```", "    > - [x] A", "    > ```"])
+
+      assert MarkdownText.lines("- 前\n  > ```\n  > x\n> ```\n> - [x] A\n> ```") ==
+               visible(["- 前"]) ++ uncertain(["  > ```", "  > x", "> ```", "> - [x] A", "> ```"])
+
+      assert MarkdownText.lines("> > a\n> b") == visible(["> > a", "> b"])
     end
 
     test "字下げして開いたコードブロックの中の、浅い字下げの行" do

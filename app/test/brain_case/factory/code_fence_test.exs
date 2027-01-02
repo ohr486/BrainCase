@@ -23,6 +23,11 @@ defmodule BrainCase.Factory.CodeFenceTest do
     assert text("~~~\n```\na\n~~~\nb") == ["b"]
   end
 
+  test "字下げなしで開いたものは、4つ以上の字下げの行では閉じない。字下げして開いたものは、字下げを見ずに閉じる" do
+    assert text("```\n    ```\na\n```\nb") == ["b"]
+    assert text("- A\n  ```\n  x\n    ```\n- B") == ["- A", "- B"]
+  end
+
   test "閉じる行の後ろに文があれば閉じない" do
     assert text("```\n```elixir\na\n```\nb") == ["b"]
   end

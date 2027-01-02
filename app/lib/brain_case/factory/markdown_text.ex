@@ -18,12 +18,18 @@ defmodule BrainCase.Factory.MarkdownText do
   - 1行のコメント: `<!--` と、その後の `-->` が1つずつの行。行の頭 (引用とリストの印の後) から `-->` で
     終わるなら、行を外す。行の途中なら、コメントだけを外す (その行と、同じ段落の前の行に、` と \\ と、
     ほかの `<` がないときだけ。インラインのコードや、無効にした印で、画面の見え方が変わるため)
+  - 4つ以上の字下げの行: すぐ前の行が、同じ引用の深さの段落の文 (見出し、区切り線、表の行ではない地の文か、
+    リストの項目の文) のときだけ、段落やリストの項目の続きとして読む
   - ほかの行は、そのまま見える行にする
 
-  それ以外の形 (行をまたぐ行の途中のコメント、`-->` の後ろに文がある行、引用やリストの中の行をまたぐコメント、
-  リストの印と同じ行のコードブロックの印、4つ以上の字下げで開くコードブロック、字下げして開いたコードブロックの中の、
-  CodeFence では閉じないが字下げを外すと閉じる印になる行、空の行の後の4つ以上の字下げ、
-  HTML の塊など) が出たら、その行から本文の終わりまでを、見えるか分からない行にする。
+  それ以外の形が出たら、その行から本文の終わりまでを、見えるか分からない行にする。例:
+
+  - 行をまたぐ行の途中のコメント、`-->` の後ろに文がある行、引用やリストの中の行をまたぐコメント、HTML の塊
+  - リストの印と同じ行のコードブロックの印、4つ以上の字下げで開くコードブロックの印
+  - 字下げして開いたコードブロックを、開いた行と3つのどちらよりも深い字下げの行で閉じるもの
+    (画面は、リストの中では項目の中身の位置から字下げを数えるので、閉じるか決まらない)
+  - すぐ前が段落の文ではない4つ以上の字下げの行 (画面では、字下げのコードブロックになる)
+  - 字下げのある引用の印、リストの印の後の引用の印 (リストと引用が重なる所)
 
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
   """
@@ -41,11 +47,17 @@ defmodule BrainCase.Factory.MarkdownText do
   @indented_code 4
   @list_marker ~r/^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/
   @fence_mark ~r/^(?:`{3,}|~{3,})/
-  @closing_mark ~r/^(`{3,}|~{3,})[ \t]*\r?$/
   # 行の途中のコメントのそばにあると、画面の見え方が変わる字 (インラインのコード、無効にした印、HTML)
   @risky ~r/[`\\<]/
 
-  @initial %{mode: :normal, fence: nil, blank_before: true, risky_paragraph: false}
+  # 引用の印 (字下げのあるもの。行の頭の字下げなしの印の後も見る)
+  @indented_quote ~r/^(?:> ?)*+[ \t]+>/
+  # 段落の文にならない行 (見出し、区切り線、setext の下線、表の行)
+  @not_paragraph ~r/^(?:\#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$|=+[ \t]*$)|\|/
+  @fence_close_indent 3
+
+  # paragraph は、前の行が段落の文なら、その引用の深さ。そうでなければ nil
+  @initial %{mode: :normal, fence: nil, paragraph: nil, risky_paragraph: false}
 
   @doc """
   本文の行を、元の順で返す。画面で見えない行 (コメントとコードブロック) は外す。行の終わりの CR は残す。
@@ -72,7 +84,7 @@ defmodule BrainCase.Factory.MarkdownText do
   defp step(line, %{mode: :comment} = state) do
     cond do
       not String.contains?(line, @comment_close) -> {[], state}
-      ends_after_close?(line) -> {[], %{state | mode: :normal, blank_before: false}}
+      ends_after_close?(line) -> {[], %{state | mode: :normal, paragraph: nil}}
       true -> :uncertain
     end
   end
@@ -80,7 +92,8 @@ defmodule BrainCase.Factory.MarkdownText do
   defp step(line, %{fence: %CodeFence{} = fence} = state) do
     case CodeFence.next(fence, line) do
       {:code, next} ->
-        if shallower?(fence, line) or (next != nil and deep_closing?(fence, line)),
+        # CodeFence が閉じた行 (next が nil) だけ、画面でも閉じるかを確かめる
+        if shallower?(fence, line) or (next == nil and deep_closing?(fence, line)),
           do: :uncertain,
           else: {[], %{state | fence: next}}
 
@@ -94,43 +107,63 @@ defmodule BrainCase.Factory.MarkdownText do
     {has_marker, block} = block_text(content)
     indent = CodeFence.indent_width(content)
 
+    paragraph = paragraph_depth(block, depth)
+
     cond do
       blank?(content) ->
-        {[{:visible, line}], %{state | blank_before: true, risky_paragraph: false}}
+        {[{:visible, line}], %{state | paragraph: nil, risky_paragraph: false}}
+
+      nested_quote?(line, content, block) ->
+        :uncertain
 
       Regex.match?(@fence_mark, block) ->
-        fence(line, state, has_marker)
+        fence(line, state, has_marker, paragraph)
 
-      state.blank_before and indent >= @indented_code ->
+      indent >= @indented_code and state.paragraph != depth ->
         :uncertain
 
       true ->
-        content_line(line, block, state, depth == 0 and not has_marker and indent == 0)
+        content_line(line, block, state, {top_level?(depth, has_marker, indent), paragraph})
     end
   end
 
+  # 字下げのある引用の印、リストの印の後の引用の印、4つ以上の字下げの引用の印 (リストの中の引用かもしれない)
+  defp nested_quote?(line, content, block) do
+    Regex.match?(@indented_quote, line) or String.starts_with?(String.trim_leading(content), ">") or
+      String.starts_with?(block, ">")
+  end
+
+  # 段落の文になる行なら、その引用の深さ (次の行の4つ以上の字下げが、段落やリストの項目の続きになる)
+  defp paragraph_depth("", _depth), do: nil
+
+  defp paragraph_depth(block, depth),
+    do: if(Regex.match?(@not_paragraph, block), do: nil, else: depth)
+
+  # 引用とリストの外の、字下げのない行か
+  defp top_level?(depth, has_marker, indent), do: depth == 0 and not has_marker and indent == 0
+
   # 引用とリストの印の後の中身で分ける
-  defp content_line(line, block, state, top_level) do
+  defp content_line(line, block, state, {top_level, paragraph}) do
     cond do
       String.starts_with?(block, @comment_open) -> comment_block(line, state, top_level)
       String.starts_with?(block, "<") -> :uncertain
-      String.contains?(line, @comment_open) -> inline_comment(line, state)
-      true -> text(line, line, state)
+      String.contains?(line, @comment_open) -> inline_comment(line, state, paragraph)
+      true -> text(line, line, state, paragraph)
     end
   end
 
   # コードブロックを開く行。リストの印と同じ行のものと、4つ以上の字下げのものは読まない
-  defp fence(_line, _state, true), do: :uncertain
+  defp fence(_line, _state, true, _paragraph), do: :uncertain
 
-  defp fence(line, state, false) do
+  defp fence(line, state, false, paragraph) do
     case CodeFence.next(nil, line) do
       {:code, fence} ->
         if CodeFence.indented?(fence),
           do: :uncertain,
-          else: {[], %{state | fence: fence, blank_before: false, risky_paragraph: false}}
+          else: {[], %{state | fence: fence, paragraph: nil, risky_paragraph: false}}
 
       {:text, nil} ->
-        text(line, line, state)
+        text(line, line, state, paragraph)
     end
   end
 
@@ -141,23 +174,16 @@ defmodule BrainCase.Factory.MarkdownText do
     indent > 0 and not blank?(content) and CodeFence.indent_width(content) < indent
   end
 
-  # 字下げして開いたコードブロック (リストの中かもしれない) の中の、字下げを外すと閉じる印になる行か。
-  # リストの中なら、画面では、項目の中身の位置から数えて3つまでの字下げの印で閉じるが、ここでは見分けない。
-  # CodeFence が閉じた行には当てない
-  defp deep_closing?(%CodeFence{indent: 0}, _line), do: false
-
-  defp deep_closing?(%CodeFence{char: char, length: length}, line) do
+  # CodeFence が閉じた行が、画面でも閉じるか分からないか。字下げして開いたもの (リストの中かもしれない) を、
+  # 開いた行と3つのどちらよりも深い字下げの行で閉じると、画面では、項目の中身の位置から数えて閉じないことがある
+  defp deep_closing?(%CodeFence{indent: indent}, line) do
     {_depth, content} = CodeFence.strip_quotes(line, :all)
-
-    case Regex.run(@closing_mark, String.trim_leading(content), capture: :all_but_first) do
-      [marks] -> String.first(marks) == char and String.length(marks) >= length
-      nil -> false
-    end
+    CodeFence.indent_width(content) > max(indent, @fence_close_indent)
   end
 
   # 行の頭の `<!--`。1行で `-->` で終わるものか、引用とリストの外の字下げなしの塊だけを読む
   defp comment_block(line, state, top_level) do
-    state = %{state | blank_before: false, risky_paragraph: false}
+    state = %{state | paragraph: nil, risky_paragraph: false}
 
     cond do
       count(line, @comment_open) != 1 -> :uncertain
@@ -172,21 +198,21 @@ defmodule BrainCase.Factory.MarkdownText do
 
   # 行の途中の `<!--`。同じ行で閉じる1つだけを外す。`<!-->` と `<!--->` は、そこで閉じる
   # (`-->` は `<!--` の `--` から探す)
-  defp inline_comment(line, state) do
+  defp inline_comment(line, state, paragraph) do
     with false <- state.risky_paragraph,
          1 <- count(line, @comment_open),
          [before, after_open] <- String.split(line, @comment_open, parts: 2),
          [_comment, after_close] <- String.split("--" <> after_open, @comment_close, parts: 2),
          false <- Regex.match?(@risky, before <> after_close) do
-      text(before <> after_close, line, state)
+      text(before <> after_close, line, state, paragraph)
     else
       _other -> :uncertain
     end
   end
 
-  defp text(shown, line, state) do
+  defp text(shown, line, state, paragraph) do
     risky = state.risky_paragraph or Regex.match?(@risky, line)
-    {[{:visible, shown}], %{state | blank_before: false, risky_paragraph: risky}}
+    {[{:visible, shown}], %{state | paragraph: paragraph, risky_paragraph: risky}}
   end
 
   # 最初の `-->` の後ろが空白だけか (後ろに文があると、画面ではその文が出る)
