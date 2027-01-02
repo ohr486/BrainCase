@@ -22,6 +22,7 @@ defmodule BrainCase do
   - `BrainCase.Docs` (文書のチェック。`app/lib/brain_case/docs/`): 最上位の
     モジュールはなく、外から呼ぶのは `@moduledoc` に「公開の API」と書いたモジュール
     である。起動のたびに読む文書の字数の上限を確かめる (CI の `docs size`)。
+    必須のチェックの判断をするので、工場の守りのコードに含める (工場のエージェントは編集しない)。
   """
 
   @doc """

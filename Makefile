@@ -119,6 +119,7 @@ docs-check: docs-lint links secrets docs-size ## 文書のチェックをまと�
 docs-size: ## 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数が、上限の中かを確かめる
 	# コンテナは app/ だけを見るので、リポジトリの直下を読み取り専用でつなぐ
 	$(COMPOSE) run --rm -v "$(CURDIR)":/repo:ro app mix brain_case.docs.check_startup_size --root /repo --limit $(STARTUP_DOCS_LIMIT)
+
 docs-lint: ## Markdown の書式を確かめる
 	docker run --rm -v "$(CURDIR)":/workdir $(MARKDOWNLINT_IMAGE)
 

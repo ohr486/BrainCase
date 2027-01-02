@@ -7,8 +7,12 @@ defmodule BrainCase.Docs.StartupSize do
   数え方は、知らせるだけの表 (`.github/scripts/report-docs-size.sh`) とそろえる。
 
   - 字数は、文字 (Unicode のコードポイント) の数。`wc -m` と同じで、改行も数える
-  - 取り込む行は、行の全体が `@パス` (空白を含まない) のもの。同じパスが2回あれば、2回数える
+  - 取り込む行は、起点のファイルの中で、行の全体が `@パス` (空白を含まない) のもの。同じパスが2回あれば、2回数える。
+    文の途中の `@パス` と、取り込んだ先の取り込みは数えない (取り込みはこの形で書くと決めてある。
+    brain/policy/constraints-and-settings.md の品質の `docs size`)
   - 取り込むファイルがなければ、0 字として数え、ないことを結果に出す
+
+  工場の守りのコードに含める (工場のエージェントは編集しない。必須のチェックの判断をするため)。
 
   判断だけを置き、ファイルは読まない (ソフトウェアアーキテクチャの ADR の決まり4)。読むのは
   `mix brain_case.docs.check_startup_size` である。
@@ -41,7 +45,7 @@ defmodule BrainCase.Docs.StartupSize do
   @doc """
   起点のファイルの中身から、取り込むファイルのパスを、書いた順に返す。
 
-      iex> BrainCase.Docs.StartupSize.includes("# 見出し\\n\\n@brain/policy/a.md\\n本文の @b.md は取り込まない\\n")
+      iex> BrainCase.Docs.StartupSize.includes("# 見出し\\n\\n@brain/policy/a.md\\n本文の @b.md は数えない\\n")
       ["brain/policy/a.md"]
   """
   @spec includes(String.t()) :: [String.t()]

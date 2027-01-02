@@ -14,7 +14,7 @@ defmodule BrainCase.Docs.StartupSizeTest do
       # CLAUDE.md
 
       @brain/policy/b.md
-      本文の中の @x.md は取り込まない
+      本文の中の @x.md は数えない
         @indented.md
       @with space.md
       @a.md

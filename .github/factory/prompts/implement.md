@@ -27,4 +27,4 @@
 - Issue の本文を書き換えること (Issue のチェックボックスは、人が PR を確かめてマージした後に、ワークフローが埋めます)
 - 生成の表示 (Generated with など) と、共作者の行を付けること
 - PR をマージしたり、承認したりすること
-- 工場の守りのコード (`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`) と、`app/test/test_helper.exs` を変えること (消すこと、Git の索引からだけ消すことを含む。多くは許可のルールで止まりますが、止まらない道もあり、人がレビューで見ます)。Issue が変えることを求めているときは、変えずに、PR の本文の満たしていない項目の理由で知らせてください (人か、手元で動くエージェントが変えます)
+- 工場の守りのコード (`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`、`app/lib/brain_case/docs/`、`app/lib/mix/tasks/brain_case.docs.*`、`app/test/brain_case/docs/`) と、`app/test/test_helper.exs` を変えること (消すこと、Git の索引からだけ消すことを含む。多くは許可のルールで止まりますが、止まらない道もあり、人がレビューで見ます)。Issue が変えることを求めているときは、変えずに、PR の本文の満たしていない項目の理由で知らせてください (人か、手元で動くエージェントが変えます)

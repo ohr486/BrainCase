@@ -186,7 +186,7 @@ jobs:
         # 上限の値は、工場のエージェントが緩められないここに置く (Makefile の STARTUP_DOCS_LIMIT とそろえる)。
         # 上げるのは、品質ゲートを緩める変更 (quality.md)。結果は、超えたときもジョブのまとめに出す
         working-directory: app
-        # Elixir のジョブと同じ環境にして、コンパイルの結果のキャッシュ (app/_build/test) を使う
+        # Elixir のジョブと同じ環境にして、同じキャッシュを使う
         env:
           MIX_ENV: test
         run: |

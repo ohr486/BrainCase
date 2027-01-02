@@ -41,7 +41,7 @@ count() { { content "$2" "" | grep -oE "$1" || true; } | wc -l | tr -d ' '; }
 # 起動のたびに読む文書: CLAUDE.md と、その中の `@パス` の行で取り込むファイル
 startup_chars() {
   local ref=$1 total=0 f n
-  for f in CLAUDE.md $(content CLAUDE.md "$ref" | sed -nE 's/^@([^ ]+)$/\1/p'); do
+  for f in CLAUDE.md $(content CLAUDE.md "$ref" | sed -nE 's/^@([^[:space:]]+)$/\1/p'); do
     # 取り込むファイルがなければ 0 として数える
     n=$(chars "$f" "$ref" 2>/dev/null) || n=0
     total=$((total + n))
