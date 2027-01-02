@@ -49,7 +49,7 @@ JSON は、GitHub の REST API で ruleset を作るときの本文と同じ形�
 
 ### gh で入れる
 
-リポジトリの直下で、管理者のアカウントで動かす (`OWNER/REPO` は対象のリポジトリ)。
+リポジトリの直下で、管理者のアカウントで動かす (`OWNER/REPO` は対象のリポジトリ)。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける (gh がいま使っているアカウントが管理者でないと、ruleset を読めても変えられない。`gh auth status` の Active account で分かる)。
 
 ```sh
 # ruleset を作る
@@ -78,7 +78,7 @@ gh api --method DELETE repos/OWNER/REPO/branches/develop/protection
 gh api --method DELETE repos/OWNER/REPO/branches/main/protection
 ```
 
-ファイルを変えたときは、作り直さずに上書きする: `gh api --method PUT repos/OWNER/REPO/rulesets/<id> --input <ファイル>`
+ファイルを変えたときは、作り直さずに上書きする: `gh api --method PUT repos/OWNER/REPO/rulesets/<id> --input <ファイル>` (複数のアカウントなら、上のとおり `GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける)
 
 ### 画面で読み込む
 

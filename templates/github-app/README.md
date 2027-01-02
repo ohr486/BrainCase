@@ -60,7 +60,7 @@ App を作る人は、工場を動かすリポジトリの管理者にする。
    - Required reviewers と Wait timer は設定しない (工場が実行のたびに人の承認を待って止まるため。起動の承認は `factory:ready` のラベルで行う)
    - 無料のプランの private のリポジトリでは、環境のシークレットを使えない。そのときはリポジトリのシークレットに置き、使うワークフローを工場のものに限る
 
-   gh で作るなら次のとおり (リポジトリの管理者のアカウントで)。
+   gh で作るなら次のとおり (リポジトリの管理者のアカウントで。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける)。
 
    ```sh
    gh api --method PUT repos/OWNER/REPO/environments/factory \
@@ -148,7 +148,7 @@ jobs:
 | 環境 (Environment) | `brain-data`。工場の `factory` とは分け、デフォルトブランチだけを許す | 環境のシークレットは、その環境を書いたジョブにだけ渡る。工場のエージェントが動くジョブ (`environment: factory`) からは、この鍵を使えない |
 | シークレットと変数 | 環境のシークレット `BRAIN_DATA_APP_PRIVATE_KEY` (`.pem` の中身)、環境の変数 `BRAIN_DATA_APP_CLIENT_ID` (Client ID) | — |
 
-環境を作り、秘密鍵と Client ID を置く gh のコマンドは次のとおり (リポジトリの管理者のアカウントで)。上の「作り方」のコマンドは `factory` の名前で書いてあるので、写すときに記録の App の鍵を `factory` に置かないようにする。
+環境を作り、秘密鍵と Client ID を置く gh のコマンドは次のとおり (リポジトリの管理者のアカウントで。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける)。上の「作り方」のコマンドは `factory` の名前で書いてあるので、写すときに記録の App の鍵を `factory` に置かないようにする。
 
 ```sh
 gh api --method PUT repos/OWNER/REPO/environments/brain-data \
