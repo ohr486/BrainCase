@@ -85,7 +85,7 @@ BrainCase 本体は **Elixir** で作る。
 - OSS として公開したとき、参加できる人は TypeScript や Python より少ない (T-5)
 - チームのプロダクトの技術スタックは、この ADR に縛られない。推奨の技術スタックは、M3 でケースの型として決める
 - テストに、プロパティベーステストの StreamData (Apache-2.0) を、テストだけの依存として足した (2027-01-02、#101)。品質ゲート (必須のチェック、カバレッジの値) は変えない。PropCheck と PropEr は、ライセンス (GPL-3.0) と版の出方から採らなかった。調べた結果は [調査のメモ](research/2027-01-02-property-based-testing.md)
-- 品質ゲートに、ワークフローの検査の actionlint (MIT) と、シェルスクリプトの検査の shellcheck (GPL-3.0) を足し、必須のチェック (`actionlint`) にした (2027-01-02、#197)。どちらも CI と手元で、版を固定したコンテナのイメージ (actionlint のもの。shellcheck も入っている) を動かすだけで、本体には入れない (shellcheck のライセンスは本体に及ばない)
+- 品質ゲートに、ワークフローの検査の actionlint (MIT) と、シェルスクリプトの検査の shellcheck (GPL-3.0) を足し、必須のチェック (`actionlint`) にした (2027-01-02、#197)。どちらも CI と手元で、版を固定したコンテナのイメージ (actionlint のもの。shellcheck も入っている) を動かすだけで、本体には入れない (shellcheck のライセンスは本体に及ばない)。Action の `run` を取り出すのに、yq (MIT) のイメージも同じく動かす (2027-01-02、#199)
 
 ## 見直す条件
 
