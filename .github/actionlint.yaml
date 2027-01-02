@@ -1,0 +1,8 @@
+# actionlint の設定 (.github/workflows/ci.yml の actionlint と、手元の make workflows-lint が読む)
+# このファイルの変更は人がレビューする (constraints.md の A-2)。無視を足すのは、品質ゲートを緩める変更 (quality.md)
+paths:
+  .github/workflows/**/*.{yml,yaml}:
+    ignore:
+      # actionlint 1.7.12 がまだ知らない GitHub の書き方だけを無視する。actionlint が対応したら外す
+      - 'unexpected key "queue" for "concurrency" section'
+      - 'unexpected key "cache-mode" for "workflow" section'

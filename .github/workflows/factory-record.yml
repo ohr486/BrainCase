@@ -242,7 +242,7 @@ jobs:
       && (needs.agent-runs.outputs.records != '' || needs.pull-request.outputs.records != '')
     # 記録のブランチへの書き込みは、1つずつ順に動かす (同時に書くと、後の push が早送りにならず拒まれる)
     # queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる (既定の single は、待ちを1つだけ残す)
-    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    # actionlint は queue を知らない (unexpected key "queue")。この指摘は .github/actionlint.yaml で無視している
     concurrency:
       group: factory-record-write
       cancel-in-progress: false

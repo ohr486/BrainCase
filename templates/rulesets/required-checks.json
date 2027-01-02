@@ -31,6 +31,7 @@
           { "context": "links (internal)", "integration_id": 15368 },
           { "context": "gitleaks", "integration_id": 15368 },
           { "context": "docs size", "integration_id": 15368 },
+          { "context": "actionlint", "integration_id": 15368 },
           { "context": "elixir / format", "integration_id": 15368 },
           { "context": "elixir / compile", "integration_id": 15368 },
           { "context": "elixir / lint (credo)", "integration_id": 15368 },

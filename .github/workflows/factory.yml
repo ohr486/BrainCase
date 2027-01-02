@@ -62,7 +62,7 @@ jobs:
     # 同じ Issue で同時に2つ実装しない (後から付け直したラベルは、前の実装が終わるのを待つ)
     # queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる (既定の single は、待ちを1つだけ残して古い待ちを取り消す)
     # 前の実行のレビューのジョブは待たないので、次の実装が、前のレビューと同時に動くことがある
-    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    # actionlint は queue を知らない (unexpected key "queue")。この指摘は .github/actionlint.yaml で無視している
     # ワークフローではなくジョブに付ける: ワークフローに付けると、ほかのラベル (工場が付ける factory:review など) で起動して
     # 条件で飛ばされる実行も同じ順番待ちに入り、人が付けた factory:ready の待っている実行を取り消してしまう (#61 の試しで見つけた)
     concurrency:

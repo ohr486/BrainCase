@@ -158,7 +158,7 @@ jobs:
     if: needs.collect.outputs.count != '0'
     # 記録のブランチへの書き込みは、工場の実行の記録 (factory-record.yml) と同じ組で、1つずつ順に動かす (同時に書くと、
     # 後の push が早送りにならず拒まれる)。queue: max で、待っている実行を新しい実行に置き換えずに、順に待たせる
-    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    # actionlint は queue を知らない (unexpected key "queue")。この指摘は .github/actionlint.yaml で無視している
     concurrency:
       group: factory-record-write
       cancel-in-progress: false
