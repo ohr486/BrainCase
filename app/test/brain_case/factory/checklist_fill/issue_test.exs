@@ -10,6 +10,14 @@ defmodule BrainCase.Factory.ChecklistFill.IssueTest do
     assert Issue.parse(JSON.encode!(%{"number" => 54, "body" => nil})) == {:ok, %Issue{body: nil}}
   end
 
+  test "Issue の API が PR を返したら (pull_request のキーがある)、PR の印を付ける" do
+    json = JSON.encode!(%{"number" => 70, "body" => "本文", "pull_request" => %{"url" => "u"}})
+    assert Issue.parse(json) == {:ok, %Issue{body: "本文", pull_request: true}}
+
+    assert {:ok, %Issue{pull_request: false}} =
+             Issue.parse(JSON.encode!(%{"number" => 54, "body" => "本文"}))
+  end
+
   test "Issue が読めないか、本文の形が違えば、エラーにする" do
     assert {:error, message} = Issue.parse("{")
     assert message =~ "JSON"

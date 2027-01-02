@@ -31,6 +31,7 @@ defmodule BrainCase.Factory.ChecklistFill do
   alias BrainCase.Factory.ChecklistFill.PullRequest
   alias BrainCase.Factory.CodeFence
   alias BrainCase.Factory.IssueChecklist
+  alias BrainCase.Factory.MarkdownText
 
   @marker "<!-- braincase:factory-checklist -->"
 
@@ -41,8 +42,6 @@ defmodule BrainCase.Factory.ChecklistFill do
   @not_applicable "該当なし"
   # 「→」の後が「該当なし」で、その後が区切り (: か ： か空白) か行の終わりのとき (「該当なしではない」などは当てない)
   @not_applicable_reason ~r/^\s*該当なし(?:[:：\s]|$)/u
-  # HTML のコメント。閉じていなければ、本文の終わりまで
-  @html_comment ~r/<!--.*?(?:-->|\z)/s
   # 項目の下に字下げして書く、満たすか分からないことを知らせる行 (例: `  - 要確認: 理由`)
   # (引用の印 (>) を外した後の行で見る)
   # 書き方の揺れ (強調の ** や、コロンの前の空白、コロンがないもの) も拾う (埋めない側に倒す)
@@ -71,12 +70,18 @@ defmodule BrainCase.Factory.ChecklistFill do
   PR のイベントと Issue は、境界 (`BrainCase.Factory.ChecklistFill.PullRequest.parse/1` と
   `BrainCase.Factory.ChecklistFill.Issue.parse/1`) で構造体にしてから渡す
   (ソフトウェアアーキテクチャの ADR の決まり7。#103)。
+
+  つないだ番号が PR のもの (Issue の API は PR も返す) なら埋めない。続けると、PR の本文を書き換えたり、
+  PR を閉じたりしてしまうため (人の PR の本文の書き間違い。#201、#203)。
   """
   @spec run(PullRequest.t(), Issue.t()) :: {:filled, result()} | {:skipped, String.t()}
+  def run(%PullRequest{merged: false}, %Issue{}), do: {:skipped, "マージされていない PR"}
+
+  def run(%PullRequest{}, %Issue{pull_request: true}),
+    do: {:skipped, "つないだ番号は PR のもので、Issue ではない"}
+
   def run(%PullRequest{merged: true, number: number, body: pr_body}, %Issue{body: issue_body}),
     do: {:filled, fill(issue_body, pr_body, number)}
-
-  def run(%PullRequest{merged: false}, %Issue{}), do: {:skipped, "マージされていない PR"}
 
   @doc "PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める"
   @spec fill(String.t() | nil, String.t() | nil, pos_integer()) :: result()
@@ -164,19 +169,12 @@ defmodule BrainCase.Factory.ChecklistFill do
     end
   end
 
-  # PR の本文で埋めてある項目の文 (コードブロックと HTML のコメントの外のもの)。
-  # コメントは先に消す。消して行がつながっても、文が Issue の項目と変わるだけなので、埋める項目は増えない
+  # PR の本文で埋めてある項目の文 (コードブロックと HTML のコメントの外のもの。BrainCase.Factory.MarkdownText)。
+  # コメントを消して行がつながっても、文が Issue の項目と変わるだけなので、埋める項目は増えない
   defp claims(body) do
-    @html_comment
-    |> Regex.replace(body, "")
-    |> String.split("\n")
-    |> Enum.reduce({nil, []}, fn line, {fence, acc} ->
-      case CodeFence.next(fence, line) do
-        {:code, fence} -> {fence, acc}
-        {:text, fence} -> {fence, claim_line(line, acc)}
-      end
-    end)
-    |> elem(1)
+    body
+    |> MarkdownText.text_lines()
+    |> Enum.reduce([], &claim_line/2)
     |> usable_claims()
   end
 
