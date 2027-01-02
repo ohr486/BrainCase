@@ -49,7 +49,7 @@ JSON は、GitHub の REST API で ruleset を作るときの本文と同じ形�
 
 ### gh で入れる
 
-リポジトリの直下で、管理者のアカウントで動かす (`OWNER/REPO` は対象のリポジトリ)。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける (gh がいま使っているアカウントが管理者でないと、ruleset を読めても変えられない。`gh auth status` の Active account で分かる)。
+リポジトリの直下で、管理者のアカウントで動かす (`OWNER/REPO` は対象のリポジトリ)。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける。パイプの後ろの gh には、その gh の前に付ける (行の頭に付けても、パイプの後ろには渡らない)。gh がいま使っているアカウントが管理者でないと、ruleset を読めても変えられない (いま使っているアカウントは、`gh auth status` の Active account で分かる)。
 
 ```sh
 # ruleset を作る
@@ -94,6 +94,8 @@ gh api --method DELETE repos/OWNER/REPO/branches/main/protection
 ### 記録だけのブランチの ruleset を確かめる
 
 ruleset を先に入れ、記録だけのブランチは記録の App に作らせる。作ることも、飛ばせるものだけに許されるかを確かめられるため。
+
+この節の gh も、管理者のアカウントで動かす (環境の設定を変えるため)。複数のアカウントなら、上の「gh で入れる」のとおり `GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける。ただし、3 の `gh auth refresh` は、いま使っているアカウントにしか効かない (gh の説明)。先に `gh auth switch --user <アカウント>` で管理者のアカウントに切り替え、push まで済ませてから元のアカウントに戻す。
 
 1. 記録の App を作り、リポジトリに入れ、環境 `brain-data` に秘密鍵と Client ID を置く ([templates/github-app/](../github-app/README.md) の「記録の App」)。上の「gh で入れる」で、`brain-data-write.json` (`actor_id` を差し替える) と `brain-data-history.json` を入れる
 2. 人がブランチを作れないことを確かめる (拒まれ、ruleset に当たったと出る)

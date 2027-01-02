@@ -67,7 +67,7 @@ gh api repos/OWNER/REPO/actions/permissions/workflow
 
 ## 戻し方
 
-Actions の設定で CI が動かなくなったら、制限を外して元に戻す (PR を通さずに、管理者が API で直せる)。
+Actions の設定で CI が動かなくなったら、制限を外して元に戻す (PR を通さずに、管理者が API で直せる)。入れ方と同じく、管理者のアカウントで動かす。gh に複数のアカウントでログインしているときは、`GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける。
 
 ```sh
 gh api --method PUT repos/OWNER/REPO/actions/permissions --input - <<'JSON'
