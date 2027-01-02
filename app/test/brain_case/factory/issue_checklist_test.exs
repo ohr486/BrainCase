@@ -41,6 +41,41 @@ defmodule BrainCase.Factory.IssueChecklistTest do
       assert IssueChecklist.unchecked(body) == [{nil, 1}]
     end
 
+    test "コードブロックの見分け方は、画面に近づけてある (#205)" do
+      # 引用の中のコードブロック、```` で開いたもの、後ろに文のある ``` の行
+      assert IssueChecklist.unchecked("> ```\n> - [ ] 例\n> ```\n- [ ] 外") == [{nil, 1}]
+      assert IssueChecklist.unchecked("````\n```\n- [ ] 例\n````\n- [ ] 外") == [{nil, 1}]
+      assert IssueChecklist.unchecked("```\n```elixir\n- [ ] 例\n```\n- [ ] 外") == [{nil, 1}]
+    end
+
+    test "リストの中のコードブロックを深い字下げの印で閉じた後のチェックボックスも数える (画面で見える)" do
+      assert IssueChecklist.unchecked("- [ ] A\n  ```\n  x\n    ```\n- [ ] B") == [{nil, 2}]
+    end
+
+    test "リストの印と同じ行で開くコードブロックなどの後も、画面で見えるチェックボックスを数え漏らさない" do
+      for body <- [
+            "- > ```\n  > x\n  > ```\n  > - [ ] y",
+            "> - ```\n>   x\n>   ```\n> - [ ] y",
+            "- ```\n  x\n  ```\n- [ ] y",
+            "text\n\n    ```\n- [ ] y",
+            "<!--\n```\n-->\n- [ ] y",
+            "<pre>\n```\n</pre>\n\n- [ ] y",
+            "<details>\n```\n\n- [ ] y",
+            "- a\n  ```\n- [ ] y",
+            "1. a\n   ```\n   code\n\n- [ ] y",
+            "> - a\n>   ```\n> - [ ] y",
+            "- <!--\n  ```\n  -->\n  - [ ] y",
+            "- <div>\n  ```\n\n  - [ ] y",
+            "- a\n    <!--\n  ```\n  -->\n  - [ ] y",
+            "1. a\n      <!--\n   ```\n   -->\n   - [ ] y",
+            "- a\n\t<div>\n  ```\n\n  - [ ] y",
+            "- a\n  > ```\n  > x\n> - [ ] y",
+            "- a\n\n  > ```\n\n> - [ ] y"
+          ] do
+        assert IssueChecklist.unchecked(body) == [{nil, 1}], body
+      end
+    end
+
     test "本文が空か null なら、空のリストを返す" do
       assert IssueChecklist.unchecked("") == []
       assert IssueChecklist.unchecked(nil) == []

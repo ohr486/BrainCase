@@ -179,6 +179,50 @@ defmodule BrainCase.Factory.ChecklistFillTest do
       assert ChecklistFill.fill(@issue, pr, 70).filled == 1
     end
 
+    # 画面での見え方は、GitHub の Markdown の API で確かめた (#205)
+    test "PR の本文の行の途中の `<!--` で、画面に見える要確認の行は効かせる (#205 の再現の手順)" do
+      pr = "Issue: #1\n- [x] 一つ目の条件 → 根拠 <!--\n  - 要確認: テストを1つ消した\n-->"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "PR の本文のインラインのコードのそばの `<!--` から後は、埋める根拠に使わない" do
+      pr = "- [x] 一つ目の条件 → 根拠 `<!--` を数えない\n  - 要確認: x\n- [x] 二つ目の条件"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "PR の本文の、画面でコードブロックの中にある項目は、`-->` の後でも使わない" do
+      pr = "a `<!--` b\n```\n-->\n- [x] 一つ目の条件\n```"
+
+      assert ChecklistFill.fill(@issue, pr, 70).filled == 0
+    end
+
+    test "PR の本文の `<!-->` は、そこで閉じたコメントとみなす" do
+      assert ChecklistFill.fill(@issue, "<!-->\n- [x] 一つ目の条件\n-->", 70).filled == 1
+    end
+
+    test "PR の本文のコメントの塊の `-->` の後ろの項目は使わない (画面では、チェックボックスにならない)" do
+      assert ChecklistFill.fill(@issue, "<!-- a --> - [x] 一つ目の条件", 70).filled == 0
+    end
+
+    test "PR の本文の、画面で見えるか分からない項目は使わないが、その下の要確認の行は効かせる" do
+      pr = "- [x] 一つ目の条件\n- [x] 二つ目の条件\n\n<details>\n- [x] 一つ目の条件\n  - 要確認: x"
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+      assert result.filled == 1
+      assert result.body =~ "- [ ] 一つ目の条件"
+    end
+
+    test "PR の本文のリストの中のコメントの塊が外に出たら、その後の項目は使わない (画面では隠れる)" do
+      pr = "- [x] 一つ目の条件\n  <!--\n要確認: x\n-->\n- [x] 二つ目の条件"
+
+      result = ChecklistFill.fill(@issue, pr, 70)
+      assert result.filled == 1
+      assert result.body =~ "- [x] 一つ目の条件"
+      assert result.body =~ "- [ ] 二つ目の条件"
+    end
+
     test "Issue の本文のコードブロックの中のチェックボックスは埋めない" do
       issue = "```\n- [ ] 一つ目の条件\n```\n- [ ] 一つ目の条件"
 

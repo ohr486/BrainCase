@@ -21,7 +21,8 @@ defmodule BrainCase.Factory.ChecklistFill do
     同じ文の項目が本文のほかの場所にあっても使わない。エージェントが、満たすか分からなくなったと知らせた項目なので、
     人が確かめてその行を消すか、`[ ]` に戻すまで埋めない。迷う場合は埋めない側に倒す (#91)
   - PR の本文の HTML のコメント (`<!-- -->`) の中の項目は使わない。画面に出ないので、人がマージの前に読めないため。
-    閉じていないコメントは、本文の終わりまでをコメントとみなす。画面の見え方と違うところは `BrainCase.Factory.MarkdownText` を見る
+    画面で見えるか分からない行 (`BrainCase.Factory.MarkdownText`) の項目も使わない。ただし、その行の要確認は効かせる
+    (埋めない側に倒す。#205)
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
   工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
@@ -169,12 +170,13 @@ defmodule BrainCase.Factory.ChecklistFill do
     end
   end
 
-  # PR の本文で埋めてある項目の文 (コードブロックと HTML のコメントの外のもの。BrainCase.Factory.MarkdownText)。
-  # コメントを消すことで、埋める項目が増えたり減ったりすることがある (画面と違うところは MarkdownText を見る)
+  # PR の本文で埋めてある項目の文 (画面で見える行のもの。BrainCase.Factory.MarkdownText)
   defp claims(body) do
     body
-    |> MarkdownText.text_lines()
-    |> Enum.reduce([], &claim_line/2)
+    |> MarkdownText.lines()
+    |> Enum.reduce([], fn {visibility, line}, acc ->
+      claim_line(line, acc, visibility == :visible)
+    end)
     |> usable_claims()
   end
 
@@ -183,23 +185,24 @@ defmodule BrainCase.Factory.ChecklistFill do
   defp usable_claims(acc) do
     blocked = for {:blocked, text} <- acc, into: MapSet.new(), do: item_text(text)
 
-    for {:claim, text, _top} <- Enum.reverse(acc),
+    for {:claim, text, _top, true} <- Enum.reverse(acc),
         not MapSet.member?(blocked, item_text(text)),
         do: text
   end
 
   defp item_text(claim), do: claim |> String.split(@arrow, parts: 2) |> hd() |> String.trim()
 
-  # 行を、項目 ({:claim, 文, 字下げなしか} か、埋めていない項目の {:item, 字下げなしか}) として積む。
+  # 行を、項目 ({:claim, 文, 字下げなしか, 画面で見えるか} か、埋めていない項目の {:item, 字下げなしか}) として積む。
   # 要確認の行は、上の項目 (間に根拠の行や段落があってもよい) を使わない印にする。
-  # 上の項目が字下げした (入れ子の) 項目なら、その上の字下げのない項目まで使わない印にする (埋めない側に倒す)
-  defp claim_line(line, acc) do
+  # 上の項目が字下げした (入れ子の) 項目なら、その上の字下げのない項目まで使わない印にする (埋めない側に倒す)。
+  # 画面で見えるか分からない行の項目は、埋める根拠には使わないが、要確認の行は効かせる
+  defp claim_line(line, acc, visible) do
     {content, _cr} = split_cr(line)
     unquoted = Regex.replace(@quote, content, "")
 
     cond do
       Regex.match?(@needs_check, unquoted) -> mark_needs_check(acc)
-      Regex.match?(@checkbox, content) -> [checked_item(content, top?(unquoted)) | acc]
+      Regex.match?(@checkbox, content) -> [checked_item(content, top?(unquoted), visible) | acc]
       # 見出しか、ほかのリストの項目で、項目の下の塊は終わる。その後の要確認の行は、前の項目に効かない
       Regex.match?(@block_end, unquoted) -> [:other | acc]
       true -> acc
@@ -208,19 +211,19 @@ defmodule BrainCase.Factory.ChecklistFill do
 
   defp top?(unquoted), do: not String.match?(unquoted, ~r/^\s/)
 
-  defp mark_needs_check([{:claim, text, true} | rest]), do: [{:blocked, text} | rest]
+  defp mark_needs_check([{:claim, text, true, _visible} | rest]), do: [{:blocked, text} | rest]
 
-  defp mark_needs_check([{:claim, text, false} | rest]),
+  defp mark_needs_check([{:claim, text, false, _visible} | rest]),
     do: [{:blocked, text} | mark_needs_check(rest)]
 
   defp mark_needs_check([{:blocked, _text} = head | rest]), do: [head | mark_needs_check(rest)]
   defp mark_needs_check([{:item, false} = head | rest]), do: [head | mark_needs_check(rest)]
   defp mark_needs_check(acc), do: acc
 
-  defp checked_item(content, top) do
+  defp checked_item(content, top, visible) do
     case checked_text(content) do
       nil -> {:item, top}
-      text -> {:claim, text, top}
+      text -> {:claim, text, top, visible}
     end
   end
 
