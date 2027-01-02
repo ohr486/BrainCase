@@ -105,7 +105,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 
 - Elixir、iex、mix を手元で直接動かさない。docker compose (`compose.yaml`) のコンテナの中で動かす。コンテナのイメージは `app/Dockerfile` で、Erlang/OTP と Elixir の版は `app/.tool-versions` とそろえる (ずれていたら CI の `elixir / ...` のジョブが落ちる)
 - 操作は、リポジトリの直下の `Makefile` から `make` で行う。`docker compose` を直接叩かない。足りない操作があれば、`Makefile` に足す
-- 文書のチェック (Markdown の書式、リンク、秘密の情報) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
+- 文書のチェック (Markdown の書式、リンク、秘密の情報。ワークフローとシェルスクリプトの検査も含める) も、CI と同じ版の道具をコンテナで動かす (`make docs-check`)
 - 手元で必要なのは、Docker (compose を含む) と make だけである。ただし、マージ済みの手元のブランチを消す操作 (`make prune-branches`) だけは、PR がマージ済みかを確かめるのに gh も要る (git だけでは、Squash でマージしたブランチと、マージせずにリモートで消したブランチを見分けられない)
 - 工場のエージェント (GitHub Actions のランナーで動く) は、この方針の例外である。ランナーでは docker compose を使わず、mix を直接動かす。文書のチェックの道具は入れておらず、必須のチェックに任せる。手元の確かめは変更の種類で分け、`app/` の下を変えたときだけ mix の品質ゲートを通す (やり方は [.github/factory/prompts/](.github/factory/prompts/README.md) の指示)
 
@@ -122,7 +122,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | 利用状況を数える (記録だけのブランチを取り出し、`mix brain_case.factory.count_activity` で数える。期間は UTC) | `make count-activity FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z` |
 | マージ済みの手元の作業ブランチを消す (リモートで消えたブランチのうち、develop への PR がマージ済みで、その最後のコミットが手元のブランチの先頭と同じものだけ。gh が要る) | `make prune-branches` |
 | コードの書式を直す | `make format` |
-| 文書のチェック (`ci.yml` と同じもの。起動のたびに読む文書の字数の上限 (`make docs-size`) を含む。外のリンクは `make links-external`) | `make docs-check` |
+| 文書のチェック (`ci.yml` と同じもの。起動のたびに読む文書の字数の上限 (`make docs-size`) と、ワークフローとシェルスクリプトの検査 (`make workflows-lint`) を含む。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |
 
 人と、手元で動くエージェント (Claude Code など) は、PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
@@ -147,7 +147,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 
 - デフォルトブランチ: `develop`
 - リリースブランチ: `main`
-- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック10個 ([brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
+- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック11個 ([brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
 - 記録だけのブランチ: `brain-data`。工場の実行の記録などを置く。書くのは記録のワークフロー (記録の App) だけで、人もエージェントも PR を出さず、push もしない。ruleset で守る ([templates/rulesets/](templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
   - PR の本文には、作業の Issue を `Issue: #<番号>` の行で示す (利用状況で、PR を作業の Issue につなぐため。[templates/brain/README.md](templates/brain/README.md#利用状況))。Issue を閉じる言葉 (`Closes` など) は使わない (Issue は、チェックボックスを埋めてから閉じる)

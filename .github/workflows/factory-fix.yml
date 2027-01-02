@@ -46,7 +46,7 @@ jobs:
     # queue: max で、人が続けて頼んでも、待っている頼みを新しい頼みに置き換えずに、順に動かす (既定の single は、待ちを1つだけ残す)
     # 前の修正のレビューのジョブは待たないので、次の修正が、前のレビューと同時に動くことがある。前のレビューは途中の中身を
     # 読むことがあるが、次の修正の後にレビューがもう一度動く (レビューの組は PR ごとで順に動く) ので、最後のレビューは最後の中身を見る
-    # actionlint は queue を知らない (unexpected key "queue")。CI では actionlint を動かしていないので、手元で使うときはこの1件を無視する
+    # actionlint は queue を知らない (unexpected key "queue")。この指摘は .github/actionlint.yaml で無視している
     concurrency:
       group: factory-fix-${{ github.event.issue.number }}
       cancel-in-progress: false

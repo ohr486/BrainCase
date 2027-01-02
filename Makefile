@@ -9,12 +9,14 @@ RUN     := $(COMPOSE) run --rm app
 MARKDOWNLINT_IMAGE := davidanson/markdownlint-cli2:v0.24.2
 LYCHEE_IMAGE       := lycheeverse/lychee:0.24.2
 GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
+# ci.yml の actionlint とそろえる (ダイジェストで固定)
+ACTIONLINT_IMAGE   := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 # 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数の上限 (ci.yml の docs size とそろえる)
 PRELOADED_DOCS_LIMIT := 25000
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test version audit check count-records count-activity fetch-brain-data prune-branches docs-check docs-size docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test version audit check count-records count-activity fetch-brain-data prune-branches docs-check docs-size docs-lint links links-external secrets workflows-lint clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -114,7 +116,7 @@ prune-branches: ## マージ済みの手元の作業ブランチを消す (gh �
 
 # 文書と秘密の情報 (ci.yml と同じもの)
 
-docs-check: docs-lint links secrets docs-size ## 文書のチェックをまとめて動かす (外のリンクは除く)
+docs-check: docs-lint links secrets docs-size workflows-lint ## 文書のチェックをまとめて動かす (外のリンクは除く。ワークフローとシェルスクリプトの検査を含む)
 
 docs-size: ## 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数が、上限の中かを確かめる
 	# コンテナは app/ だけを見るので、リポジトリの直下を読み取り専用でつなぐ
@@ -131,6 +133,10 @@ links-external: ## 外のサイトへのリンクを確かめる
 
 secrets: ## 秘密の情報を探す (履歴すべて)
 	$(DOCKER_RUN_REPO) $(GITLEAKS_IMAGE) git --redact --no-banner --exit-code 1 .
+
+workflows-lint: ## ワークフロー (actionlint) と .github/scripts のシェルスクリプト (actionlint のイメージの shellcheck) を確かめる
+	$(DOCKER_RUN_REPO) $(ACTIONLINT_IMAGE)
+	docker run --rm -v "$(CURDIR)":/mnt -w /mnt --entrypoint shellcheck $(ACTIONLINT_IMAGE) .github/scripts/*.sh
 
 # 片付け
 
