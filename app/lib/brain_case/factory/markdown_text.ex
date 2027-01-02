@@ -93,7 +93,7 @@ defmodule BrainCase.Factory.MarkdownText do
     case CodeFence.next(fence, line) do
       {:code, next} ->
         # CodeFence が閉じた行 (next が nil) だけ、画面でも閉じるかを確かめる
-        if shallower?(fence, line) or (next == nil and deep_closing?(fence, line)),
+        if next == nil and deep_closing?(fence, line),
           do: :uncertain,
           else: {[], %{state | fence: next}}
 
@@ -167,13 +167,6 @@ defmodule BrainCase.Factory.MarkdownText do
       {:text, nil} -> text(line, line, state, paragraph)
       {:text, :off} -> :uncertain
     end
-  end
-
-  # 字下げして開いたコードブロック (リストの中かもしれない) の中に、開く行より浅い字下げの行があるか。
-  # リストの中なら、画面ではリストとコードブロックがそこで終わり、後ろの読み方が変わる
-  defp shallower?(%CodeFence{indent: indent}, line) do
-    {_depth, content} = CodeFence.strip_quotes(line, :all)
-    indent > 0 and not blank?(content) and CodeFence.indent_width(content) < indent
   end
 
   # CodeFence が閉じた行が、画面でも閉じるか分からないか。字下げして開いたもの (リストの中かもしれない) を、

@@ -57,7 +57,13 @@ defmodule BrainCase.Factory.IssueChecklistTest do
             "- > ```\n  > x\n  > ```\n  > - [ ] y",
             "> - ```\n>   x\n>   ```\n> - [ ] y",
             "- ```\n  x\n  ```\n- [ ] y",
-            "text\n\n    ```\n- [ ] y"
+            "text\n\n    ```\n- [ ] y",
+            "<!--\n```\n-->\n- [ ] y",
+            "<pre>\n```\n</pre>\n\n- [ ] y",
+            "<details>\n```\n\n- [ ] y",
+            "- a\n  ```\n- [ ] y",
+            "1. a\n   ```\n   code\n\n- [ ] y",
+            "> - a\n>   ```\n> - [ ] y"
           ] do
         assert IssueChecklist.unchecked(body) == [{nil, 1}], body
       end

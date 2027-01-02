@@ -16,8 +16,10 @@ defmodule BrainCase.Factory.CodeFence do
     `BrainCase.Factory.MarkdownText` は、そういう行から後を見えるか分からない行にする)
   - 引用の中で開いたコードブロックは、引用が終わる (印が減る) と閉じる
   - 字下げが3つまでの印は、開く行とみなす (字下げしたものは、リストの中のコードブロックかもしれない)
-  - 見分けない形: リストの印と同じ行の印 (`- ```` など)、リストの印の後の引用の印 (`- > ` など)、4つ以上の字下げの印。
-    画面では開くか決まらない (リストの中のコードブロック、字下げのコードブロックの中の文、段落の続きなど) ので、
+  - 見分けない形: リストの印と同じ行の印 (`- ```` など)、リストの印の後の引用の印 (`- > ` など)、4つ以上の字下げの印、
+    `<` で始まる行 (HTML の塊やコメント。中の ``` は印にならない)、字下げして開いたコードブロックの中の、開く行より
+    浅い字下げの行 (リストの中なら、項目とコードブロックがそこで終わる)。画面では開くか閉じるか決まらない
+    (リストの中のコードブロック、字下げのコードブロックの中の文、段落の続き、HTML の塊など) ので、
     その行から本文の終わりまで、コードブロックを見分けない (`:off`。どの行もコードブロックの外とする)。
     Issue の本文では、画面で見える埋めていないチェックボックスを数え漏らさない側に倒す (画面ではコードの中のものも
     数えることがある)。PR の本文を読む `BrainCase.Factory.MarkdownText` は、`:off` の行から後を、見えるか分からない行にする
@@ -33,6 +35,8 @@ defmodule BrainCase.Factory.CodeFence do
   @indented_code 4
   # リストの印の後の、引用の印かコードブロックの印
   @list_then_quote_or_fence ~r/^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:>|`{3,}|~{3,})/
+  # HTML の塊やコメントの始まり
+  @html_start ~r/^ {0,3}</
 
   @enforce_keys [:char, :length, :depth, :indent]
   defstruct @enforce_keys
@@ -61,18 +65,35 @@ defmodule BrainCase.Factory.CodeFence do
     {depth, rest} = strip_quotes(line, :all)
 
     cond do
-      Regex.match?(@list_then_quote_or_fence, rest) -> {:text, :off}
-      fence = opening(rest) -> open(%{fence | depth: depth})
-      true -> {:text, nil}
+      Regex.match?(@list_then_quote_or_fence, rest) or Regex.match?(@html_start, rest) ->
+        {:text, :off}
+
+      fence = opening(rest) ->
+        open(%{fence | depth: depth})
+
+      true ->
+        {:text, nil}
     end
   end
 
   def next(%__MODULE__{} = fence, line) do
     case strip_quotes(line, fence.depth) do
       {depth, _rest} when depth < fence.depth -> next(nil, line)
-      {_depth, rest} -> if closing?(fence, rest), do: {:code, nil}, else: {:code, fence}
+      {_depth, rest} -> inside(fence, rest)
     end
   end
+
+  defp inside(fence, rest) do
+    cond do
+      shallower?(fence, rest) -> {:text, :off}
+      closing?(fence, rest) -> {:code, nil}
+      true -> {:code, fence}
+    end
+  end
+
+  # 字下げして開いたもの (リストの中かもしれない) の中の、開く行より浅い字下げの、空でない行か
+  defp shallower?(%__MODULE__{indent: indent}, rest),
+    do: indent > 0 and String.trim(rest) != "" and indent_width(rest) < indent
 
   defp open(%__MODULE__{indent: indent}) when indent >= @indented_code, do: {:text, :off}
   defp open(fence), do: {:code, fence}

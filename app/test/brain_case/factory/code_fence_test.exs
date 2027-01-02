@@ -51,6 +51,12 @@ defmodule BrainCase.Factory.CodeFenceTest do
     assert CodeFence.next(:off, "```") == {:text, :off}
   end
 
+  test "`<` で始まる行と、字下げして開いたコードブロックの中の浅い字下げの行の後も、コードブロックを見分けない" do
+    assert text("<!--\n```\n-->\n- [ ] y") == ["<!--", "```", "-->", "- [ ] y"]
+    assert text("- a\n  ```\n  x\n- [ ] y") == ["- a", "- [ ] y"]
+    assert text("- a\n  ```\n\n  x\n  ```\nb") == ["- a", "b"]
+  end
+
   test "strip_quotes/2 と indent_width/1" do
     assert CodeFence.strip_quotes("> > a", :all) == {2, "a"}
     assert CodeFence.strip_quotes("> > a", 1) == {1, "> a"}
