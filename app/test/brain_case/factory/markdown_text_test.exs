@@ -133,7 +133,15 @@ defmodule BrainCase.Factory.MarkdownTextTest do
     end
 
     test "すぐ前が段落の文ではない4つ以上の字下げの行 (画面では、字下げのコードブロック)" do
-      for before <- ["## 見出し", "```\nx\n```", "<!-- c -->", "***", "| a |\n| - |"] do
+      for before <- [
+            "## 見出し",
+            "本文\n--",
+            "本文\n  --",
+            "```\nx\n```",
+            "<!-- c -->",
+            "***",
+            "| a |\n| - |"
+          ] do
         body = before <> "\n    - [x] 条件A"
 
         assert {:uncertain, "    - [x] 条件A"} in MarkdownText.lines(body), body

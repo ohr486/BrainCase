@@ -53,7 +53,7 @@ defmodule BrainCase.Factory.MarkdownText do
   # 引用の印 (字下げのあるもの。行の頭の字下げなしの印の後も見る)
   @indented_quote ~r/^(?:> ?)*+[ \t]+>/
   # 段落の文にならない行 (見出し、区切り線、setext の下線、表の行)
-  @not_paragraph ~r/^(?:\#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$|=+[ \t]*$)|\|/
+  @not_paragraph ~r/^(?:\#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$|(?:=+|-+)[ \t]*$)|\|/
   @fence_close_indent 3
 
   # paragraph は、前の行が段落の文なら、その引用の深さ。そうでなければ nil
