@@ -21,7 +21,7 @@ defmodule BrainCase.Factory.ChecklistFill do
     同じ文の項目が本文のほかの場所にあっても使わない。エージェントが、満たすか分からなくなったと知らせた項目なので、
     人が確かめてその行を消すか、`[ ]` に戻すまで埋めない。迷う場合は埋めない側に倒す (#91)
   - PR の本文の HTML のコメント (`<!-- -->`) の中の項目は使わない。画面に出ないので、人がマージの前に読めないため。
-    閉じていないコメントは、本文の終わりまでをコメントとみなす。画面の見え方と違うところは `BrainCase.Factory.MarkdownText`
+    閉じていないコメントは、本文の終わりまでをコメントとみなす。画面の見え方と違うところは `BrainCase.Factory.MarkdownText` を見る
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
   工場の Mix のタスク (`mix brain_case.factory.*`) から呼ぶ。
@@ -170,7 +170,7 @@ defmodule BrainCase.Factory.ChecklistFill do
   end
 
   # PR の本文で埋めてある項目の文 (コードブロックと HTML のコメントの外のもの。BrainCase.Factory.MarkdownText)。
-  # コメントを消して行がつながっても、文が Issue の項目と変わるだけなので、埋める項目は増えない
+  # コメントを消すことで、埋める項目が増えたり減ったりすることがある (画面と違うところは MarkdownText を見る)
   defp claims(body) do
     body
     |> MarkdownText.text_lines()
