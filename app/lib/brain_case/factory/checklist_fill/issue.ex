@@ -1,7 +1,8 @@
 defmodule BrainCase.Factory.ChecklistFill.Issue do
   @moduledoc """
   工場の PR か人の PR とつないだ Issue (REST API の JSON) から、チェックボックスを埋めること
-  (`BrainCase.Factory.ChecklistFill`) に使うもの (本文) を読み、構造体にする。
+  (`BrainCase.Factory.ChecklistFill`) に使うもの (本文と、番号が PR のものか (`pull_request` のキーがあるか)) を読み、
+  構造体にする。
 
   外のデータを境界で一度だけ読み、判断の関数にはこの構造体を渡す (ソフトウェアアーキテクチャの ADR の決まり7。#103)。
 

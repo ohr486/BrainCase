@@ -20,7 +20,7 @@ defmodule BrainCase.Factory.LinkedIssueTest do
     test "ブランチの名前が決まった形でなければ、決めない (本文に行があっても)" do
       for ref <- ["feat/54-x", "claude/issue-abc-1", "claude/issue-054-1", "xclaude/issue-54-1"] do
         assert %{factory: true, number: nil, reason: reason} = LinkedIssue.find(factory(ref))
-        assert reason =~ "ブランチの名前"
+        assert reason =~ "ブランチの名前 (#{ref})"
       end
     end
   end
