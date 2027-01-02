@@ -4,8 +4,8 @@
 # - 1回目の失敗は知らせない。前の3日分を重ねて取り込むので、次の実行で埋まる
 # - 2回続けて落ちたら知らせる。3回続けて落ちると、取り込めない日ができる (その前に、人が手で取り込めるようにする)
 # - 知らせる Issue がもう開いていれば、回数によらず、コメントを足す
-# Issue の本文は、作業のテンプレート (templates/issue/task.yml) と同じ見出しで書く (CLI や API で作るときの決まり)
 # - 定期の実行を人が手で動かし直したもの (2回目からの試み) は、動かした人が結果を見るので知らせない
+# Issue の本文は、作業のテンプレート (templates/issue/task.yml) と同じ見出しで書く (CLI や API で作るときの決まり)
 # 必要な環境変数: GH_TOKEN (actions: read、issues: write)、GH_REPO、RUN_ID (この実行の id)、RUN_ATTEMPT (この実行の試みの回数)、
 # RUN_URL (この実行の URL)
 set -euo pipefail
