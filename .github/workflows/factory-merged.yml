@@ -65,7 +65,8 @@ jobs:
             exit 0
           fi
           # 人の PR: 本文の、行の全体が `Issue: #<番号>` の行 (利用状況の取り込みと同じ形の行。ただし、1つのときだけ使う。
-          # コードブロックや HTML のコメントの中の行も数えるので、そこに書くと使わない側に倒れる)
+          # コードブロックや HTML のコメントの中の行も数える。本文の行と合わせて2つ以上なら使わないが、中の1つだけなら使う。
+          # ChecklistFill はどちらの中も外すので、読み方をそろえるのは、判断を Elixir に移すとき (#203))
           numbers=$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | tr -d '\r' | sed -nE 's/^Issue: #([0-9]+)[[:space:]]*$/\1/p')
           count=$(printf '%s' "$numbers" | grep -c . || true)
           if [ "$count" -eq 1 ]; then
