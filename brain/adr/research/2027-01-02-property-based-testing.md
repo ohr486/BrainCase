@@ -41,7 +41,7 @@
 
 ### CI での振る舞い
 
-- [確] `elixir / test` が動くのは、Elixir に関係するファイル (`app/` など) を変えた PR と、develop と main への push だけである。週に1回の実行では動かない (`.github/workflows/elixir.yml` のジョブの `if`)
+- [確] `elixir / test` が動くのは、Elixir に関係するファイル (`app/` など) を変えた PR、develop と main への push、手で動かしたとき (`workflow_dispatch`) である。週に1回の実行では動かない。PR で、変更を見るジョブ (`elixir / changes`) が失敗したときは、Elixir の変更がなくても動く (`.github/workflows/elixir.yml` の `on` とジョブの `if`)
 - [推] 種は実行ごとに変わるので、ある PR の CI や、develop と main への push で、その変更と関係のない性質が初めて落ちることがありうる。落ちたのは、前からあった不具合が見つかったということなので、再実行で通して済ませず、種を添えて Issue にする決まりが要る。工場の PR の CI で落ちたときも同じ
 - [推] 種を CI で決めておけば (固定の種)、落ちる PR は決まるが、新しい入力を試さなくなり、効き目が薄れる
 
@@ -87,7 +87,7 @@ StreamData 1.4.0 を、コミットしない手元のブランチで `mix.exs` �
 
 ## 案 (人と決めるための叩き台)
 
-1. 採るか: StreamData を、テストだけの依存 (`only: :test`) として入れる。PropCheck と PropEr は、ライセンス (GPL-3.0) と保守の状態から採らない
+1. 採るか: StreamData を、テストだけの依存 (`only: :test`) として入れる。PropCheck と PropEr は、ライセンス (GPL-3.0) と版の出方 (どちらも 2021 から 2025 まで版があき、PropCheck は 2025-04 から更新が止まっている) から採らない
 2. どこから試すか: 試しで書いた4つ (記録の行の書いて読む、どんな行も落ちずに読む、数え方が並びによらない、チェックボックスを埋めるのが2回やっても同じ) から入れる。回数を増やすと時間の上限に当たった「どんな行も落ちずに読む」には、`:max_run_time` を付ける (案3)。ジェネレーターは `app/test/brain_case/factory/support/` に置く
 3. 回数と時間: 既定の 100 回のままにし、時間のかかる性質には `:max_run_time` を付ける。CI でだけ回数を増やすことは、時間を測ってから決める
 4. 失敗したとき: 種を変えずに再現できるよう、`make test` に `mix test` の引数を渡す口を足す (例: `make test ARGS="--seed 123"`)。関係のない PR の CI や、develop と main への push で性質が落ちたら、再実行で通さず、種と縮めた入力を添えて Issue にする。この決まりは quality.md か CLAUDE.md に書く (どちらに書くかも決める)
