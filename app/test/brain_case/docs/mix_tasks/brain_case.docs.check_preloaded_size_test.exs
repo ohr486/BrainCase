@@ -28,6 +28,7 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSizeTest do
 
     assert_received {:mix_shell, :info, [report]}
     assert report =~ "- 合計: 19 字 (上限 19 字)。収まっている"
+    refute report =~ "取り込むファイルがない"
     assert report =~ "| `CLAUDE.md` | 15 |"
     assert report =~ "| `brain/a.md` | 4 |"
   end
@@ -48,6 +49,7 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSizeTest do
     assert_received {:mix_shell, :info, [report]}
     assert report =~ "| `missing.md` | 0 (ファイルがない) |"
     assert report =~ "収まっている"
+    assert report =~ "- 取り込むファイルがない: missing.md、other.md。上限の中でも通さない"
   end
 
   test "上限を超え、取り込むファイルもなければ、両方を知らせて失敗で終わる", %{tmp_dir: dir} do

@@ -113,16 +113,25 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSize do
         "| `#{file.path}` | #{file.chars}#{note} |"
       end)
 
+    # 落ちた理由がジョブのまとめからも分かるよう、ないファイルは上限と別の行で出す
+    missing =
+      if result.missing == [],
+        do: [],
+        else: ["- 取り込むファイルがない: #{Enum.join(result.missing, "、")}。上限の中でも通さない"]
+
     Enum.join(
       [
         "## 起動のたびに読む文書の上限",
         "",
-        "- 合計: #{result.total} 字 (上限 #{result.limit} 字)。#{verdict}",
-        "",
-        "| ファイル | 字数 |",
-        "|---|---:|"
-        | rows
-      ],
+        "- 合計: #{result.total} 字 (上限 #{result.limit} 字)。#{verdict}"
+      ] ++
+        missing ++
+        [
+          "",
+          "| ファイル | 字数 |",
+          "|---|---:|"
+          | rows
+        ],
       "\n"
     )
   end
