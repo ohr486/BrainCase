@@ -2,8 +2,11 @@ defmodule BrainCase.Factory.Record.RowTest do
   @moduledoc false
   # 記録のファイル (JSON Lines) の行を、境界で構造体にするテスト
   use ExUnit.Case, async: true
+  use ExUnitProperties
 
+  alias BrainCase.Factory.Record
   alias BrainCase.Factory.Record.Row
+  alias BrainCase.Factory.Test.Generators
 
   @agent_run %{
     "schema" => 1,
@@ -262,6 +265,47 @@ defmodule BrainCase.Factory.Record.RowTest do
                  )
 
         assert reason =~ key
+      end
+    end
+  end
+
+  describe "性質 (プロパティベーステスト)" do
+    property "利用状況の行は、書いてから読むと元に戻る" do
+      check all record <- Generators.activity_record(), max_run_time: Generators.max_run_time() do
+        line = Record.encode(:activity_events, record)
+
+        assert {[row], []} = Row.parse(:activity_events, "f", line)
+
+        assert %{
+                 "event_id" => row.event_id,
+                 "event" => row.event,
+                 "kind" => row.kind,
+                 "number" => row.number,
+                 "actor_role" => row.actor_role,
+                 "work_issue" => row.work_issue,
+                 "worker" => row.worker,
+                 "label" => row.label,
+                 "review_state" => row.review_state,
+                 "occurred_at" => DateTime.to_iso8601(row.occurred_at)
+               } == Map.delete(record, "schema")
+      end
+    end
+
+    property "どんな行も、落ちずに、読めた行か数えなかった行のどちらかになる (黙って捨てない)" do
+      line =
+        one_of([
+          string(:printable),
+          Generators.broken_activity_line(),
+          map(Generators.activity_record(), &Record.encode(:activity_events, &1))
+        ])
+
+      check all lines <- list_of(line), max_run_time: Generators.max_run_time() do
+        content = Enum.join(lines, "\n")
+        nonblank = content |> String.split("\n") |> Enum.reject(&(String.trim(&1) == ""))
+
+        {rows, ignored} = Row.parse(:activity_events, "f", content)
+
+        assert length(rows) + length(ignored) == length(nonblank)
       end
     end
   end

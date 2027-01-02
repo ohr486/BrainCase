@@ -42,7 +42,9 @@ defmodule BrainCase.MixProject do
   defp elixirc_paths(_env), do: ["lib"]
 
   def cli do
-    [preferred_envs: [check: :test]]
+    # mix format は test の環境で動かす。.formatter.exs の import_deps で、テストだけの依存 (StreamData) の
+    # check all と gen all の書式を読むため (CI の elixir / format も test の環境で動く)
+    [preferred_envs: [check: :test, format: :test]]
   end
 
   defp deps do
@@ -50,6 +52,9 @@ defmodule BrainCase.MixProject do
       # Issue テンプレート (.github/ISSUE_TEMPLATE/*.yml) を読む (BrainCase.Factory.IssueCheck.Template)。
       # Elixir と OTP には YAML を読む機能がない。Elixir で広く使われている yaml_elixir (MIT。中身は yamerl、BSD-2-Clause) にする
       {:yaml_elixir, "~> 2.14"},
+      # プロパティベーステスト (入力を作り、どの入力でも成り立つ性質を確かめる)。テストだけで使う。
+      # Apache-2.0。調べた結果と選んだ理由は brain/adr/research/2027-01-02-property-based-testing.md (#101)
+      {:stream_data, "~> 1.4", only: :test},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false}
     ]

@@ -1,9 +1,11 @@
 defmodule BrainCase.Factory.ChecklistFillTest do
   use ExUnit.Case, async: true
+  use ExUnitProperties
 
   alias BrainCase.Factory.ChecklistFill
   alias BrainCase.Factory.ChecklistFill.Issue
   alias BrainCase.Factory.ChecklistFill.PullRequest
+  alias BrainCase.Factory.Test.Generators
 
   @issue """
   ### 終わりの条件
@@ -251,6 +253,25 @@ defmodule BrainCase.Factory.ChecklistFillTest do
 
       assert text =~ "残りの項目: 0"
       assert text =~ "完了で閉じました"
+    end
+  end
+
+  describe "性質 (プロパティベーステスト)" do
+    property "埋めるのは、2回やっても1回と同じで、行の数を変えない" do
+      check all issue_lines <- list_of(Generators.body_line()),
+                pr_lines <- list_of(Generators.body_line()),
+                max_run_time: Generators.max_run_time() do
+        issue_body = Enum.join(issue_lines, "\n")
+        pr_body = Enum.join(pr_lines, "\n")
+
+        once = ChecklistFill.fill(issue_body, pr_body, 1)
+        twice = ChecklistFill.fill(once.body, pr_body, 1)
+
+        assert twice.body == once.body
+        assert twice.filled == 0
+        assert twice.not_applicable == 0
+        assert length(String.split(once.body, "\n")) == length(String.split(issue_body, "\n"))
+      end
     end
   end
 end
