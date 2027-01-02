@@ -127,7 +127,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 
 人と、手元で動くエージェント (Claude Code など) は、PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
 
-性質のテスト (プロパティベーステスト。StreamData の `property`) は、値を乱数で作るので、変更と関係なく、前からあった不具合で落ちることがある。再実行で通して済ませず、CI のログの乱数の種 (`Running ExUnit with seed: <種>`) と、縮めた入力 (失敗の表示にある) を添えて Issue にする。手元では `make test ARGS="--seed <種>"` で再現する。値を作る部品は `app/test/brain_case/factory/support/generators.ex` にある
+性質のテスト (プロパティベーステスト。StreamData の `property`) は、値を乱数で作るので、変更と関係なく、前からあった不具合で落ちることがある。再実行で通して済ませず、CI のログの乱数の種 (`Running ExUnit with seed: <種>`) と、縮めた入力 (失敗の表示にある) を添えて Issue にする。手元では `make test ARGS="--seed <種>"` で再現する
 
 手元で動くエージェントは、PR を出したら、人に渡す前に、書いた文脈を持たないレビューに PR を読ませる。書いたときの考えに引きずられて見落とさないためである。
 

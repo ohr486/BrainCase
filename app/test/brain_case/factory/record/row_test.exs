@@ -295,6 +295,7 @@ defmodule BrainCase.Factory.Record.RowTest do
       line =
         one_of([
           string(:printable),
+          Generators.broken_activity_line(),
           map(Generators.activity_record(), &Record.encode(:activity_events, &1))
         ])
 

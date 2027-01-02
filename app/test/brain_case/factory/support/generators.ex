@@ -28,10 +28,15 @@ defmodule BrainCase.Factory.Test.Generators do
     "other"
   ]
   @review_states ~w(approved changes_requested commented dismissed)
+  @actor_roles ~w(human factory workflow bot)
+  @workers ~w(factory local-agent human)
 
   # 作る時刻の範囲。月をまたぎ、数えるテストの期間 (2027-01) の前と後も含める
   @time_origin ~U[2026-12-15 00:00:00Z]
   @time_span_seconds 86_400 * 62
+
+  # 数え方の性質で重ねる時刻。同じ秒を出し、期間 (2027-01) の前の時刻も入れる (最初の印は期間の外の行も含めて決める)
+  @crowded_times ["2026-12-31T23:59:59Z", "2027-01-10T00:00:00Z", "2027-01-10T00:00:01Z"]
 
   # 性質1つにかける時間の上限 (ミリ秒)。ExUnit の 60 秒より十分に短くする
   @max_run_time 10_000
@@ -47,29 +52,47 @@ defmodule BrainCase.Factory.Test.Generators do
   """
   @spec activity_record() :: StreamData.t(Record.t())
   def activity_record do
-    gen all event <- member_of(@events),
-            kind <- member_of(~w(issue pull_request)),
-            number <- integer(1..5),
-            actor_role <- nullable(member_of(~w(human factory workflow bot))),
-            work_issue <- nullable(integer(1..5)),
-            worker <- nullable(member_of(~w(factory local-agent human))),
-            label <- label(event),
-            review_state <- review_state(event),
-            occurred_at <- time(),
-            id <- integer(1..1_000_000) do
-      %{
-        "schema" => Record.schema(),
-        "event_id" => "#{event}:#{id}",
-        "event" => event,
-        "kind" => kind,
-        "number" => number,
-        "actor_role" => actor_role,
-        "work_issue" => work_issue,
-        "worker" => worker,
-        "label" => label,
-        "review_state" => review_state,
-        "occurred_at" => occurred_at
-      }
+    record(%{
+      events: member_of(@events),
+      kinds: member_of(~w(issue pull_request)),
+      numbers: integer(1..5),
+      actor_roles: nullable(member_of(@actor_roles)),
+      workers: nullable(member_of(@workers)),
+      label_of: &label/1,
+      times: time()
+    })
+  end
+
+  @doc """
+  数え方の性質のための、利用状況の記録の1行。`activity_record/0` と同じく読める行だけを作るが、
+  Issue に工場が実装を始めてよい印 (`factory:ready`) を付けた行と、同じ Issue の番号と、同じ時刻と、
+  人が工場の作業にした操作 (役目が `human`、作業者が `factory`) が重なりやすくする。
+  Issue ごとの最初の印を、時刻と `event_id` の順で決めるところ (`BrainCase.Factory.Activity.Count`) は、
+  人が工場の作業に付けた印が、同じ時刻に重なったときにしか、数に効かないため
+  """
+  @spec crowded_activity_record() :: StreamData.t(Record.t())
+  def crowded_activity_record do
+    record(%{
+      events: frequency([{3, constant("label_added")}, {1, member_of(@events)}]),
+      kinds: frequency([{3, constant("issue")}, {1, constant("pull_request")}]),
+      numbers: integer(1..2),
+      actor_roles: frequency([{3, constant("human")}, {1, nullable(member_of(@actor_roles))}]),
+      workers: frequency([{3, constant("factory")}, {1, nullable(member_of(@workers))}]),
+      label_of: &crowded_label/1,
+      times: member_of(@crowded_times)
+    })
+  end
+
+  @doc """
+  利用状況の記録の、JSON のオブジェクトだが壊れているかもしれない1行。読める行から、項目を1つ消すか、
+  項目の値を別の JSON の値 (型の違う値や、表にない文字列) に替えて作る。替えた後も読める行になることがある
+  """
+  @spec broken_activity_line() :: StreamData.t(String.t())
+  def broken_activity_line do
+    gen all record <- activity_record(),
+            field <- member_of(Record.fields(:activity_events)),
+            breakage <- one_of([constant(:delete), map(json_value(), &{:replace, &1})]) do
+      record |> break(field, breakage) |> JSON.encode!()
     end
   end
 
@@ -97,6 +120,53 @@ defmodule BrainCase.Factory.Test.Generators do
 
   defp label(event) when event in @label_events, do: member_of(@labels)
   defp label(_event), do: nullable(member_of(@labels))
+
+  defp crowded_label(event) when event in @label_events,
+    do: frequency([{3, constant("factory:ready")}, {1, member_of(@labels)}])
+
+  defp crowded_label(event), do: label(event)
+
+  defp record(shape) do
+    gen all event <- shape.events,
+            kind <- shape.kinds,
+            number <- shape.numbers,
+            actor_role <- shape.actor_roles,
+            work_issue <- nullable(shape.numbers),
+            worker <- shape.workers,
+            label <- shape.label_of.(event),
+            review_state <- review_state(event),
+            occurred_at <- shape.times,
+            id <- integer(1..1_000_000) do
+      %{
+        "schema" => Record.schema(),
+        "event_id" => "#{event}:#{id}",
+        "event" => event,
+        "kind" => kind,
+        "number" => number,
+        "actor_role" => actor_role,
+        "work_issue" => work_issue,
+        "worker" => worker,
+        "label" => label,
+        "review_state" => review_state,
+        "occurred_at" => occurred_at
+      }
+    end
+  end
+
+  defp break(record, field, :delete), do: Map.delete(record, field)
+  defp break(record, field, {:replace, value}), do: Map.put(record, field, value)
+
+  defp json_value do
+    one_of([
+      integer(),
+      boolean(),
+      constant(nil),
+      constant("unknown"),
+      string(:printable, max_length: 5),
+      list_of(integer(), max_length: 2),
+      constant(%{"a" => 1})
+    ])
+  end
 
   defp review_state("review_submitted"), do: member_of(@review_states)
   defp review_state(_event), do: constant(nil)

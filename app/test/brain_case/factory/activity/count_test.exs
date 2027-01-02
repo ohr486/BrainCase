@@ -242,9 +242,10 @@ defmodule BrainCase.Factory.Activity.CountTest do
   end
 
   describe "性質 (プロパティベーステスト)" do
+    # 行は、工場の印と同じ Issue と同じ時刻が重なりやすいものにする (Issue ごとの最初の印の決め方を確かめるため)
     property "数えた結果は、行の並びによらない" do
       check all records <-
-                  uniq_list_of(Generators.activity_record(),
+                  uniq_list_of(Generators.crowded_activity_record(),
                     uniq_fun: & &1["event_id"],
                     max_length: 40
                   ),
