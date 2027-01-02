@@ -3,9 +3,9 @@
 # (マージされたら factory:review と factory:stopped を外して factory:done を付け、マージされずに閉じたら factory:review を外す。
 #  factory:stopped は、止まる前にできた PR がマージされたときに付いている。閉じたときは、止まった印として残す)
 # チェックボックス (#54): PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める。人がその PR を確かめて
-#  承認し、マージしたことを、確かめた印とみなす (templates/issue/README.md)。残りがなければ Issue を完了で閉じ、
+#  マージしたことを、確かめた印とみなす (templates/issue/README.md)。残りがなければ Issue を完了で閉じ、
 #  残りがあれば開いたままにする。工場の PR は Closes を使わない (マージと同時に閉じると、埋める前に issue-checklist.yml が開き直すため)
-# PR とつないだ Issue は、PR のブランチの名前 (claude/issue-<番号>-...) から読む。エージェントが書く本文からは読まない。
+# 工場の PR では、つないだ Issue は、PR のブランチの名前 (claude/issue-<番号>-...) から読む。エージェントが書く本文からは読まない。
 #  この名前は、factory.yml の Claude Code の Action (claude-code-action) が、起動した Issue の番号から作る (Action の決まり)。
 #  Action の版を上げて名前の形が変わると、ここは警告を出すだけで、ラベルの付け替えも、チェックボックスを埋めることもしない
 #  (Action の版を上げる PR で、作業ブランチの名前を確かめる)
@@ -64,7 +64,8 @@ jobs:
             fi
             exit 0
           fi
-          # 人の PR: 本文の、行の全体が `Issue: #<番号>` の行 (利用状況の取り込みと同じ読み方)
+          # 人の PR: 本文の、行の全体が `Issue: #<番号>` の行 (利用状況の取り込みと同じ形の行。ただし、1つのときだけ使う。
+          # コードブロックや HTML のコメントの中の行も数えるので、そこに書くと使わない側に倒れる)
           numbers=$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | tr -d '\r' | sed -nE 's/^Issue: #([0-9]+)[[:space:]]*$/\1/p')
           count=$(printf '%s' "$numbers" | grep -c . || true)
           if [ "$count" -eq 1 ]; then
@@ -114,15 +115,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
-        run: gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > "${RUNNER_TEMP}/issue.json"
+        # 番号が PR のもの (人の PR の本文の書き間違い) なら、知らせて止める。Issue の API は PR も返し、
+        # 続く step が PR の本文を書き換えたり、PR を閉じたりしてしまうため
+        id: fetch
+        run: |
+          set -euo pipefail
+          gh api "repos/${GH_REPO}/issues/${ISSUE_NUMBER}" > "${RUNNER_TEMP}/issue.json"
+          if jq -e 'has("pull_request")' "${RUNNER_TEMP}/issue.json" > /dev/null; then
+            echo "::warning::#${ISSUE_NUMBER} は PR で、Issue ではない (チェックボックスを埋めない)"
+            echo "issue=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "issue=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Fill the checkboxes of the linked issue
-        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        if: steps.fetch.outputs.issue == 'true'
         working-directory: app
         run: |
           mix brain_case.factory.fill_checklist --event "${GITHUB_EVENT_PATH}" --issue "${RUNNER_TEMP}/issue.json" \
             --output "${RUNNER_TEMP}/fill.json" --output-body "${RUNNER_TEMP}/issue-body.md"
       - name: Update the linked issue
-        if: steps.issue.outputs.number != '' && github.event.pull_request.merged
+        if: steps.fetch.outputs.issue == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

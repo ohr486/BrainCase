@@ -104,7 +104,7 @@ defmodule BrainCase.Factory.ChecklistFill do
   def comment(%{pr: pr, filled: filled, not_applicable: not_applicable, remaining: remaining}) do
     """
     #{@marker}
-    ### 工場がチェックボックスを埋めました
+    ### ワークフローがチェックボックスを埋めました
 
     PR ##{pr} がマージされたので、PR の本文で満たしたとした項目のうち、文がこの Issue の項目と同じものを埋めました。人がその PR を確かめてマージしたことを、確かめた印とみなします (templates/issue/README.md)。
 
