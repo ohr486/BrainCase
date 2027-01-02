@@ -164,10 +164,11 @@ jobs:
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .'
 
   actionlint:
-    # ワークフローの誤り (書き方、式の型、run の中のシェル) と、.github/scripts のシェルスクリプトの誤りを止める (#197)
+    # ワークフローの誤り (書き方、式の型、run の中のシェル) と、.github/scripts のシェルスクリプトと、.github/actions の下の Action の run の誤りを止める (#197、#199)
     # 版を固定したイメージ (ダイジェストで固定) を docker で動かす。手元の make workflows-lint と同じイメージ (Makefile とそろえる)
     # shellcheck は、イメージの中のもの (0.11.0) を使う。run の中のシェルとスクリプトを、同じ版で見るため
-    # .github/actions の下の Action の run は、どちらの道具も見ていない (actionlint は、呼ぶ Action の入力と出力だけを読む)
+    # actionlint は、呼ぶ Action の入力と出力だけを読み、Action の中の run を見ない。そこで yq で run を取り出して shellcheck にかける
+    # (.github/scripts/check-action-scripts.sh。run をスクリプトに移さない理由も、そこに書いた)
     # 無視する指摘は .github/actionlint.yaml (足すのは、品質ゲートを緩める変更)
     name: actionlint
     if: github.event_name != 'schedule'
@@ -175,6 +176,7 @@ jobs:
     timeout-minutes: 10
     env:
       ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+      YQ_IMAGE: mikefarah/yq:4.55.1@sha256:fa87b3ad7c976c0bed64906caf15d7038da29b47d70259a613aa7694de6dc71b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,6 +185,8 @@ jobs:
         run: docker run --rm -v "$PWD":/repo -w /repo "$ACTIONLINT_IMAGE" -color
       - name: Check shell scripts
         run: docker run --rm -v "$PWD":/mnt -w /mnt --entrypoint shellcheck "$ACTIONLINT_IMAGE" .github/scripts/*.sh
+      - name: Check the run of actions
+        run: .github/scripts/check-action-scripts.sh "$YQ_IMAGE" "$ACTIONLINT_IMAGE"
 
   docs-size:
     # 正本の文書の大きさと経緯の印の数と、出どころの書いていない番号を、ジョブのまとめに出す (docs/policy/quality.md の「文書の正本と記録」)
