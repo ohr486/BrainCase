@@ -33,7 +33,7 @@
 - 品質: [quality.md](../../docs/policy/quality.md) の既定の値を使う (カバレッジは全体の行で 90%)。品質ゲートの道具は [技術スタックの ADR](../adr/2026-12-28-tech-stack.md) のとおり。本番の API のエラーの割合の値は、本番の API ができたときに決める。品質ゲートと関係する設定は、次のとおり
   - 文書と秘密の情報: markdownlint、リンク切れのチェック、gitleaks (`.github/workflows/ci.yml`)。GitHub の secret scanning と push protection も有効にしておく
     - develop と main で必須のチェックにするのは `markdownlint`、`links (internal)` (リポジトリの中のリンク)、`gitleaks` の3つ。`links (external)` (外のサイトへのリンク) は、外のサイトの一時的な失敗でも落ちるため必須にせず、PR と週1回の実行で見張る。quality.md の既定 (リンク切れは必須) を、外のリンクの分だけ緩める
-      - 見方: PR では、その PR で変えた Markdown のリンクだけを見る (落ちたら、書いた人がマージの前に直す)。全体は週1回の実行 (と手で動かしたとき) で見て、落ちたら Issue にする (`report links failure`。開いている同じ題の Issue があれば、コメントを足す)。develop と main への push では動かさない。変えていないファイルの外のサイトの一時的な失敗で、PR ごとに人が判断しなくて済むようにするためである
+      - 見方: PR では、その PR で変えた Markdown のリンクだけを見る (落ちたら、人がマージの前に結果を見る)。全体は週1回の実行と手で動かしたときに見る。週1回の実行で落ちたら Issue にする (`report links failure`。開いている同じ題の Issue があれば、コメントを足す)。develop と main への push では動かさない。変えていないファイルの外のサイトの一時的な失敗で、PR ごとに人が判断しなくて済むようにするためである
       - 除外 (`lychee.toml`) に足すのは、自動のアクセスを決まって断るサイト (403 など) の URL だけにする。一時的な失敗 (5xx、429、時間切れ) では足さず、受け入れにもしない (ずっと落ちているサイトに気づけなくなるため)
     - `docs size` (正本の文書の大きさと経緯の印の数と、出どころの書いていない番号。[quality.md の「文書の正本と記録」](../../docs/policy/quality.md#文書の正本と記録)) は、知らせるだけで必須にしない。上限の値と、必須にするかは、数がたまってから決める
     - gitleaks は、公式の Action ではなく本体 (MIT) を CI で動かす。公式の Action は organization のリポジトリではライセンスキーを求める。今は個人のリポジトリなので要らないが、organization に移ったときにライセンスの条件に縛られないようにする

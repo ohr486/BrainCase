@@ -92,7 +92,13 @@ jobs:
           {
             echo "### links (external) で見るもの"
             echo
-            if [ -s "$list" ]; then sed 's/^/- /' "$list"; else echo "この PR で変えた Markdown はないので、確かめない"; fi
+            if [ "$EVENT_NAME" != "pull_request" ]; then
+              echo "すべての Markdown"
+            elif [ -s "$list" ]; then
+              sed 's/^/- /' "$list"
+            else
+              echo "この PR で変えた Markdown はないので、確かめない"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         if: steps.files.outputs.count != '0'
@@ -100,6 +106,9 @@ jobs:
           lycheeVersion: v0.24.2
           # ファイルの名前は引数に並べず、一覧のファイルで渡す (名前に空白や記号があっても、コマンドとして読まれない)
           args: --no-progress --scheme https --scheme http --files-from ${{ runner.temp }}/links-external-inputs.txt
+          # リンクが1つもないときに落とすのは、すべての Markdown を見るとき (週に1回の実行と手で動かしたとき) だけにする
+          # (そのときに 0 件なら、設定の誤り)。PR では、リンクのない Markdown (工場の指示など) だけを変えると 0 件になる
+          failIfEmpty: ${{ github.event_name != 'pull_request' }}
           jobSummary: true
           token: ${{ secrets.GITHUB_TOKEN }}
 
