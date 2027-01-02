@@ -40,13 +40,22 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSizeTest do
     assert report =~ "超えている"
   end
 
-  test "取り込むファイルがなければ 0 字として数え、ないことを出す", %{tmp_dir: dir} do
-    write!(dir, "CLAUDE.md", "@missing.md\n")
+  test "取り込むファイルがなければ、0 字として数えて結果を出し、上限の中でも失敗で終わる", %{tmp_dir: dir} do
+    write!(dir, "CLAUDE.md", "@missing.md\n@other.md\n")
 
-    run(dir, 100)
+    assert_raise Mix.Error, ~r/取り込むファイルがない \(missing\.md、other\.md\)/, fn -> run(dir, 100) end
 
     assert_received {:mix_shell, :info, [report]}
     assert report =~ "| `missing.md` | 0 (ファイルがない) |"
+    assert report =~ "収まっている"
+  end
+
+  test "上限を超え、取り込むファイルもなければ、両方を知らせて失敗で終わる", %{tmp_dir: dir} do
+    write!(dir, "CLAUDE.md", "abcdef\n@missing.md\n")
+
+    error = assert_raise Mix.Error, fn -> run(dir, 5) end
+    assert error.message =~ "上限を超えた"
+    assert error.message =~ "取り込むファイルがない (missing.md)"
   end
 
   test "CLAUDE.md がなければ失敗で終わる", %{tmp_dir: dir} do

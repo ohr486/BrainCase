@@ -164,7 +164,8 @@ jobs:
 
   docs-size:
     # 正本の文書の大きさと経緯の印の数と、出どころの書いていない番号を、ジョブのまとめに出す (docs/policy/quality.md の「文書の正本と記録」)
-    # 必須のチェックにする。落とすのは、起動のたびに読む文書の字数が上限を超えたときだけ。ほかの数は知らせるだけ
+    # 必須のチェックにする。落とすのは、起動のたびに読む文書の字数が上限を超えたときと、取り込むファイルがないときだけ。ほかの数は知らせるだけ
+    # (知らせるだけの表の step は continue-on-error にし、表が作れなくてもマージを止めない。落ちたことは step の印で分かる)
     # (上限と範囲は brain/policy/constraints-and-settings.md の品質の docs size)
     name: docs size
     if: github.event_name != 'schedule'
@@ -178,8 +179,10 @@ jobs:
           fetch-depth: 2
       - name: Report the size of canonical documents
         # 比べる元は1つ目の親。PR ではマージのコミットの親 (develop か main の先端)、push ではひとつ前のコミット
+        continue-on-error: true
         run: .github/scripts/report-docs-size.sh HEAD^1 >> "$GITHUB_STEP_SUMMARY"
       - name: Report numbers without their source
+        continue-on-error: true
         run: .github/scripts/report-untraced-ids.sh >> "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/setup-elixir
       - name: Check the size of preloaded documents

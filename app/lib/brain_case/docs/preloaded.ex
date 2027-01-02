@@ -10,7 +10,8 @@ defmodule BrainCase.Docs.Preloaded do
   - 取り込む行は、起点のファイルの中で、行の全体が `@パス` (空白を含まない) のもの。同じパスが2回あれば、2回数える。
     文の途中の `@パス` と、取り込んだ先の取り込みは数えない (取り込みはこの形で書くと決めてある。
     brain/policy/constraints-and-settings.md の品質の `docs size`)
-  - 取り込むファイルがなければ、0 字として数え、ないことを結果に出す
+  - 取り込むファイルがなければ、0 字として数え、ないことを結果に出す。ないときは、上限の中でも通さない
+    (Claude Code は、ないファイルを黙って読まずに動くので、policy が読まれなくなったことに気づけないため)
 
   工場の守りのコードに含める (工場のエージェントは編集しない。必須のチェックの判断をするため)。
 
@@ -25,11 +26,16 @@ defmodule BrainCase.Docs.Preloaded do
   @typedoc "数えたファイル。`missing` は、取り込む行にあるのに、ファイルがないこと"
   @type file :: %{path: String.t(), chars: non_neg_integer(), missing: boolean()}
 
-  @typedoc "数えた結果。`within` は、合計が上限以下であること"
+  @typedoc """
+  数えた結果。`within` は、合計が上限以下であること。`missing` は、ないファイルのパス (書いた順)。
+  `ok` は、上限の中で、ないファイルもないこと (チェックを通すか)
+  """
   @type result :: %{
           total: non_neg_integer(),
           limit: non_neg_integer(),
           within: boolean(),
+          missing: [String.t()],
+          ok: boolean(),
           files: [file()]
         }
 
@@ -81,13 +87,15 @@ defmodule BrainCase.Docs.Preloaded do
 
   @doc """
   数えるファイルの中身 (パスと、中身か `:missing` の組。起点のファイルを先頭にする) と上限から、結果を返す。
-  合計が上限と同じときは、収まっているとする。
+  合計が上限と同じときは、収まっているとする。ないファイルがあれば、上限の中でも通さない (`ok` が false)。
 
       iex> BrainCase.Docs.Preloaded.check([{"CLAUDE.md", "ab"}, {"a.md", :missing}], 2)
       %{
         total: 2,
         limit: 2,
         within: true,
+        missing: ["a.md"],
+        ok: false,
         files: [
           %{path: "CLAUDE.md", chars: 2, missing: false},
           %{path: "a.md", chars: 0, missing: true}
@@ -99,7 +107,17 @@ defmodule BrainCase.Docs.Preloaded do
     files = Enum.map(contents, &count_file/1)
     total = files |> Enum.map(& &1.chars) |> Enum.sum()
 
-    %{total: total, limit: limit, within: total <= limit, files: files}
+    within = total <= limit
+    missing = for %{missing: true, path: path} <- files, do: path
+
+    %{
+      total: total,
+      limit: limit,
+      within: within,
+      missing: missing,
+      ok: within and missing == [],
+      files: files
+    }
   end
 
   defp count_file({path, :missing}), do: %{path: path, chars: 0, missing: true}

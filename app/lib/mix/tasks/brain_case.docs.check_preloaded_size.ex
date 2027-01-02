@@ -11,9 +11,9 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSize do
   - `--root`: リポジトリの直下のディレクトリ (`CLAUDE.md` がある所)
   - `--limit`: 上限の字数 (0 以上の整数)。値の正本は CI のワークフローに置く (工場のエージェントが緩められない場所)
 
-  結果は、Markdown の行で Mix のシェルに出す (CI ではジョブのまとめに足す)。`CLAUDE.md` がないとき、取り込む
-  パスがリポジトリの外を指すとき、引数が足りないか形が違うときも、失敗で終わる。取り込むファイルがないときは、
-  0 字として数え、ないことを出す。
+  結果は、Markdown の行で Mix のシェルに出す (CI ではジョブのまとめに足す)。取り込むファイルがないときも、結果を出して
+  から失敗で終わる (ないファイルは 0 字として数え、ないことを出す)。`CLAUDE.md` がないとき、取り込むパスがリポジトリの
+  外を指すとき、引数が足りないか形が違うときも、失敗で終わる。
   """
 
   use Mix.Task
@@ -37,12 +37,27 @@ defmodule Mix.Tasks.BrainCase.Docs.CheckPreloadedSize do
 
     Mix.shell().info(report(result))
 
-    unless result.within do
-      Mix.raise(
-        "起動のたびに読む文書が上限を超えた (#{result.total} 字、上限 #{result.limit} 字)。" <>
-          "決まりを足すときは、ほかの文を削るか、正本の別の文書に移す。上限を上げるのは、品質ゲートを緩める変更として人が承認する"
-      )
-    end
+    unless result.ok, do: Mix.raise(failure(result))
+  end
+
+  defp failure(result) do
+    over =
+      if result.within,
+        do: [],
+        else: [
+          "起動のたびに読む文書が上限を超えた (#{result.total} 字、上限 #{result.limit} 字)。" <>
+            "決まりを足すときは、ほかの文を削るか、正本の別の文書に移す。上限を上げるのは、品質ゲートを緩める変更として人が承認する"
+        ]
+
+    missing =
+      if result.missing == [],
+        do: [],
+        else: [
+          "取り込むファイルがない (#{Enum.join(result.missing, "、")})。" <>
+            "CLAUDE.md の `@パス` の行を、今のファイルの場所に直す"
+        ]
+
+    Enum.join(over ++ missing, "\n")
   end
 
   defp parse_args!(args) do

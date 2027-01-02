@@ -65,14 +65,17 @@ defmodule BrainCase.Docs.PreloadedTest do
 
   describe "check/2" do
     test "合計が上限と同じなら収まっていて、1つ超えたら収まっていない" do
-      assert Preloaded.check([{"CLAUDE.md", "abc"}], 3).within
-      refute Preloaded.check([{"CLAUDE.md", "abcd"}], 3).within
+      assert %{within: true, ok: true} = Preloaded.check([{"CLAUDE.md", "abc"}], 3)
+      assert %{within: false, ok: false} = Preloaded.check([{"CLAUDE.md", "abcd"}], 3)
     end
 
-    test "ないファイルは 0 字として数え、ないことを出す" do
+    test "ないファイルは 0 字として数え、ないことを出し、上限の中でも通さない" do
       result = Preloaded.check([{"CLAUDE.md", "ab"}, {"a.md", :missing}, {"b.md", "c"}], 10)
 
       assert result.total == 3
+      assert result.within
+      assert result.missing == ["a.md"]
+      refute result.ok
 
       assert Enum.map(result.files, &{&1.path, &1.chars, &1.missing}) == [
                {"CLAUDE.md", 2, false},
@@ -96,6 +99,11 @@ defmodule BrainCase.Docs.PreloadedTest do
 
         assert result.total == expected
         assert result.within == expected <= limit
+
+        assert result.missing ==
+                 for({t, i} <- Enum.with_index(texts), t == :missing, do: "f#{i}.md")
+
+        assert result.ok == (result.within and result.missing == [])
         assert result.limit == limit
         assert length(result.files) == length(contents)
       end
