@@ -10,11 +10,15 @@ hidden = true
 # 外のライブラリと、ビルドの結果 (mix deps.get と mix compile が作る。git には入らない) は見ない
 exclude_path = ["app/deps", "app/_build"]
 
-# 外のサイトの一時的な失敗で落ちにくくする
+# 外のサイトの一時的な失敗で落ちにくくする。動かし直す前に、少し待つ (既定の 1 秒では、落ちているサイトが戻る前に使い切る。#184)
+# 時間切れと 5xx は、受け入れにしない (サイトがずっと落ちていても、気づけなくなるため)。続けて落ちれば、週に1回の実行の Issue に出る
 max_retries = 3
+retry_wait_time = 5
 timeout = 30
 
 # 除外は、当たっている URL の1件ずつに絞る (サイト全体を外さない)
+# 足すのは、自動のアクセスを決まって断るサイト (403 など。手元からは通ることを確かめる) だけにする
+# 一時的な失敗 (5xx、429、時間切れ) では足さない。PR では変えたファイルしか見ず、全体は週に1回の実行で見る (#184)
 exclude = [
   # 自動のアクセスを 403 で断るサイト (2026-12-28 に確かめた)
   '^https://discussions\.unity\.com/t/released-bezi-ai-powered-game-development-assistant-for-unity/1708451$',

@@ -24,7 +24,8 @@ concurrency:
 # elixir.yml と違い、変えたファイルでジョブを絞らない (どの PR でもすべて動かす。#47)
 # - gitleaks: 秘密の情報は、どのファイルにも入りうる
 # - links (internal): Markdown でないファイルの名前を変えたり消したりしても、文書からのリンクが切れる
-# - markdownlint と links (external): どれも 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
+# - markdownlint: 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
+# - links (external) は、ジョブは絞らず、PR では見るファイルを、その PR で変えた Markdown に絞る (#184。ジョブの注釈)
 # - docs size: 変えていない正本も含めた合計と、すべての正本の出どころの書いていない番号を出す
 jobs:
   markdownlint:
@@ -60,19 +61,69 @@ jobs:
 
   links-external:
     # 外のサイトへのリンク。外のサイトの一時的な失敗でも落ちるので、必須のチェックにはしない
+    # 見るファイルは、いつ動くかで変える (#184。見方は brain/policy/constraints-and-settings.md の品質)
+    # - PR: その PR で変えた Markdown だけ。変えていないファイルの外のサイトの一時的な失敗で、PR を赤くしない
+    # - 週に1回の実行と手で動かしたとき: すべての Markdown。週に1回の実行で落ちたら、Issue で知らせる (report-links-failure)
+    # - develop と main への push: 動かさない (PR で見た後で、全体は週に1回見る)
     name: links (external)
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # PR ではマージのコミットを取り出すので、1つ目の親 (develop か main の先端) と比べると、PR で変えたファイルが分かる
+          fetch-depth: 2
+      - name: Select files to check
+        id: files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          list="$RUNNER_TEMP/links-external-inputs.txt"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            # 消したファイルは除く。日本語の名前をそのまま出す (core.quotePath)
+            git -c core.quotePath=false diff --name-only --diff-filter=d HEAD^1 HEAD -- '*.md' > "$list"
+          else
+            echo './**/*.md' > "$list"
+          fi
+          echo "count=$(grep -c . "$list" || true)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### links (external) で見るもの"
+            echo
+            if [ -s "$list" ]; then sed 's/^/- /' "$list"; else echo "この PR で変えた Markdown はないので、確かめない"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        if: steps.files.outputs.count != '0'
         with:
           lycheeVersion: v0.24.2
-          args: --no-progress --scheme https --scheme http './**/*.md'
+          # ファイルの名前は引数に並べず、一覧のファイルで渡す (名前に空白や記号があっても、コマンドとして読まれない)
+          args: --no-progress --scheme https --scheme http --files-from ${{ runner.temp }}/links-external-inputs.txt
           jobSummary: true
           token: ${{ secrets.GITHUB_TOKEN }}
+
+  report-links-failure:
+    # 週に1回の実行で外のリンクのチェックが落ちたら、Issue で知らせる (Actions の画面に出るだけでは気づけないため。#184)
+    # 同じ題の Issue が開いていれば、新しく作らずにコメントを足す
+    name: report links failure
+    needs: links-external
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/report-links-failure.sh
 
   gitleaks:
     # 秘密の情報のスキャン。履歴をすべて見る
