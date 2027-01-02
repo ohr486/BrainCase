@@ -30,6 +30,7 @@ defmodule BrainCase.Factory.MarkdownText do
     (画面は、リストの中では項目の中身の位置から字下げを数えるので、閉じるか決まらない)
   - すぐ前が段落の文ではない4つ以上の字下げの行 (画面では、字下げのコードブロックになる)
   - 字下げのある引用の印、リストの印の後の引用の印 (リストと引用が重なる所)
+  - `BrainCase.Factory.CodeFence` が見分けない形 (`:off`) の行 (コードブロックの中の、開く行より浅い字下げの行など)
 
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
   """
@@ -50,8 +51,6 @@ defmodule BrainCase.Factory.MarkdownText do
   # 行の途中のコメントのそばにあると、画面の見え方が変わる字 (インラインのコード、無効にした印、HTML)
   @risky ~r/[`\\<]/
 
-  # 引用の印 (字下げのあるもの。行の頭の字下げなしの印の後も見る)
-  @indented_quote ~r/^(?:> ?)*+[ \t]+>/
   # 段落の文にならない行 (見出し、区切り線、setext の下線、表の行)
   @not_paragraph ~r/^(?:\#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$|(?:=+|-+)[ \t]*$)|\|/
   @fence_close_indent 3
@@ -135,7 +134,7 @@ defmodule BrainCase.Factory.MarkdownText do
 
   # 字下げのある引用の印、リストの印の後の引用の印、4つ以上の字下げの引用の印 (リストの中の引用かもしれない)
   defp nested_quote?(line, content, block) do
-    Regex.match?(@indented_quote, line) or String.starts_with?(String.trim_leading(content), ">") or
+    CodeFence.indented_quote?(line) or String.starts_with?(String.trim_leading(content), ">") or
       String.starts_with?(block, ">")
   end
 

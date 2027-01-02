@@ -16,8 +16,9 @@ defmodule BrainCase.Factory.CodeFence do
     `BrainCase.Factory.MarkdownText` は、そういう行から後を見えるか分からない行にする)
   - 引用の中で開いたコードブロックは、引用が終わる (印が減る) と閉じる
   - 字下げが3つまでの印は、開く行とみなす (字下げしたものは、リストの中のコードブロックかもしれない)
-  - 見分けない形: リストの印と同じ行の印 (`- ```` など)、リストの印の後の引用の印 (`- > ` など)、4つ以上の字下げの印、
-    `<` で始まる行とリストの印の後が `<` の行 (HTML の塊やコメント。中の ``` は印にならない)、字下げして開いたコードブロックの中の、開く行より
+  - 見分けない形: リストの印と同じ行の印 (`- ```` など)、リストの印の後の引用の印 (`- > ` など)、
+    字下げのある引用の印 (リストの中の引用かもしれない)、4つ以上の字下げの印、`<` で始まる行とリストの印の後が
+    `<` の行 (HTML の塊やコメント。中の ``` は印にならない)、字下げして開いたコードブロックの中の、開く行より
     浅い字下げの行 (リストの中なら、項目とコードブロックがそこで終わる)。画面では開くか閉じるか決まらない
     (リストの中のコードブロック、字下げのコードブロックの中の文、段落の続き、HTML の塊など) ので、
     その行から本文の終わりまで、コードブロックを見分けない (`:off`。どの行もコードブロックの外とする)。
@@ -35,6 +36,8 @@ defmodule BrainCase.Factory.CodeFence do
   @indented_code 4
   # リストの印の後の、引用の印か、HTML の始まりか、コードブロックの印
   @list_then_quote_or_fence ~r/^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:>|<|`{3,}|~{3,})/
+  # 字下げのある引用の印 (行の頭の字下げなしの印の後も見る)
+  @indented_quote ~r/^(?:> ?)*+[ \t]+>/
   # HTML の塊やコメントの始まり。リストの項目の中では、画面は項目の中身の位置から字下げを数えるので、字下げを問わない
   @html_start ~r/^[ \t]*</
 
@@ -65,7 +68,8 @@ defmodule BrainCase.Factory.CodeFence do
     {depth, rest} = strip_quotes(line, :all)
 
     cond do
-      Regex.match?(@list_then_quote_or_fence, rest) or Regex.match?(@html_start, rest) ->
+      indented_quote?(line) or Regex.match?(@list_then_quote_or_fence, rest) or
+          Regex.match?(@html_start, rest) ->
         {:text, :off}
 
       fence = opening(rest) ->
@@ -97,6 +101,10 @@ defmodule BrainCase.Factory.CodeFence do
 
   defp open(%__MODULE__{indent: indent}) when indent >= @indented_code, do: {:text, :off}
   defp open(fence), do: {:code, fence}
+
+  @doc "字下げのある引用の印があるか (リストの中の引用かもしれない)"
+  @spec indented_quote?(String.t()) :: boolean()
+  def indented_quote?(line), do: Regex.match?(@indented_quote, line)
 
   @doc """
   行の頭の引用の印を外し、外した数と残りを返す。`limit` は外す数の上限 (`:all` なら、あるだけ外す)

@@ -42,10 +42,13 @@ defmodule BrainCase.Factory.CodeFenceTest do
     assert text("> ```\n> a\nb") == ["b"]
   end
 
-  test "リストの印と同じ行の印、リストの印の後の引用の印、4つ以上の字下げの印の後は、コードブロックを見分けない" do
+  test "リストの印と同じ行の印、リストの印の後の引用の印と `<`、字下げのある引用の印、4つ以上の字下げの印の後は、コードブロックを見分けない" do
     assert text("- ```\n  x\n  ```\n- [ ] y") == ["- ```", "  x", "  ```", "- [ ] y"]
     assert text("> - ```\n>   ```\n> - [ ] y") == ["> - ```", ">   ```", "> - [ ] y"]
     assert text("- > a\n```\nb") == ["- > a", "```", "b"]
+    assert text("- <!--\n  ```\n  -->\n  - [ ] y") == ["- <!--", "  ```", "  -->", "  - [ ] y"]
+    assert text("- a\n  > ```\n  > x\n> - [ ] y") == ["- a", "  > ```", "  > x", "> - [ ] y"]
+    assert text("- a < b\n```\nc\n```\nd") == ["- a < b", "d"]
     assert text("text\n\n    ```\n- [ ] y") == ["text", "", "    ```", "- [ ] y"]
     assert {:code, %CodeFence{}} = CodeFence.next(nil, "   ```")
     assert CodeFence.next(:off, "```") == {:text, :off}
