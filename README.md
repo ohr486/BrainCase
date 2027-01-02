@@ -66,6 +66,8 @@ make docs-check     # 文書のチェック (Markdown の書式、リポジト�
 make version        # BrainCase の版を出す
 make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z
                     # 工場の実行の記録を数える (期間は UTC)
+make count-activity FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z
+                    # 利用状況を数える (期間は UTC)
 make prune-branches # マージ済みの手元の作業ブランチを消す (gh が要る)
 make clean          # コンテナと、依存とビルドの結果を消す (次は make setup から)
 ```

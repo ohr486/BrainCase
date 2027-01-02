@@ -65,6 +65,30 @@ defmodule BrainCase.Factory.MixTaskTest do
     end
   end
 
+  describe "period!/2" do
+    test "UTC の時刻の期間なら、{from, to} を返す" do
+      assert MixTask.period!("2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z") ==
+               {~U[2027-01-01 00:00:00Z], ~U[2027-01-02 00:00:00Z]}
+    end
+
+    test "時刻の形が違えば、どの引数かを示して止める" do
+      assert_raise Mix.Error, ~r/--from が UTC の時刻/, fn ->
+        MixTask.period!("2027-01-01", "2027-01-02T00:00:00Z")
+      end
+
+      # UTC でない時刻は、時差を直さずに止める
+      assert_raise Mix.Error, ~r/--to が UTC の時刻/, fn ->
+        MixTask.period!("2027-01-01T00:00:00Z", "2027-01-02T09:00:00+09:00")
+      end
+    end
+
+    test "始まりが終わりより前でなければ、止める" do
+      assert_raise Mix.Error, ~r/--from が --to より前ではない/, fn ->
+        MixTask.period!("2027-01-02T00:00:00Z", "2027-01-02T00:00:00Z")
+      end
+    end
+  end
+
   describe "read_file!/1" do
     @describetag :tmp_dir
 
@@ -81,6 +105,55 @@ defmodule BrainCase.Factory.MixTaskTest do
       assert_raise Mix.Error, ~r/missing\.json: ファイルを読めない \(no such file/, fn ->
         MixTask.read_file!(path)
       end
+    end
+  end
+
+  describe "read_rows!/2" do
+    @describetag :tmp_dir
+
+    defp activity_line(event_id, occurred_at) do
+      JSON.encode!(%{
+        "schema" => 1,
+        "event_id" => event_id,
+        "event" => "issue_opened",
+        "kind" => "issue",
+        "number" => 1,
+        "actor_role" => "human",
+        "work_issue" => 1,
+        "worker" => "factory",
+        "label" => nil,
+        "review_state" => nil,
+        "occurred_at" => occurred_at
+      })
+    end
+
+    test "種類のディレクトリの .jsonl を名前の順に読み、数えなかった行は記録のディレクトリからの相対のパスで返す",
+         %{tmp_dir: dir} do
+      events = Path.join(dir, "activity/events")
+      File.mkdir_p!(events)
+
+      File.write!(
+        Path.join(events, "2027-01.jsonl"),
+        activity_line("b", "2027-01-01T00:00:00Z") <> "\n"
+      )
+
+      File.write!(
+        Path.join(events, "2026-12.jsonl"),
+        activity_line("a", "2026-12-31T00:00:00Z") <> "\n{壊れた行\n"
+      )
+
+      # 読まないもの: .jsonl でないファイルと、ほかの種類のディレクトリ
+      File.write!(Path.join(events, "memo.txt"), activity_line("c", "2027-01-02T00:00:00Z"))
+      File.mkdir_p!(Path.join(dir, "factory/agent_runs"))
+      File.write!(Path.join(dir, "factory/agent_runs/2027-01.jsonl"), "{壊れた行\n")
+
+      assert {rows, [ignored]} = MixTask.read_rows!(dir, :activity_events)
+      assert Enum.map(rows, & &1.event_id) == ["a", "b"]
+      assert %{"file" => "activity/events/2026-12.jsonl", "line" => 2} = ignored
+    end
+
+    test "ファイルがなければ、行も数えなかった行も空", %{tmp_dir: dir} do
+      assert MixTask.read_rows!(dir, :activity_events) == {[], []}
     end
   end
 

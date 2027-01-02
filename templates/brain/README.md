@@ -135,6 +135,8 @@ BrainCase では、`mix brain_case.factory.count_records` (手元では `make co
 |---|---|
 | 起票 | `issue_opened` の数を、`actor_role` と `worker` ごとに |
 | 実装 | `pr_opened` と `pr_merged` の数を、`worker` ごとに |
-| レビュー | `review_submitted` と `factory_review_created` の数を、`actor_role` ごとに。行へのコメント (`review_comment_created`) は、レビューの中のものなので数に入れない |
-| 工場の作業への人の手入れ (補助) | `worker` が `factory` の作業で、`actor_role` が `human` の出来事の数 (工場の PR への修正の頼みやコメント、工場が実装を始めてよい印 (BrainCase では `factory:ready`) の付け直しなど)。人がすることに決まっている操作 (`issue_opened`、`type:*` と `worker:*` の `label_added`、工場が実装を始めてよい印の `label_added` のうち、Issue ごとに、記録の中で (数える期間の外も含めて) 最初の1回、`review_state` が `approved` の `review_submitted`、`pr_merged`) は数えない。2回目からの印の付け直しは、止まった作業や終わった作業のやり直しなので数える。行へのコメント (`review_comment_created`) は、レビューの中のものなので数えない (`review_submitted` で数える)。昇格の条件の「人の介入」(autonomy.md) は、工場の実行の記録で数える。これは、その中身を見るための補助である |
+| レビュー | `review_submitted` と `factory_review_created` の数を、`actor_role` ごとに。行へのコメント (`review_comment_created`) は、レビューの中のものなので数に入れない。ただし、レビューを出さずに行へのコメントを1つ付けただけでも、GitHub は種類が `commented` のレビューを作るので、その分は `review_submitted` に入る。`review_submitted` は `review_state` ごとにも分けて、見分けられるようにする |
+| 工場の作業への人の手入れ (補助) | `worker` が `factory` の作業で、`actor_role` が `human` の出来事の数 (工場の PR への修正の頼みやコメント、工場が実装を始めてよい印 (BrainCase では `factory:ready`) の付け直しなど)。人がすることに決まっている操作 (`issue_opened`、`type:*` と `worker:*` の `label_added`、工場が実装を始めてよい印の `label_added` のうち、Issue ごとに、記録の中で (数える期間の外も含めて) 最初の1回 (Issue に付けたものだけ。PR に付けた印は、最初でも数える)、`review_state` が `approved` の `review_submitted`、`pr_merged`) は数えない。2回目からの印の付け直しは、止まった作業や終わった作業のやり直しなので数える。承認は、取り込む前に外れると (新しい push で前の承認が外れる設定のとき) `dismissed` として入り、元の種類が分からないので、手入れに数える (数の誤差として受け入れる)。行へのコメント (`review_comment_created`) は、レビューの中のものなので数えない (`review_submitted` で数える)。昇格の条件の「人の介入」(autonomy.md) は、工場の実行の記録で数える。これは、その中身を見るための補助である |
 | コスト | 利用状況にはない。工場の分は、工場の実行の記録の `cost_usd` で数える。手元のエージェントのコストは取り込まない |
+
+BrainCase では、`mix brain_case.factory.count_activity` (手元では `make count-activity`) が、この表のとおりに期間を決めて数える。分けて数えた結果は、分け方の値ごとの数の一覧にし、役目や作業者が分からない (`null`) ものも1つの分け方として出す。壊れた行と、記録の形の表にない値の行は、数えずにファイルと行の番号を出す。

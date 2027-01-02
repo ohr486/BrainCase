@@ -33,9 +33,6 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
   alias BrainCase.Factory.Activity.Snapshot
   alias BrainCase.Factory.MixTask
 
-  # 期間の時刻の形 (`2027-01-01T00:00:00Z`)
-  @time ~r/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
-
   @switches [
     issues: :string,
     pull_requests: :string,
@@ -65,7 +62,7 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
   @impl Mix.Task
   def run(args) do
     opts = MixTask.parse_args!(args, @switches, @usage, @required)
-    {from, to} = period!(opts[:from], opts[:to])
+    {from, to} = MixTask.period!(opts[:from], opts[:to])
 
     snapshot = %Snapshot{
       issues: read!(opts[:issues], &GitHub.Issue.parse_list/1),
@@ -83,24 +80,6 @@ defmodule Mix.Tasks.BrainCase.Factory.RecordActivity do
       %{"status" => "ok", "records" => records, "skipped" => skipped},
       "record activity"
     )
-  end
-
-  defp period!(from, to) do
-    from = time!(from, "--from")
-    to = time!(to, "--to")
-
-    if DateTime.compare(from, to) == :lt,
-      do: {from, to},
-      else: Mix.raise("--from が --to より前ではない")
-  end
-
-  defp time!(value, flag) do
-    with true <- Regex.match?(@time, value),
-         {:ok, time, 0} <- DateTime.from_iso8601(value) do
-      time
-    else
-      _other -> Mix.raise("#{flag} が UTC の時刻 (2027-01-01T00:00:00Z の形) ではない (#{value})")
-    end
   end
 
   defp read!(path, parse) do

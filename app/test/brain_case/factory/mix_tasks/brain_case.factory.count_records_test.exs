@@ -146,7 +146,7 @@ defmodule Mix.Tasks.BrainCase.Factory.CountRecordsTest do
       run_task(dir, "2027-01-01T00:00:00Z", "2027-02-01T09:00:00+09:00")
     end
 
-    assert_raise Mix.Error, ~r/始まり/, fn ->
+    assert_raise Mix.Error, ~r/--from が --to より前ではない/, fn ->
       run_task(dir, "2027-02-01T00:00:00Z", "2027-01-01T00:00:00Z")
     end
   end

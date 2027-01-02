@@ -30,7 +30,6 @@ defmodule BrainCase.Factory.Record.PullRequest do
 
   # 工場の値 (brain/policy/constraints-and-settings.md)。工場のワークフローと同じ値にする
   @fix_prefix "@braincase-factory"
-  @ready_label "factory:ready"
   @associations ~w(OWNER MEMBER COLLABORATOR)
   @passed ~w(success skipped neutral)
   @branch ~r/^claude\/issue-([0-9]+)-/
@@ -92,7 +91,9 @@ defmodule BrainCase.Factory.Record.PullRequest do
 
   defp ready_at(label_events, opened_at) do
     label_events
-    |> Enum.filter(&(&1.label == @ready_label and DateTime.compare(&1.at, opened_at) != :gt))
+    |> Enum.filter(
+      &(&1.label == Record.ready_label() and DateTime.compare(&1.at, opened_at) != :gt)
+    )
     |> Enum.max_by(& &1.at, DateTime, fn -> nil end)
     |> then(&(&1 && &1.at))
   end

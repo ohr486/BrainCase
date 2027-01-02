@@ -12,7 +12,7 @@ GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test version audit check count-records prune-branches docs-check docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test version audit check count-records count-activity fetch-brain-data prune-branches docs-check docs-lint links links-external secrets clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -51,7 +51,7 @@ audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧�
 check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、依存の脆弱性、テストとカバレッジ)
 	$(RUN) mix check
 
-# 工場の実行の記録 (記録だけのブランチ brain-data。templates/brain/README.md の「工場の実行の記録」)
+# 記録だけのブランチ brain-data の記録 (工場の実行の記録と利用状況。templates/brain/README.md の「工場の実行の記録」と「利用状況」)
 
 # 記録を取り出す場所。コンテナは app/ だけを見るので、app/ の下に置く (app/tmp は git に入れない)
 BRAIN_DATA_DIR := app/tmp/brain-data
@@ -60,12 +60,23 @@ BRAIN_DATA_IN_APP := $(patsubst app/%,%,$(BRAIN_DATA_DIR))/brain/data
 
 count-records: ## 工場の実行の記録を数える (FROM と TO に UTC の時刻。例: FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)
 	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make count-records FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
-	git fetch --quiet origin brain-data
-	rm -rf $(BRAIN_DATA_DIR) && mkdir -p $(BRAIN_DATA_DIR)
-	git archive FETCH_HEAD brain/data | tar -x -C $(BRAIN_DATA_DIR)
+	@$(MAKE) --no-print-directory fetch-brain-data
 	$(RUN) mix brain_case.factory.count_records --data-dir $(BRAIN_DATA_IN_APP) --from $(FROM) --to $(TO) \
 		--output tmp/count-records.json
 	@cat app/tmp/count-records.json; echo
+
+count-activity: ## 利用状況を数える (FROM と TO に UTC の時刻。例: FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)
+	@[ -n "$(FROM)" ] && [ -n "$(TO)" ] || { echo "FROM と TO が要る (例: make count-activity FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z)"; exit 1; }
+	@$(MAKE) --no-print-directory fetch-brain-data
+	$(RUN) mix brain_case.factory.count_activity --data-dir $(BRAIN_DATA_IN_APP) --from $(FROM) --to $(TO) \
+		--output tmp/count-activity.json
+	@cat app/tmp/count-activity.json; echo
+
+# 記録だけのブランチを取り出す (数える操作が共通で使う)
+fetch-brain-data:
+	git fetch --quiet origin brain-data
+	rm -rf $(BRAIN_DATA_DIR) && mkdir -p $(BRAIN_DATA_DIR)
+	git archive FETCH_HEAD brain/data | tar -x -C $(BRAIN_DATA_DIR)
 
 # 手元のブランチ
 
