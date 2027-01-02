@@ -11,7 +11,6 @@ LYCHEE_IMAGE       := lycheeverse/lychee:0.24.2
 GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 # ci.yml の actionlint とそろえる (ダイジェストで固定)
 ACTIONLINT_IMAGE   := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-SHELLCHECK_IMAGE   := koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
 # 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数の上限 (ci.yml の docs size とそろえる)
 PRELOADED_DOCS_LIMIT := 25000
@@ -135,9 +134,9 @@ links-external: ## 外のサイトへのリンクを確かめる
 secrets: ## 秘密の情報を探す (履歴すべて)
 	$(DOCKER_RUN_REPO) $(GITLEAKS_IMAGE) git --redact --no-banner --exit-code 1 .
 
-workflows-lint: ## ワークフロー (actionlint) と .github/scripts のシェルスクリプト (shellcheck) を確かめる
+workflows-lint: ## ワークフロー (actionlint) と .github/scripts のシェルスクリプト (actionlint のイメージの shellcheck) を確かめる
 	$(DOCKER_RUN_REPO) $(ACTIONLINT_IMAGE)
-	docker run --rm -v "$(CURDIR)":/mnt -w /mnt $(SHELLCHECK_IMAGE) .github/scripts/*.sh
+	docker run --rm -v "$(CURDIR)":/mnt -w /mnt --entrypoint shellcheck $(ACTIONLINT_IMAGE) .github/scripts/*.sh
 
 # 片付け
 

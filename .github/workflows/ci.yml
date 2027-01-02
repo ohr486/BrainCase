@@ -25,7 +25,7 @@ concurrency:
 # - gitleaks: 秘密の情報は、どのファイルにも入りうる
 # - links (internal): Markdown でないファイルの名前を変えたり消したりしても、文書からのリンクが切れる
 # - markdownlint: 10 秒ほどで終わり、絞っても待ち時間はほとんど減らない
-# - actionlint: 同じく短い。ワークフローから呼ぶスクリプトと Action が変わっても、ワークフローの検査の結果は変わりうる
+# - actionlint: 同じく短い。ローカルの Action の入力と出力が変わると、それを呼ぶワークフローの検査の結果も変わりうる。.github/scripts は shellcheck で見る
 # - links (external) は、ジョブは絞らず、PR では見るファイルを、その PR で変えた Markdown に絞る (#184。ジョブの注釈)
 # - docs size: 変えていない正本も含めた合計と、すべての正本の出どころの書いていない番号を出す。起動のたびに読む文書の上限は、どの PR でも確かめる
 jobs:
@@ -166,7 +166,8 @@ jobs:
   actionlint:
     # ワークフローの誤り (書き方、式の型、run の中のシェル) と、.github/scripts のシェルスクリプトの誤りを止める (#197)
     # 版を固定したイメージ (ダイジェストで固定) を docker で動かす。手元の make workflows-lint と同じイメージ (Makefile とそろえる)
-    # actionlint のイメージは、run の中のシェルを、同じイメージの中の shellcheck (0.11.0) で見る。スクリプトは SHELLCHECK_IMAGE で見る
+    # shellcheck は、イメージの中のもの (0.11.0) を使う。run の中のシェルとスクリプトを、同じ版で見るため
+    # .github/actions の下の Action の run は、どちらの道具も見ていない (actionlint は、呼ぶ Action の入力と出力だけを読む)
     # 無視する指摘は .github/actionlint.yaml (足すのは、品質ゲートを緩める変更)
     name: actionlint
     if: github.event_name != 'schedule'
@@ -174,7 +175,6 @@ jobs:
     timeout-minutes: 10
     env:
       ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
-      SHELLCHECK_IMAGE: koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,7 +182,7 @@ jobs:
       - name: Lint workflows
         run: docker run --rm -v "$PWD":/repo -w /repo "$ACTIONLINT_IMAGE" -color
       - name: Check shell scripts
-        run: docker run --rm -v "$PWD":/mnt -w /mnt "$SHELLCHECK_IMAGE" .github/scripts/*.sh
+        run: docker run --rm -v "$PWD":/mnt -w /mnt --entrypoint shellcheck "$ACTIONLINT_IMAGE" .github/scripts/*.sh
 
   docs-size:
     # 正本の文書の大きさと経緯の印の数と、出どころの書いていない番号を、ジョブのまとめに出す (docs/policy/quality.md の「文書の正本と記録」)
