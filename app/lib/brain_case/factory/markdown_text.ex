@@ -18,7 +18,7 @@ defmodule BrainCase.Factory.MarkdownText do
   - 1行のコメント: `<!--` と、その後の `-->` が1つずつの行。行の頭 (引用とリストの印の後) から `-->` で
     終わるなら、行を外す。行の途中なら、コメントだけを外す (その行と、同じ段落の前の行に、` と \\ と、
     ほかの `<` がないときだけ。インラインのコードや、無効にした印で、画面の見え方が変わるため)
-  - 4つ以上の字下げの行: すぐ前の行が、同じ引用の深さの段落の文 (見出し、区切り線、表の行ではない地の文か、
+  - 4つ以上の字下げの行: すぐ前の行が、同じ引用の深さの段落の文 (見出し、区切り線、setext の下線、表の行ではない地の文か、
     リストの項目の文) のときだけ、段落やリストの項目の続きとして読む
   - ほかの行は、そのまま見える行にする
 
@@ -136,8 +136,10 @@ defmodule BrainCase.Factory.MarkdownText do
   # 段落の文になる行なら、その引用の深さ (次の行の4つ以上の字下げが、段落やリストの項目の続きになる)
   defp paragraph_depth("", _depth), do: nil
 
-  defp paragraph_depth(block, depth),
-    do: if(Regex.match?(@not_paragraph, block), do: nil, else: depth)
+  # 行の終わりの CR (CRLF の本文) を外してから照らす
+  defp paragraph_depth(block, depth) do
+    if Regex.match?(@not_paragraph, String.trim_trailing(block, "\r")), do: nil, else: depth
+  end
 
   # 引用とリストの外の、字下げのない行か
   defp top_level?(depth, has_marker, indent), do: depth == 0 and not has_marker and indent == 0

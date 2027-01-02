@@ -137,6 +137,8 @@ defmodule BrainCase.Factory.MarkdownTextTest do
             "## 見出し",
             "本文\n--",
             "本文\n  --",
+            "本文\r\n--\r",
+            "***\r",
             "```\nx\n```",
             "<!-- c -->",
             "***",
