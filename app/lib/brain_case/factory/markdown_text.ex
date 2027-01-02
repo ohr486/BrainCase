@@ -22,7 +22,7 @@ defmodule BrainCase.Factory.MarkdownText do
 
   それ以外の形 (行をまたぐ行の途中のコメント、`-->` の後ろに文がある行、引用やリストの中の行をまたぐコメント、
   リストの印と同じ行のコードブロックの印、4つ以上の字下げで開くコードブロック、字下げして開いたコードブロックの中の、
-  字下げを外すと閉じる印になる行、空の行の後の4つ以上の字下げ、
+  CodeFence では閉じないが字下げを外すと閉じる印になる行、空の行の後の4つ以上の字下げ、
   HTML の塊など) が出たら、その行から本文の終わりまでを、見えるか分からない行にする。
 
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
@@ -80,7 +80,7 @@ defmodule BrainCase.Factory.MarkdownText do
   defp step(line, %{fence: %CodeFence{} = fence} = state) do
     case CodeFence.next(fence, line) do
       {:code, next} ->
-        if shallower?(fence, line) or deep_closing?(fence, line),
+        if shallower?(fence, line) or (next != nil and deep_closing?(fence, line)),
           do: :uncertain,
           else: {[], %{state | fence: next}}
 
@@ -142,7 +142,8 @@ defmodule BrainCase.Factory.MarkdownText do
   end
 
   # 字下げして開いたコードブロック (リストの中かもしれない) の中の、字下げを外すと閉じる印になる行か。
-  # リストの中なら、画面では、項目の中身の位置から数えて3つまでの字下げの印で閉じるが、ここでは見分けない
+  # リストの中なら、画面では、項目の中身の位置から数えて3つまでの字下げの印で閉じるが、ここでは見分けない。
+  # CodeFence が閉じた行には当てない
   defp deep_closing?(%CodeFence{indent: 0}, _line), do: false
 
   defp deep_closing?(%CodeFence{char: char, length: length}, line) do

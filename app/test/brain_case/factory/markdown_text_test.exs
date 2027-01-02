@@ -124,6 +124,11 @@ defmodule BrainCase.Factory.MarkdownTextTest do
                visible(["1. [x] A"]) ++ uncertain(["     ```", "   - 要確認: x"])
     end
 
+    test "リストの中で開いたコードブロックを、開いたときと同じ字下げの印で閉じれば、後ろは見える" do
+      assert MarkdownText.lines("- [x] A\n  ```\n  x\n  ```\n- [x] B") ==
+               visible(["- [x] A", "- [x] B"])
+    end
+
     test "字下げして開いたコードブロックの中の、浅い字下げの行" do
       body = "- [x] A\n  ```\ncode\n  ```\n- [x] B"
 
