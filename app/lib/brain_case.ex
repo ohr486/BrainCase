@@ -19,6 +19,10 @@ defmodule BrainCase do
     `app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`) なので、
     工場のエージェントは編集しない。決まりは
     brain/adr/2026-12-30-factory-decisions-in-elixir.md (工場の判断の ADR) にある。
+  - `BrainCase.Docs` (文書のチェック。`app/lib/brain_case/docs/`): 最上位の
+    モジュールはなく、外から呼ぶのは `@moduledoc` に「公開の API」と書いたモジュール
+    である。起動のたびに読む文書の字数の上限を確かめる (CI の `docs size`)。
+    必須のチェックの判断をするので、工場の守りのコードに含める (工場のエージェントは編集しない)。
   """
 
   @doc """

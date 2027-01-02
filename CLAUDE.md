@@ -122,7 +122,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 | 利用状況を数える (記録だけのブランチを取り出し、`mix brain_case.factory.count_activity` で数える。期間は UTC) | `make count-activity FROM=2027-01-01T00:00:00Z TO=2027-02-01T00:00:00Z` |
 | マージ済みの手元の作業ブランチを消す (リモートで消えたブランチのうち、develop への PR がマージ済みで、その最後のコミットが手元のブランチの先頭と同じものだけ。gh が要る) | `make prune-branches` |
 | コードの書式を直す | `make format` |
-| 文書のチェック (`ci.yml` と同じもの。外のリンクは `make links-external`) | `make docs-check` |
+| 文書のチェック (`ci.yml` と同じもの。起動のたびに読む文書の字数の上限 (`make docs-size`) を含む。外のリンクは `make links-external`) | `make docs-check` |
 | コンテナと、依存とビルドの結果を消す | `make clean` |
 
 人と、手元で動くエージェント (Claude Code など) は、PR を出す前に、`make check` と `make docs-check` を通す (工場のエージェントは上の例外のとおり)。
@@ -147,7 +147,7 @@ BrainCase 自身を作るときに守る制約と、変えた既定の値と、�
 
 - デフォルトブランチ: `develop`
 - リリースブランチ: `main`
-- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック9つ ([brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
+- `develop` / `main` ともに ruleset で守る (PR 経由のマージ必須、必須のチェック10個 ([brain/policy/constraints-and-settings.md](brain/policy/constraints-and-settings.md) の品質)、人の承認1つ、force push・削除禁止)。人が1人の間は、人が管理者として承認だけを飛ばしてマージする。エージェントはマージしない
 - 記録だけのブランチ: `brain-data`。工場の実行の記録などを置く。書くのは記録のワークフロー (記録の App) だけで、人もエージェントも PR を出さず、push もしない。ruleset で守る ([templates/rulesets/](templates/rulesets/README.md) の「記録だけのブランチを守る ruleset」)
 - 作業は `develop` から作業ブランチを切り、`develop` へ PR を出す
   - PR の本文には、作業の Issue を `Issue: #<番号>` の行で示す (利用状況で、PR を作業の Issue につなぐため。[templates/brain/README.md](templates/brain/README.md#利用状況))。Issue を閉じる言葉 (`Closes` など) は使わない (Issue は、チェックボックスを埋めてから閉じる)

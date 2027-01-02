@@ -16,7 +16,7 @@
 
 PR が次の場所を変えたかを、毎回確かめて、コメントに必ず書いてください。変えたファイルは `git diff --name-status origin/develop...origin/ブランチ` で一覧にします。消したファイル (`D`) と名前を変えたファイル (`R`) も含めます。
 
-- 工場のエージェントに編集を禁じた場所: `.github/`、`.claude/`、`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`、`app/test/test_helper.exs`
+- 工場のエージェントに編集を禁じた場所: `.github/`、`.claude/`、`app/lib/brain_case/factory/`、`app/lib/mix/tasks/brain_case.factory.*`、`app/test/brain_case/factory/`、`app/lib/brain_case/docs/`、`app/lib/mix/tasks/brain_case.docs.*`、`app/test/brain_case/docs/`、`app/test/test_helper.exs`
 - 編集は禁じていないが、守りのコードの振る舞いやテストを変えられる場所: `app/mix.exs`、`app/mix.lock`、`app/config/`
 - 品質ゲートの設定 (編集は禁じていないが、品質ゲートを効かなくできる場所): `.gitleaksignore`、`.gitleaks.toml`、`.markdownlint-cli2.jsonc`、`lychee.toml`、`app/.credo.exs`、`app/.formatter.exs`
 

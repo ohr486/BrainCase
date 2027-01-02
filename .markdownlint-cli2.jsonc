@@ -12,5 +12,6 @@
   },
   "globs": ["**/*.md"],
   // 外のライブラリと、ビルドの結果 (mix deps.get と mix compile が作る。git には入らない) は見ない
-  "ignores": ["node_modules/**", "app/deps/**", "app/_build/**"]
+  // app/tmp は、テストの一時のファイル (テストが作る CLAUDE.md など) と、make が取り出す記録の置き場所 (git には入らない)
+  "ignores": ["node_modules/**", "app/deps/**", "app/_build/**", "app/tmp/**"]
 }
