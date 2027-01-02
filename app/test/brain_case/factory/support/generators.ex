@@ -67,8 +67,9 @@ defmodule BrainCase.Factory.Test.Generators do
   数え方の性質のための、利用状況の記録の1行。`activity_record/0` と同じく読める行だけを作るが、
   Issue に工場が実装を始めてよい印 (`factory:ready`) を付けた行と、同じ Issue の番号と、同じ時刻と、
   人が工場の作業にした操作 (役目が `human`、作業者が `factory`) が重なりやすくする。
-  Issue ごとの最初の印を、時刻と `event_id` の順で決めるところ (`BrainCase.Factory.Activity.Count`) は、
-  人が工場の作業に付けた印が、同じ時刻に重なったときにしか、数に効かないため
+  Issue ごとの最初の印の決め方 (`BrainCase.Factory.Activity.Count`) は、同じ Issue に印が2つ以上あり、そのどれかが
+  期間の中で人が工場の作業にしたもので、ほかが期間の外か、人が工場の作業にしたものでないときにしか、数に効かない。
+  そのうち `event_id` の順は、同じ時刻のときにしか効かないため
   """
   @spec crowded_activity_record() :: StreamData.t(Record.t())
   def crowded_activity_record do
