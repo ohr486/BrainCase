@@ -8,8 +8,13 @@ defmodule BrainCase.Factory.Record.Row do
     `BrainCase.Factory.Record.Row.PullRequest`、`:activity_events` の行は `BrainCase.Factory.Record.Row.ActivityEvent`
     にする。数えるのに使う項目だけを持つ
   - 記録の形の版 (`schema`) が知らない値の行と、壊れた行 (JSON のオブジェクトとして読めない、項目の値の形が違う、
-    実行の種類 (`job_type`) と結果 (`result`)、出来事の種類 (`event`) などが記録の形の表にない値) は、
-    数えずに、ファイルと行の番号と理由を返す (黙って捨てない)。ほかの行は読む
+    実行の種類 (`job_type`) と結果 (`result`)、出来事の種類 (`event`)、ラベル (`label`) などが記録の形の表にない値、
+    ラベルの出来事に `label` が、レビューに `review_state` がない) は、数えずに、ファイルと行の番号と理由を返す
+    (黙って捨てない)。ほかの行は読む
+  - 利用状況の行の、出来事と場所 (`kind`) の組み合わせと、ほかの出来事では `null` のはずの項目は確かめない
+    (数え方が頼らない)
+  - 同じ記録の行が2回あっても (鍵が重なっても。利用状況では `event_id`) 確かめず、どちらも読む (2回数える)。
+    書くときに、鍵が同じ行を書き足さないようにしている (`BrainCase.Factory.Record.new_lines/3`)
   - 空の行は飛ばす
 
   記録のファイルは、記録のワークフローだけが書き (記録だけのブランチの ruleset)、書くときに形を確かめている
@@ -34,6 +39,11 @@ defmodule BrainCase.Factory.Record.Row do
   @actor_roles ~w(human factory workflow bot)
   @workers ~w(factory local-agent human)
   @review_states ~w(approved changes_requested commented dismissed)
+  # 名前を書くラベルの接頭辞と、ほかのラベルを書く値 (利用状況の表の label)
+  @label_prefixes ~w(type: needs: factory: worker:)
+  @other_label "other"
+  # この出来事の行では、値を必ず書く項目 (利用状況の表の label と review_state)
+  @label_events ~w(label_added label_removed)
 
   defmodule AgentRun do
     @moduledoc """
@@ -228,8 +238,9 @@ defmodule BrainCase.Factory.Record.Row do
          {:ok, actor_role} <- optional_one_of(map, "actor_role", @actor_roles, what),
          {:ok, work_issue} <- Input.optional_pos_integer(map, "work_issue", what),
          {:ok, worker} <- optional_one_of(map, "worker", @workers, what),
-         {:ok, label} <- Input.optional_string(map, "label", what),
+         {:ok, label} <- label(map, what),
          {:ok, review_state} <- optional_one_of(map, "review_state", @review_states, what),
+         :ok <- required_for_event(event, label, review_state, what),
          {:ok, occurred_at} <- Input.time(map, "occurred_at", what) do
       {:ok,
        %ActivityEvent{
@@ -246,6 +257,26 @@ defmodule BrainCase.Factory.Record.Row do
        }}
     end
   end
+
+  defp label(map, what) do
+    with {:ok, label} <- Input.optional_string(map, "label", what) do
+      if label in [nil, @other_label] or String.starts_with?(label, @label_prefixes),
+        do: {:ok, label},
+        else:
+          {:error,
+           "#{what}.label が #{Enum.join(@label_prefixes, "、")} で始まる名前でも #{@other_label} でもない (#{label})"}
+    end
+  end
+
+  # 出来事の種類と、その出来事で書く項目が合うかのうち、数え方が頼るものだけを確かめる。出来事と場所 (kind) の
+  # 組み合わせや、ほかの出来事で null のはずの項目は確かめない (数え方が頼らない)
+  defp required_for_event(event, nil, _review_state, what) when event in @label_events,
+    do: {:error, "#{what}.label がない (#{event} の行には要る)"}
+
+  defp required_for_event("review_submitted", _label, nil, what),
+    do: {:error, "#{what}.review_state がない (review_submitted の行には要る)"}
+
+  defp required_for_event(_event, _label, _review_state, _what), do: :ok
 
   defp optional_one_of(map, key, values, what) do
     if Map.get(map, key) == nil,

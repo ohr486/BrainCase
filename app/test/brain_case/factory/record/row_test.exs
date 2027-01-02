@@ -200,6 +200,7 @@ defmodule BrainCase.Factory.Record.RowTest do
     test "役目、作業の Issue、作業者、ラベル、レビューの種類は null でもよい" do
       row =
         Map.merge(@activity_event, %{
+          "event" => "comment_created",
           "actor_role" => nil,
           "work_issue" => nil,
           "worker" => nil,
@@ -219,6 +220,7 @@ defmodule BrainCase.Factory.Record.RowTest do
         {"actor_role", "someone"},
         {"worker", "robot"},
         {"review_state", "pending"},
+        {"label", "bug"},
         {"number", 0},
         {"occurred_at", "2027-01-01"}
       ]
@@ -229,6 +231,34 @@ defmodule BrainCase.Factory.Record.RowTest do
                    :activity_events,
                    "a.jsonl",
                    lines([Map.put(@activity_event, key, value)])
+                 )
+
+        assert reason =~ key
+      end
+    end
+
+    test "ラベルは、工場と Issue の仕組みのラベルの名前か other を読む" do
+      for label <- ~w(type:task needs:template factory:ready worker:factory other) do
+        row = Map.merge(@activity_event, %{"event" => "label_added", "label" => label})
+
+        assert {[%Row.ActivityEvent{label: ^label}], []} =
+                 Row.parse(:activity_events, "a.jsonl", lines([row]))
+      end
+    end
+
+    test "ラベルの出来事にラベルがない行と、レビューに種類がない行は、数えずに理由を返す" do
+      bad = [
+        {%{"event" => "label_added", "label" => nil}, "label"},
+        {%{"event" => "label_removed", "label" => nil}, "label"},
+        {%{"event" => "review_submitted", "review_state" => nil}, "review_state"}
+      ]
+
+      for {fields, key} <- bad do
+        assert {[], [%{"reason" => reason}]} =
+                 Row.parse(
+                   :activity_events,
+                   "a.jsonl",
+                   lines([Map.merge(@activity_event, fields)])
                  )
 
         assert reason =~ key

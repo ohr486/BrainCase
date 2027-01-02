@@ -108,6 +108,55 @@ defmodule BrainCase.Factory.MixTaskTest do
     end
   end
 
+  describe "read_rows!/2" do
+    @describetag :tmp_dir
+
+    defp activity_line(event_id, occurred_at) do
+      JSON.encode!(%{
+        "schema" => 1,
+        "event_id" => event_id,
+        "event" => "issue_opened",
+        "kind" => "issue",
+        "number" => 1,
+        "actor_role" => "human",
+        "work_issue" => 1,
+        "worker" => "factory",
+        "label" => nil,
+        "review_state" => nil,
+        "occurred_at" => occurred_at
+      })
+    end
+
+    test "種類のディレクトリの .jsonl を名前の順に読み、数えなかった行は記録のディレクトリからの相対のパスで返す",
+         %{tmp_dir: dir} do
+      events = Path.join(dir, "activity/events")
+      File.mkdir_p!(events)
+
+      File.write!(
+        Path.join(events, "2027-01.jsonl"),
+        activity_line("b", "2027-01-01T00:00:00Z") <> "\n"
+      )
+
+      File.write!(
+        Path.join(events, "2026-12.jsonl"),
+        activity_line("a", "2026-12-31T00:00:00Z") <> "\n{壊れた行\n"
+      )
+
+      # 読まないもの: .jsonl でないファイルと、ほかの種類のディレクトリ
+      File.write!(Path.join(events, "memo.txt"), activity_line("c", "2027-01-02T00:00:00Z"))
+      File.mkdir_p!(Path.join(dir, "factory/agent_runs"))
+      File.write!(Path.join(dir, "factory/agent_runs/2027-01.jsonl"), "{壊れた行\n")
+
+      assert {rows, [ignored]} = MixTask.read_rows!(dir, :activity_events)
+      assert Enum.map(rows, & &1.event_id) == ["a", "b"]
+      assert %{"file" => "activity/events/2026-12.jsonl", "line" => 2} = ignored
+    end
+
+    test "ファイルがなければ、行も数えなかった行も空", %{tmp_dir: dir} do
+      assert MixTask.read_rows!(dir, :activity_events) == {[], []}
+    end
+  end
+
   describe "ok!/1" do
     test "{:ok, value} なら value を返す" do
       assert MixTask.ok!({:ok, 42}) == 42

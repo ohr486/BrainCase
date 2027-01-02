@@ -163,13 +163,35 @@ defmodule BrainCase.Factory.Activity.CountTest do
       assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 1
     end
 
-    test "最初の1回は、Issue と PR を、番号が同じでも別に決める" do
+    test "PR に付けた印は、最初の1回でも数え、同じ番号の Issue の最初の1回も変えない" do
       rows = [
-        event("label_added", kind: "issue", number: 5, label: "factory:ready"),
-        event("label_added", kind: "pull_request", number: 5, label: "factory:ready")
+        event("label_added",
+          kind: "pull_request",
+          number: 5,
+          label: "factory:ready",
+          occurred_at: ~U[2027-01-10 00:00:00Z]
+        ),
+        event("label_added",
+          kind: "issue",
+          number: 5,
+          label: "factory:ready",
+          occurred_at: ~U[2027-01-12 00:00:00Z]
+        )
       ]
 
-      assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 0
+      assert Count.count(rows, @from, @to)["factory_interventions"]["total"] == 1
+    end
+
+    test "人が付けると決まっていないラベル (needs:* など) は、付けても数える" do
+      rows = [
+        event("label_added", label: "needs:template"),
+        event("label_added", label: "other")
+      ]
+
+      assert Count.count(rows, @from, @to)["factory_interventions"] == %{
+               "total" => 2,
+               "by" => [%{"event" => "label_added", "count" => 2}]
+             }
     end
 
     test "印を外したことと、取り込む前に外れた承認 (dismissed) は数える" do

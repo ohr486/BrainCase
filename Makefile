@@ -51,7 +51,7 @@ audit: ## 依存するライブラリの脆弱性 (Hex のセキュリティ勧�
 check: ## CI (elixir.yml) と同じ品質ゲートを動かす (format、警告、credo、dialyzer、依存の脆弱性、テストとカバレッジ)
 	$(RUN) mix check
 
-# 工場の実行の記録 (記録だけのブランチ brain-data。templates/brain/README.md の「工場の実行の記録」)
+# 記録だけのブランチ brain-data の記録 (工場の実行の記録と利用状況。templates/brain/README.md の「工場の実行の記録」と「利用状況」)
 
 # 記録を取り出す場所。コンテナは app/ だけを見るので、app/ の下に置く (app/tmp は git に入れない)
 BRAIN_DATA_DIR := app/tmp/brain-data

@@ -10,7 +10,8 @@ defmodule BrainCase.Factory.Activity.Count do
   - レビュー (`review_submitted`) は、役目ごとに加えて、レビューの種類 (`review_state`) ごとにも分ける。
     行へのコメントを1つ付けただけでも、GitHub は種類が `commented` のレビューを作るので、その分を見分けるため
   - 工場の作業への人の手入れの、工場が実装を始めてよい印の「Issue ごとの最初の1回」は、期間の外も含めて、
-    渡した記録のすべての行から決める (行は `occurred_at` と `event_id` の順に見る)
+    渡した記録のすべての行から決める (行は `occurred_at` と `event_id` の順に見る)。印は Issue に付けるものなので、
+    最初の1回は Issue (`kind` が `issue`) の行だけから決め、PR に付けた印は、最初でも手入れに数える
 
   判断は純粋な関数に置き、ファイルは読まない (ソフトウェアアーキテクチャの ADR の決まり2)。
   記録のファイルを読むのは、Mix のタスク (`mix brain_case.factory.count_activity`) である。
@@ -100,12 +101,14 @@ defmodule BrainCase.Factory.Activity.Count do
     end)
   end
 
-  # 工場が実装を始めてよい印を付けた出来事のうち、Issue (か PR) ごとの最初の1回の event_id
+  # 工場が実装を始めてよい印を Issue に付けた出来事のうち、Issue ごとの最初の1回の event_id
   defp first_ready_labels(rows) do
     rows
-    |> Enum.filter(&(&1.event == "label_added" and &1.label == Record.ready_label()))
+    |> Enum.filter(
+      &(&1.event == "label_added" and &1.kind == "issue" and &1.label == Record.ready_label())
+    )
     |> Enum.sort_by(&{DateTime.to_unix(&1.occurred_at), &1.event_id})
-    |> Enum.uniq_by(&{&1.kind, &1.number})
+    |> Enum.uniq_by(& &1.number)
     |> MapSet.new(& &1.event_id)
   end
 
@@ -123,7 +126,6 @@ defmodule BrainCase.Factory.Activity.Count do
 
   defp expected?(%ActivityEvent{}, _first_ready), do: false
 
-  # 記録の形では label が null の label_added もありうる (読むときに確かめていない) ので、文字列のときだけ見る
-  defp expected_label?(label),
-    do: is_binary(label) and Enum.any?(@expected_label_prefixes, &String.starts_with?(label, &1))
+  # label_added の label は、読むときに必ずあると確かめてある (`BrainCase.Factory.Record.Row`)
+  defp expected_label?(label), do: String.starts_with?(label, @expected_label_prefixes)
 end
