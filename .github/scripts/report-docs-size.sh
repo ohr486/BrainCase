@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 正本の文書の大きさと、経緯の印の数を、Markdown で出す (.github/workflows/ci.yml の docs size から呼ぶ)
 # 正本と記録の分け方は docs/policy/quality.md の「文書の正本と記録」
-# 知らせるだけで、止めない。上限を決めて必須のチェックにするときは、テストできる形 (app/ の Elixir) に移す
+# 知らせるだけで、止めない。起動のたびに読む文書の上限は、app/ の Elixir (mix brain_case.docs.check_startup_size) が確かめて止める。
+# 数え方 (字数、取り込む行) を変えるときは、そちらとそろえる
 # 引数: 比べる元のコミット (省略すると、増減を出さない)
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -90,7 +91,7 @@ table() { printf '%s\n' "$header"; printf '%s' "$1" | sort -t$'\t' -k1,1nr | cut
 startup_now=$(startup_chars "")
 echo "## 正本の文書の大きさ"
 echo
-echo "知らせるだけで、マージは止めない (docs/policy/quality.md の「文書の正本と記録」、#132)。記録 (\`brain/adr/\`、\`brain/policy/draft/\`、\`brain/data/\`) は数えない。経緯の印は、日付、Issue と PR の番号 (\`#数字\`)、「人が決めた」「人が確かめた」の数。"
+echo "この表は知らせるだけで、マージは止めない (docs/policy/quality.md の「文書の正本と記録」)。起動のたびに読む文書の上限は、このジョブの後の確かめで止める。記録 (\`brain/adr/\`、\`brain/policy/draft/\`、\`brain/data/\`) は数えない。経緯の印は、日付、Issue と PR の番号 (\`#数字\`)、「人が決めた」「人が確かめた」の数。"
 echo
 if [ -n "$base" ]; then
   startup_base=$(startup_chars "$base")

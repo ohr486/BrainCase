@@ -10,9 +10,11 @@ MARKDOWNLINT_IMAGE := davidanson/markdownlint-cli2:v0.24.2
 LYCHEE_IMAGE       := lycheeverse/lychee:0.24.2
 GITLEAKS_IMAGE     := ghcr.io/gitleaks/gitleaks:v8.30.1
 DOCKER_RUN_REPO    := docker run --rm -v "$(CURDIR)":/repo -w /repo
+# 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数の上限 (ci.yml の docs size とそろえる)
+STARTUP_DOCS_LIMIT := 25000
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build deps iex shell compile format test version audit check count-records count-activity fetch-brain-data prune-branches docs-check docs-lint links links-external secrets clean
+.PHONY: help setup build deps iex shell compile format test version audit check count-records count-activity fetch-brain-data prune-branches docs-check docs-size docs-lint links links-external secrets clean
 
 help: ## 操作の一覧を出す
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -112,8 +114,11 @@ prune-branches: ## マージ済みの手元の作業ブランチを消す (gh �
 
 # 文書と秘密の情報 (ci.yml と同じもの)
 
-docs-check: docs-lint links secrets ## 文書のチェックをまとめて動かす (外のリンクは除く)
+docs-check: docs-lint links secrets docs-size ## 文書のチェックをまとめて動かす (外のリンクは除く)
 
+docs-size: ## 起動のたびに読む文書 (CLAUDE.md と取り込むファイル) の字数が、上限の中かを確かめる
+	# コンテナは app/ だけを見るので、リポジトリの直下を読み取り専用でつなぐ
+	$(COMPOSE) run --rm -v "$(CURDIR)":/repo:ro app mix brain_case.docs.check_startup_size --root /repo --limit $(STARTUP_DOCS_LIMIT)
 docs-lint: ## Markdown の書式を確かめる
 	docker run --rm -v "$(CURDIR)":/workdir $(MARKDOWNLINT_IMAGE)
 
