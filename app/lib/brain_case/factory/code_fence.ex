@@ -35,8 +35,8 @@ defmodule BrainCase.Factory.CodeFence do
   @indented_code 4
   # リストの印の後の、引用の印か、HTML の始まりか、コードブロックの印
   @list_then_quote_or_fence ~r/^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:>|<|`{3,}|~{3,})/
-  # HTML の塊やコメントの始まり
-  @html_start ~r/^ {0,3}</
+  # HTML の塊やコメントの始まり。リストの項目の中では、画面は項目の中身の位置から字下げを数えるので、字下げを問わない
+  @html_start ~r/^[ \t]*</
 
   @enforce_keys [:char, :length, :depth, :indent]
   defstruct @enforce_keys

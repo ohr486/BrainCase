@@ -53,6 +53,7 @@ defmodule BrainCase.Factory.CodeFenceTest do
 
   test "`<` で始まる行と、字下げして開いたコードブロックの中の浅い字下げの行の後も、コードブロックを見分けない" do
     assert text("<!--\n```\n-->\n- [ ] y") == ["<!--", "```", "-->", "- [ ] y"]
+    assert text("- a\n    <div>\n  ```\n- [ ] y") == ["- a", "    <div>", "  ```", "- [ ] y"]
     assert text("- a\n  ```\n  x\n- [ ] y") == ["- a", "- [ ] y"]
     assert text("- a\n  ```\n\n  x\n  ```\nb") == ["- a", "b"]
   end
