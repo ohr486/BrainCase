@@ -95,7 +95,7 @@ gh api --method DELETE repos/OWNER/REPO/branches/main/protection
 
 ruleset を先に入れ、記録だけのブランチは記録の App に作らせる。作ることも、飛ばせるものだけに許されるかを確かめられるため。
 
-この節の gh も、管理者のアカウントで動かす (環境の設定を変えるため)。複数のアカウントなら、上の「gh で入れる」のとおり `GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける。ただし、3 の `gh auth refresh` は、いま使っているアカウントにしか効かない (gh の説明)。先に `gh auth switch --user <アカウント>` で管理者のアカウントに切り替え、push まで済ませてから元のアカウントに戻す。
+この節の gh も、管理者のアカウントで動かす (環境の設定を変えるため)。複数のアカウントなら、上の「gh で入れる」のとおり `GH_TOKEN=$(gh auth token --user <アカウント>)` を前に付ける。ただし、3 の `gh auth refresh` は、いま使っているアカウントにしか効かない (gh の説明)。先に `gh auth switch --user <アカウント>` で管理者のアカウントに切り替え、3 と 5 のワークフローのファイルの push まで済ませてから、元のアカウントに戻す。
 
 1. 記録の App を作り、リポジトリに入れ、環境 `brain-data` に秘密鍵と Client ID を置く ([templates/github-app/](../github-app/README.md) の「記録の App」)。上の「gh で入れる」で、`brain-data-write.json` (`actor_id` を差し替える) と `brain-data-history.json` を入れる
 2. 人がブランチを作れないことを確かめる (拒まれ、ruleset に当たったと出る)
