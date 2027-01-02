@@ -41,6 +41,13 @@ defmodule BrainCase.Factory.IssueChecklistTest do
       assert IssueChecklist.unchecked(body) == [{nil, 1}]
     end
 
+    test "コードブロックの見分け方は、画面に近づけてある (#205)" do
+      # 引用の中のコードブロック、```` で開いたもの、後ろに文のある ``` の行
+      assert IssueChecklist.unchecked("> ```\n> - [ ] 例\n> ```\n- [ ] 外") == [{nil, 1}]
+      assert IssueChecklist.unchecked("````\n```\n- [ ] 例\n````\n- [ ] 外") == [{nil, 1}]
+      assert IssueChecklist.unchecked("```\n```elixir\n- [ ] 例\n```\n- [ ] 外") == [{nil, 1}]
+    end
+
     test "本文が空か null なら、空のリストを返す" do
       assert IssueChecklist.unchecked("") == []
       assert IssueChecklist.unchecked(nil) == []

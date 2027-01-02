@@ -10,10 +10,12 @@ defmodule BrainCase.Factory.LinkedIssue do
     (本文はエージェントが書くため)。この名前は、工場の Claude Code の Action が、起動した Issue の番号から作る
   - 人の PR: 本文の、行の全体が `Issue: #<番号>` の行 (CLAUDE.md の決まり) から読む。1つのときだけ使い、
     ないときと2つ以上あるときは使わない (どの Issue か決められないため)。HTML のコメントとコードブロックの中の行は
-    数えない (人がマージの前に画面で読むのとほぼ同じ見え方にする。`BrainCase.Factory.MarkdownText`)
+    数えない (人がマージの前に画面で読むのと同じ見え方にする。`BrainCase.Factory.MarkdownText`)。画面で見えるか
+    分からない行は、数えるが、つなぐのには使わない (その行だけなら、つながない。ほかに行があれば、2つ以上として扱う)
 
   利用状況 (`BrainCase.Factory.Activity.GitHub.PullRequest`) は、同じ形の行の最初の1つを読み、コメントとコードブロックの
-  中も数え、0 と頭に 0 の付く番号も読む (ここは使わない。GitHub の番号は 1 から始まり、頭に 0 は付かない)。そろえない: 利用状況は、出来事を作業に数え分けるための目安で、外れても数がずれるだけだが、
+  中も数え、0 と頭に 0 の付く番号も読む (ここは使わない。GitHub の番号は 1 から始まり、頭に 0 は付かない)。
+  そろえない: 利用状況は、出来事を作業に数え分けるための目安で、外れても数がずれるだけだが、
   ここは Issue の本文を書き換えて閉じるので、決められないときは何もしない側に倒す。
 
   公開の API (ソフトウェアアーキテクチャの ADR の決まり3): 工場の機能 (`BrainCase.Factory`) の外にある、
@@ -61,14 +63,17 @@ defmodule BrainCase.Factory.LinkedIssue do
   end
 
   def find(%PullRequest{body: body}) do
-    numbers =
-      (body || "")
-      |> MarkdownText.text_lines()
-      |> Enum.flat_map(&issue_line/1)
+    lines =
+      for {visibility, line} <- MarkdownText.lines(body || ""),
+          number = issue_line(line),
+          do: {visibility, number}
 
-    case numbers do
-      [number] ->
+    case lines do
+      [{:visible, number}] ->
         found(false, number)
+
+      [{:uncertain, _number}] ->
+        none(false, "PR の本文の `Issue: #<番号>` の行が、画面で見えるか分からない所にある (コメントやコードの近く)")
 
       [] ->
         none(false, "PR の本文に `Issue: #<番号>` の行がない")
@@ -80,8 +85,8 @@ defmodule BrainCase.Factory.LinkedIssue do
 
   defp issue_line(line) do
     case Regex.run(@issue_line, String.trim_trailing(line, "\r"), capture: :all_but_first) do
-      [number] -> [number]
-      nil -> []
+      [number] -> number
+      nil -> nil
     end
   end
 

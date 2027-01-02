@@ -65,6 +65,23 @@ defmodule BrainCase.Factory.LinkedIssueTest do
       assert %{number: nil} = LinkedIssue.find(human("<!--\nIssue: #6\n-->"))
     end
 
+    test "インラインのコードの中の `<!--` で、2つ目の行を消さない" do
+      assert %{number: nil, reason: reason} =
+               LinkedIssue.find(human("Issue: #1\n`<!--` を書く例\nIssue: #2"))
+
+      assert reason =~ "2 個"
+    end
+
+    test "画面で見えるか分からない行は、数えるが、つなぐのには使わない" do
+      assert %{number: nil, reason: reason} = LinkedIssue.find(human("<details>\nIssue: #5"))
+      assert reason =~ "見えるか分からない"
+
+      assert %{number: nil, reason: reason} =
+               LinkedIssue.find(human("Issue: #5\n<details>\nIssue: #6"))
+
+      assert reason =~ "2 個"
+    end
+
     test "工場の App でなければ、claude/issue- のブランチでも本文から読む" do
       pr = %PullRequest{author: "someone", head_ref: "claude/issue-54-x", body: "Issue: #7"}
       assert LinkedIssue.find(pr) == %{factory: false, number: 7, reason: nil}

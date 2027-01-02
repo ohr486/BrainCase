@@ -6,31 +6,118 @@ defmodule BrainCase.Factory.CodeFence do
   `BrainCase.Factory.IssueChecklist` (埋めていないものを数える) と `BrainCase.Factory.ChecklistFill` (埋める) のどちらも扱わない。
   見分け方をそろえるため、ここの1か所に置く。
 
+  見分け方は、GitHub の画面 (CommonMark / GFM) に近づけてある (#205)。
+
+  - 開く行: 引用の印 (`>`) と字下げの後に、同じ印が3つ以上。``` で開く行の後ろ (言語の名前など) には ` を書けない
+  - 閉じる行: 開いたときと同じ印が、開いたときの数以上あり、後ろは空白だけ (```` で開いたら ``` では閉じない。
+    ```elixir の行では閉じない)
+  - 引用の中で開いたコードブロックは、引用が終わる (印が減る) と閉じる
+  - 字下げは、いくつでも開く行とみなす (リストの中のコードブロックを見分けるため)。4つ以上の字下げは、画面では
+    字下げのコードブロックや、段落の続きのこともあるので、`indented?/1` で知らせる (読む側が、見えるか分からない行として扱う)
+
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
   """
 
-  @fence ~r/^\s*(```|~~~)/
+  # 引用の印 1つ (前に3つまでの空白、後ろに1つの空白)
+  @quote_marker ~r/^ {0,3}> ?/
+  @opening ~r/^([ \t]*)(`{3,}|~{3,})(.*)$/
+  @closing ~r/^[ \t]*(`{3,}|~{3,})[ \t]*\r?$/
+  @indented_code 4
 
-  @typedoc "開いているコードブロックの印 (``` か ~~~)。コードブロックの外なら nil"
-  @type state :: String.t() | nil
+  @enforce_keys [:char, :length, :depth, :indent]
+  defstruct @enforce_keys
+
+  @typedoc """
+  開いているコードブロック。char は印 (` か ~)、length は開いたときの印の数、depth は引用の深さ、indent は字下げの幅
+  """
+  @type t :: %__MODULE__{
+          char: String.t(),
+          length: pos_integer(),
+          depth: non_neg_integer(),
+          indent: non_neg_integer()
+        }
+
+  @typedoc "開いているコードブロック。コードブロックの外なら nil"
+  @type state :: t() | nil
 
   @doc """
   前の行までの状態と今の行から、今の行がコードブロックの外 (`:text`) か、
   中か印の行 (`:code`) かと、次の行に渡す状態を返す。最初の行には nil を渡す。
-
-  コードブロックは、開いたときと同じ印の行でだけ閉じる。
   """
   @spec next(state(), String.t()) :: {:text | :code, state()}
   def next(nil, line) do
-    case Regex.run(@fence, line, capture: :all_but_first) do
-      [fence] -> {:code, fence}
+    {depth, rest} = strip_quotes(line, :all)
+
+    case opening(rest) do
       nil -> {:text, nil}
+      fence -> {:code, %{fence | depth: depth}}
     end
   end
 
-  def next(fence, line) do
-    if String.starts_with?(String.trim_leading(line), fence),
-      do: {:code, nil},
-      else: {:code, fence}
+  def next(%__MODULE__{} = fence, line) do
+    case strip_quotes(line, fence.depth) do
+      {depth, _rest} when depth < fence.depth -> next(nil, line)
+      {_depth, rest} -> if closing?(fence, rest), do: {:code, nil}, else: {:code, fence}
+    end
+  end
+
+  @doc "開く行の字下げが4つ以上か (画面では、コードブロックにならないこともある)"
+  @spec indented?(t()) :: boolean()
+  def indented?(%__MODULE__{indent: indent}), do: indent >= @indented_code
+
+  @doc """
+  行の頭の引用の印を外し、外した数と残りを返す。`limit` は外す数の上限 (`:all` なら、あるだけ外す)
+  """
+  @spec strip_quotes(String.t(), non_neg_integer() | :all) :: {non_neg_integer(), String.t()}
+  def strip_quotes(line, limit), do: strip_quotes(line, limit, 0)
+
+  defp strip_quotes(line, limit, depth) when limit == :all or depth < limit do
+    case Regex.run(@quote_marker, line) do
+      [marker] -> strip_quotes(drop_prefix(line, marker), limit, depth + 1)
+      nil -> {depth, line}
+    end
+  end
+
+  defp strip_quotes(line, _limit, depth), do: {depth, line}
+
+  @doc "字下げの幅 (タブは4つの空白とみなす)"
+  @spec indent_width(String.t()) :: non_neg_integer()
+  def indent_width(text) do
+    text
+    |> String.graphemes()
+    |> Enum.reduce_while(0, fn
+      " ", width -> {:cont, width + 1}
+      "\t", width -> {:cont, width + 4}
+      _other, width -> {:halt, width}
+    end)
+  end
+
+  defp drop_prefix(line, prefix),
+    do: binary_part(line, byte_size(prefix), byte_size(line) - byte_size(prefix))
+
+  defp opening(rest) do
+    case Regex.run(@opening, rest, capture: :all_but_first) do
+      [indent, marks, info] ->
+        char = String.first(marks)
+
+        if char == "`" and String.contains?(info, "`"),
+          do: nil,
+          else: %__MODULE__{
+            char: char,
+            length: String.length(marks),
+            depth: 0,
+            indent: indent_width(indent)
+          }
+
+      nil ->
+        nil
+    end
+  end
+
+  defp closing?(fence, rest) do
+    case Regex.run(@closing, rest, capture: :all_but_first) do
+      [marks] -> String.first(marks) == fence.char and String.length(marks) >= fence.length
+      nil -> false
+    end
   end
 end
