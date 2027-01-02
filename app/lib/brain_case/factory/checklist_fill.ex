@@ -1,9 +1,11 @@
 defmodule BrainCase.Factory.ChecklistFill do
   @moduledoc """
-  工場の PR がマージされたときに、PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める (#54)。
+  工場の PR と人の PR がマージされたときに、PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める
+  (工場の PR は #54、人の PR は #201)。
 
-  人がその PR を確かめて承認し、マージしたことを、確かめた印とみなす (templates/issue/README.md)。
+  人がその PR を確かめてマージしたことを、確かめた印とみなす (templates/issue/README.md)。
   埋めるのはワークフロー (.github/workflows/factory-merged.yml) で、エージェントは Issue の本文を書き換えない。
+  どちらの PR も同じ決まりで埋める (PR とつなぐ Issue の決め方だけが違い、それはワークフローが決める)。
 
   埋める決まり:
 
@@ -104,7 +106,7 @@ defmodule BrainCase.Factory.ChecklistFill do
     #{@marker}
     ### 工場がチェックボックスを埋めました
 
-    PR ##{pr} がマージされたので、PR の本文で満たしたとした項目のうち、文がこの Issue の項目と同じものを埋めました。人がその PR を確かめて承認し、マージしたことを、確かめた印とみなします (templates/issue/README.md)。
+    PR ##{pr} がマージされたので、PR の本文で満たしたとした項目のうち、文がこの Issue の項目と同じものを埋めました。人がその PR を確かめてマージしたことを、確かめた印とみなします (templates/issue/README.md)。
 
     - 埋めた項目: #{filled} (うち該当なし: #{not_applicable})
     - 残りの項目: #{remaining}

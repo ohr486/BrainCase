@@ -1,8 +1,8 @@
 defmodule Mix.Tasks.BrainCase.Factory.FillChecklist do
-  @shortdoc "マージされた工場の PR の本文で、Issue のチェックボックスを埋める"
+  @shortdoc "マージされた工場の PR と人の PR の本文で、Issue のチェックボックスを埋める"
 
   @moduledoc """
-  工場の PR がマージされたときの pull_request のイベントと、PR とつないだ Issue (REST API の JSON) を読み、
+  工場の PR か人の PR がマージされたときの pull_request のイベントと、PR とつないだ Issue (REST API の JSON) を読み、
   PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める (BrainCase.Factory.ChecklistFill。#54)。
 
       mix brain_case.factory.fill_checklist --event "$GITHUB_EVENT_PATH" --issue issue.json \\

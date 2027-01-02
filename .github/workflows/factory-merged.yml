@@ -1,4 +1,5 @@
 # 工場の PR が閉じたら、PR とつないだ Issue の工場のラベルを付け替え、マージされたら Issue のチェックボックスを埋める
+# 人の PR (手元のエージェントが作るものを含む) も、マージされたら同じ決まりでチェックボックスを埋める (#201)。ラベルは付け替えない
 # (マージされたら factory:review と factory:stopped を外して factory:done を付け、マージされずに閉じたら factory:review を外す。
 #  factory:stopped は、止まる前にできた PR がマージされたときに付いている。閉じたときは、止まった印として残す)
 # チェックボックス (#54): PR の本文で満たしたとした項目に当たる、Issue のチェックボックスを埋める。人がその PR を確かめて
@@ -10,7 +11,10 @@
 #  (Action の版を上げる PR で、作業ブランチの名前を確かめる)
 # 状態と遷移の正本は docs/spec/factory-states.md (遷移を変えるときは、この文書も直す)
 # エージェントは動かさない。GITHUB_TOKEN で、ラベルの付け外しと、Issue の本文の書き換え、コメント、閉じることだけをする
-# 工場の PR (作ったのが工場の App) で、このリポジトリのブランチのものだけを見る
+# 人の PR は、本文の `Issue: #<番号>` の行 (CLAUDE.md の決まり) でつなぐ。行がないか、2つ以上あれば、知らせるだけで何もしない。
+#  本文を信じてよいのは、作ったのが書き込み権限のある人 (author_association が OWNER、MEMBER、COLLABORATOR) のときだけにする
+#  (工場の PR と違い、本文は人か手元のエージェントが書き、人が確かめてマージする。ボットの PR は見ない)
+# 工場の PR (作ったのが工場の App) と人の PR の、このリポジトリのブランチのものだけを見る
 # 1つの Issue に工場の PR が2つあるときは、今は扱わない (docs/spec/factory-states.md の「今は扱わない場合」)
 # このファイルの変更は人がレビューする (constraints.md の A-2)
 # Action は版のハッシュで固定する (タグは付け替えられるため)。コメントの版は、そのハッシュに当たるタグ
@@ -27,7 +31,11 @@ permissions:
 jobs:
   finish:
     name: finish
-    if: github.event.pull_request.user.login == 'braincase-factory[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == 'braincase-factory[bot]' ||
+      (github.event.pull_request.user.type == 'User' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)))
     # setup-beam は OS の版に合わせた OTP のビルドを入れるので、OS の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -38,21 +46,35 @@ jobs:
       # 依存のキャッシュを、elixir.yml のジョブと共有する
       MIX_ENV: test
     steps:
-      # ブランチの名前は、ワークフローの式 (${{ }}) で run に埋め込まず、環境変数で渡す
+      # ブランチの名前は、ワークフローの式 (${{ }}) で run に埋め込まず、環境変数で渡す。本文はイベントのファイルから読む
+      # factory は、工場の PR か (ラベルを付け替えるのは工場の PR だけ)
       - name: Find the linked issue
         id: issue
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          IS_FACTORY: ${{ github.event.pull_request.user.login == 'braincase-factory[bot]' }}
         run: |
           set -euo pipefail
-          if [[ "$HEAD_REF" =~ ^claude/issue-([0-9]+)- ]]; then
-            echo "number=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "factory=${IS_FACTORY}" >> "$GITHUB_OUTPUT"
+          if [ "$IS_FACTORY" = "true" ]; then
+            if [[ "$HEAD_REF" =~ ^claude/issue-([0-9]+)- ]]; then
+              echo "number=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::PR のブランチの名前 (${HEAD_REF}) から、つないだ Issue が分からない"
+            fi
+            exit 0
+          fi
+          # 人の PR: 本文の、行の全体が `Issue: #<番号>` の行 (利用状況の取り込みと同じ読み方)
+          numbers=$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | tr -d '\r' | sed -nE 's/^Issue: #([0-9]+)[[:space:]]*$/\1/p')
+          count=$(printf '%s' "$numbers" | grep -c . || true)
+          if [ "$count" -eq 1 ]; then
+            echo "number=${numbers}" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::PR のブランチの名前 (${HEAD_REF}) から、つないだ Issue が分からない"
+            echo "::notice::PR の本文に \`Issue: #<番号>\` の行が ${count} 個ある (1つのときだけ、Issue のチェックボックスを埋める)"
           fi
 
       - name: Relabel the linked issue
-        if: steps.issue.outputs.number != ''
+        if: steps.issue.outputs.number != '' && steps.issue.outputs.factory == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
