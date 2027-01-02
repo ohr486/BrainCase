@@ -15,8 +15,12 @@ defmodule BrainCase.Factory.CodeFence do
     本文だけでは中身の位置が決まらないため。深い字下げの行で閉じると、画面と違うことがある (PR の本文を読む
     `BrainCase.Factory.MarkdownText` は、そういう行から後を見えるか分からない行にする)
   - 引用の中で開いたコードブロックは、引用が終わる (印が減る) と閉じる
-  - 字下げは、いくつでも開く行とみなす (リストの中のコードブロックを見分けるため)。4つ以上の字下げは、画面では
-    字下げのコードブロックや、段落の続きのこともあるので、`indented?/1` で知らせる (読む側が、見えるか分からない行として扱う)
+  - 字下げが3つまでの印は、開く行とみなす (字下げしたものは、リストの中のコードブロックかもしれない)
+  - 見分けない形: リストの印と同じ行の印 (`- ```` など)、リストの印の後の引用の印 (`- > ` など)、4つ以上の字下げの印。
+    画面では開くか決まらない (リストの中のコードブロック、字下げのコードブロックの中の文、段落の続きなど) ので、
+    その行から本文の終わりまで、コードブロックを見分けない (`:off`。どの行もコードブロックの外とする)。
+    Issue の本文では、画面で見える埋めていないチェックボックスを数え漏らさない側に倒す (画面ではコードの中のものも
+    数えることがある)。PR の本文を読む `BrainCase.Factory.MarkdownText` は、`:off` の行から後を、見えるか分からない行にする
 
   工場の機能 (`BrainCase.Factory`) の中からだけ呼ぶ (公開の API ではない)。
   """
@@ -27,6 +31,8 @@ defmodule BrainCase.Factory.CodeFence do
   @closing ~r/^ {0,3}(`{3,}|~{3,})[ \t]*\r?$/
   @closing_any_indent ~r/^[ \t]*(`{3,}|~{3,})[ \t]*\r?$/
   @indented_code 4
+  # リストの印の後の、引用の印かコードブロックの印
+  @list_then_quote_or_fence ~r/^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:>|`{3,}|~{3,})/
 
   @enforce_keys [:char, :length, :depth, :indent]
   defstruct @enforce_keys
@@ -41,20 +47,23 @@ defmodule BrainCase.Factory.CodeFence do
           indent: non_neg_integer()
         }
 
-  @typedoc "開いているコードブロック。コードブロックの外なら nil"
-  @type state :: t() | nil
+  @typedoc "開いているコードブロック。コードブロックの外なら nil。見分けない形の後は :off"
+  @type state :: t() | nil | :off
 
   @doc """
   前の行までの状態と今の行から、今の行がコードブロックの外 (`:text`) か、
   中か印の行 (`:code`) かと、次の行に渡す状態を返す。最初の行には nil を渡す。
   """
   @spec next(state(), String.t()) :: {:text | :code, state()}
+  def next(:off, _line), do: {:text, :off}
+
   def next(nil, line) do
     {depth, rest} = strip_quotes(line, :all)
 
-    case opening(rest) do
-      nil -> {:text, nil}
-      fence -> {:code, %{fence | depth: depth}}
+    cond do
+      Regex.match?(@list_then_quote_or_fence, rest) -> {:text, :off}
+      fence = opening(rest) -> open(%{fence | depth: depth})
+      true -> {:text, nil}
     end
   end
 
@@ -65,9 +74,8 @@ defmodule BrainCase.Factory.CodeFence do
     end
   end
 
-  @doc "開く行の字下げが4つ以上か (画面では、コードブロックにならないこともある)"
-  @spec indented?(t()) :: boolean()
-  def indented?(%__MODULE__{indent: indent}), do: indent >= @indented_code
+  defp open(%__MODULE__{indent: indent}) when indent >= @indented_code, do: {:text, :off}
+  defp open(fence), do: {:code, fence}
 
   @doc """
   行の頭の引用の印を外し、外した数と残りを返す。`limit` は外す数の上限 (`:all` なら、あるだけ外す)

@@ -18,8 +18,8 @@ defmodule BrainCase.Factory.MarkdownText do
   - 1行のコメント: `<!--` と、その後の `-->` が1つずつの行。行の頭 (引用とリストの印の後) から `-->` で
     終わるなら、行を外す。行の途中なら、コメントだけを外す (その行と、同じ段落の前の行に、` と \\ と、
     ほかの `<` がないときだけ。インラインのコードや、無効にした印で、画面の見え方が変わるため)
-  - 4つ以上の字下げの行: すぐ前の行が、同じ引用の深さの段落の文 (見出し、区切り線、setext の下線、表の行ではない地の文か、
-    リストの項目の文) のときだけ、段落やリストの項目の続きとして読む
+  - 4つ以上の字下げの行: すぐ前の行が、同じ引用の深さの段落の文 (見出し、区切り線、setext の下線、表の行
+    ではない地の文か、リストの項目の文) のときだけ、段落やリストの項目の続きとして読む
   - ほかの行は、そのまま見える行にする
 
   それ以外の形が出たら、その行から本文の終わりまでを、見えるか分からない行にする。例:
@@ -99,11 +99,17 @@ defmodule BrainCase.Factory.MarkdownText do
 
       {:text, nil} ->
         step(line, %{state | fence: nil})
+
+      {:text, :off} ->
+        :uncertain
     end
   end
 
   defp step(line, state) do
-    {depth, content} = CodeFence.strip_quotes(line, :all)
+    # 行の頭の読み分けは、行の終わりの CR (CRLF の本文) を外した行でする (正規表現の $ が CR の前で当たらないため)。
+    # 出す行は、元の行のまま
+    probe = String.replace_suffix(line, "\r", "")
+    {depth, content} = CodeFence.strip_quotes(probe, :all)
     {has_marker, block} = block_text(content)
     indent = CodeFence.indent_width(content)
 
@@ -113,7 +119,7 @@ defmodule BrainCase.Factory.MarkdownText do
       blank?(content) ->
         {[{:visible, line}], %{state | paragraph: nil, risky_paragraph: false}}
 
-      nested_quote?(line, content, block) ->
+      nested_quote?(probe, content, block) ->
         :uncertain
 
       Regex.match?(@fence_mark, block) ->
@@ -136,10 +142,8 @@ defmodule BrainCase.Factory.MarkdownText do
   # 段落の文になる行なら、その引用の深さ (次の行の4つ以上の字下げが、段落やリストの項目の続きになる)
   defp paragraph_depth("", _depth), do: nil
 
-  # 行の終わりの CR (CRLF の本文) を外してから照らす
-  defp paragraph_depth(block, depth) do
-    if Regex.match?(@not_paragraph, String.trim_trailing(block, "\r")), do: nil, else: depth
-  end
+  defp paragraph_depth(block, depth),
+    do: if(Regex.match?(@not_paragraph, block), do: nil, else: depth)
 
   # 引用とリストの外の、字下げのない行か
   defp top_level?(depth, has_marker, indent), do: depth == 0 and not has_marker and indent == 0
@@ -159,13 +163,9 @@ defmodule BrainCase.Factory.MarkdownText do
 
   defp fence(line, state, false, paragraph) do
     case CodeFence.next(nil, line) do
-      {:code, fence} ->
-        if CodeFence.indented?(fence),
-          do: :uncertain,
-          else: {[], %{state | fence: fence, paragraph: nil, risky_paragraph: false}}
-
-      {:text, nil} ->
-        text(line, line, state, paragraph)
+      {:code, fence} -> {[], %{state | fence: fence, paragraph: nil, risky_paragraph: false}}
+      {:text, nil} -> text(line, line, state, paragraph)
+      {:text, :off} -> :uncertain
     end
   end
 

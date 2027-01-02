@@ -154,6 +154,17 @@ defmodule BrainCase.Factory.MarkdownTextTest do
                visible(["本文"]) ++ uncertain([">     - [x] 条件A"])
     end
 
+    test "CRLF の本文の、中身のないリストの項目の後の、深い字下げの行 (画面では、項目の中のコードブロック)" do
+      for body <- [
+            "a\r\n\r\n*\r\n      - [x] 条件A\r",
+            "+\r\n      - [x] 条件A\r",
+            "1.\r\n       - [x] 条件A\r",
+            "1)\r\n       - [x] 条件A\r"
+          ] do
+        refute Enum.any?(MarkdownText.lines(body), &match?({:visible, "    " <> _}, &1)), body
+      end
+    end
+
     test "字下げのある引用の印と、リストの印の後の引用の印 (リストと引用が重なる所)" do
       assert MarkdownText.lines("- > ```\n  > - [x] A\n  > ```\n- [x] B") ==
                uncertain(["- > ```", "  > - [x] A", "  > ```", "- [x] B"])

@@ -42,11 +42,13 @@ defmodule BrainCase.Factory.CodeFenceTest do
     assert text("> ```\n> a\nb") == ["b"]
   end
 
-  test "indented?/1 は、開く行の字下げが4つ以上かを返す" do
-    {:code, fence} = CodeFence.next(nil, "    ```")
-    assert CodeFence.indented?(fence)
-    {:code, fence} = CodeFence.next(nil, "   ```")
-    refute CodeFence.indented?(fence)
+  test "リストの印と同じ行の印、リストの印の後の引用の印、4つ以上の字下げの印の後は、コードブロックを見分けない" do
+    assert text("- ```\n  x\n  ```\n- [ ] y") == ["- ```", "  x", "  ```", "- [ ] y"]
+    assert text("> - ```\n>   ```\n> - [ ] y") == ["> - ```", ">   ```", "> - [ ] y"]
+    assert text("- > a\n```\nb") == ["- > a", "```", "b"]
+    assert text("text\n\n    ```\n- [ ] y") == ["text", "", "    ```", "- [ ] y"]
+    assert {:code, %CodeFence{}} = CodeFence.next(nil, "   ```")
+    assert CodeFence.next(:off, "```") == {:text, :off}
   end
 
   test "strip_quotes/2 と indent_width/1" do

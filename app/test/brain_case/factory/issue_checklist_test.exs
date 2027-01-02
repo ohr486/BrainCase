@@ -52,6 +52,17 @@ defmodule BrainCase.Factory.IssueChecklistTest do
       assert IssueChecklist.unchecked("- [ ] A\n  ```\n  x\n    ```\n- [ ] B") == [{nil, 2}]
     end
 
+    test "リストの印と同じ行で開くコードブロックなどの後も、画面で見えるチェックボックスを数え漏らさない" do
+      for body <- [
+            "- > ```\n  > x\n  > ```\n  > - [ ] y",
+            "> - ```\n>   x\n>   ```\n> - [ ] y",
+            "- ```\n  x\n  ```\n- [ ] y",
+            "text\n\n    ```\n- [ ] y"
+          ] do
+        assert IssueChecklist.unchecked(body) == [{nil, 1}], body
+      end
+    end
+
     test "本文が空か null なら、空のリストを返す" do
       assert IssueChecklist.unchecked("") == []
       assert IssueChecklist.unchecked(nil) == []
